@@ -1869,6 +1869,31 @@ function dur(sec){
 const KEY='caveman-bro:save:v2';
 const OLDKEY='caveman-bro:save:v1';
 
+/* ── 전체 초기화 (2026-12-11) ─────────────────────────────────────────
+   모든 기기의 진행도·장비·랭킹을 1스테이지부터 새로 시작한다.
+   기기마다 딱 한 번만: 켜질 때 표식(taego:reset_epoch)이 다르면 옛 세이브·
+   플레이어 ID 를 지우고 표식을 남긴다. 그 뒤로는 다시 지우지 않고 정상 저장된다. */
+const RESET_EPOCH='taego-reset-20261211';
+function resetEpochCheck(){
+  let already=false;
+  try{ already=(localStorage.getItem('taego:reset_epoch')===RESET_EPOCH); }catch(e){ return false; }
+  if(already) return false;
+  try{
+    const kill=[];
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k || k==='taego:reset_epoch') continue;
+      if(k.indexOf('caveman')===0 || k.indexOf('taego:')===0) kill.push(k);
+    }
+    for(let j=0;j<kill.length;j++){ try{ localStorage.removeItem(kill[j]); }catch(e){} }
+    ['caveman-bro:save:v2','caveman-bro:save:v1','caveman-bro:uid','tago_uid_v1'].forEach(function(k){
+      try{ localStorage.removeItem(k); }catch(e){}
+    });
+    localStorage.setItem('taego:reset_epoch', RESET_EPOCH);
+  }catch(e){}
+  return true;
+}
+
 const ST={
   atk : {name:'공격력',  mark:'⚔️', base:12,  mul:1.115, add:0,   cost:18, cmul:1.20, cap:0},
   hp  : {name:'체력',    mark:'❤️', base:130, mul:1.105, add:0,   cost:24, cmul:1.19, cap:0},
@@ -12219,6 +12244,8 @@ function normalizeLoadout(){
 /* ---------------- 시작 ---------------- */
 let bootOff=null, bootFresh=false;
 function boot(){
+  /* 전체 초기화 : 표식이 바뀐 기기에서만 옛 진행도를 한 번 지운다 (load() 보다 먼저) */
+  try{ resetEpochCheck(); }catch(e){}
   let saved=null;
   try{ saved=load(); }catch(e){ saved=null; }
   let off=null;
