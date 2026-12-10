@@ -1878,6 +1878,7 @@ window.__TAGO_LOCAL__ = true;
       <button class="ttLink" data-act="ttlogout">계정 전환 / 로그아웃</button>
     </div>
     <div id="ttGuest" hidden>
+      <button id="ttResume" class="ttStart" data-act="ttguest" style="margin-bottom:8px" hidden>▶ 게임 시작</button>
       <div class="ttTabs"><button data-act="tttab" data-v="login" class="on">로그인</button><button data-act="tttab" data-v="signup">회원가입</button></div>
       <div class="ttForm">
         <input id="ttNickIn" type="text" maxlength="10" placeholder="닉네임 (2~10자)" autocomplete="username" spellcheck="false">
@@ -13076,6 +13077,13 @@ function accTitleRefresh(){
     /* 이 기기에 진행도가 있으면 게스트 이름을 보여준다 */
     if(sess) sess.hidden=true;
     if(guest) guest.hidden=false;
+    /* 이미 이 기기에 진행도가 있으면 로그인 없이 한 번에 시작 */
+    const hasLocal=!!((S.bestStage||1)>1 || (S.totalKills||0)>0 || S.nameLocked);
+    const rs=$('ttResume');
+    if(rs){
+      rs.hidden=!hasLocal;
+      if(hasLocal) rs.textContent='▶ '+(S.rankName||'전사')+' · 게임 시작';
+    }
     accSetMode('login');
     return;
   }
