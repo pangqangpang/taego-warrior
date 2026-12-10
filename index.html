@@ -2764,13 +2764,13 @@ let S=newGame();
 const SKINS=[
   {id:'sk_default', n:'기본 태고 전사', mark:'🪓', c:'#D8A46A', cost:0,  atk:0,   hp:0,   boss:0,
    d:'부족을 이끄는 첫 전사의 모습'},
-  {id:'sk_flame',   n:'화염 광전사',   mark:'🔥', c:'#FF7A45', cost:12, atk:.10, hp:.05, boss:.05,
+  {id:'sk_flame',   n:'화염 광전사',   mark:'🔥', c:'#FF7A45', cost:25, atk:.10, hp:.05, boss:.05,
    d:'불꽃 갑주 · 공격력 +10% · 체력 +5% · 보스 피해 +5%'},
-  {id:'sk_thunder', n:'번개 검성',     mark:'⚡', c:'#7FE8FF', cost:24, atk:.18, hp:.08, boss:.10,
+  {id:'sk_thunder', n:'번개 검성',     mark:'⚡', c:'#7FE8FF', cost:55, atk:.18, hp:.08, boss:.10,
    d:'번개 검기 · 공격력 +18% · 체력 +8% · 보스 피해 +10%'},
-  {id:'sk_abyss',   n:'심연 수호자',   mark:'🌑', c:'#B486F0', cost:40, atk:.26, hp:.22, boss:.15,
+  {id:'sk_abyss',   n:'심연 수호자',   mark:'🌑', c:'#B486F0', cost:110, atk:.26, hp:.22, boss:.15,
    d:'심연 갑주 · 공격력 +26% · 체력 +22% · 보스 피해 +15%'},
-  {id:'sk_genesis', n:'태초의 신',     mark:'🌌', c:'#FFD98A', cost:70, atk:.40, hp:.35, boss:.25,
+  {id:'sk_genesis', n:'태초의 신',     mark:'🌌', c:'#FFD98A', cost:200, atk:.40, hp:.35, boss:.25,
    d:'창세의 빛 · 공격력 +40% · 체력 +35% · 보스 피해 +25%'}
 ];
 function skinById(id){ for(let i=0;i<SKINS.length;i++) if(SKINS[i].id===id) return SKINS[i]; return SKINS[0]; }
@@ -3683,7 +3683,7 @@ function killBoss(m){
   const first=st>=S.bestStage;
   const gems=addGems(gemReward(st, first));
   const coins=addCoins(monCoin(st)*10);
-  const ess=addEssence(1+Math.floor(st/25));
+  const ess=addEssence(1);   /* 보스 처치 1회 = 태고의 정수 1 */
   R.bossTL=0; R.bossRage=false;
   bossBurst(m.x, V.GY-64*V.S);
   for(let i=0;i<12;i++) loot(m.x+rnd(-30,30), V.GY-80*V.S, i%3===0?'gem':'coin');
