@@ -234,7 +234,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .statCard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 9px;position:relative;overflow:hidden}
 .statCard::after{content:'';position:absolute;right:-18px;top:-18px;width:52px;height:52px;border-radius:50%;
   background:radial-gradient(circle,rgba(240,180,62,.14),transparent 70%)}
-.scTop{display:flex;align-items:center;gap:4px;font:600 11px Pretendard,sans-serif;color:var(--ink2)}
+.scTop{display:flex;align-items:center;gap:6px;font:600 11px Pretendard,sans-serif;color:var(--ink2)}
 .scTop i{font-style:normal;font-size:12px}
 .scTop em{margin-left:auto;font:600 9px Pretendard;color:var(--gold);font-style:normal}
 .scVal{font:600 14px Pretendard,sans-serif;color:#fff;margin:3px 0 1px;font-variant-numeric:tabular-nums}
@@ -383,8 +383,14 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .cCard{display:flex;align-items:center;gap:9px;padding:10px;border-radius:13px;margin-bottom:7px;
   background:linear-gradient(140deg,var(--card2),var(--card));border:1px solid var(--line);position:relative;overflow:hidden}
 .cCard::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 90% 20%,rgba(255,255,255,.04),transparent 60%);pointer-events:none}
-.cCard .ci{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:23px;flex:0 0 auto;
-  background:radial-gradient(circle at 40% 30%,#222d3a,#1A1410);border:1px solid var(--line2)}
+.cCard .ci{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto;position:relative;
+  background:radial-gradient(circle at 50% 118%,var(--gcg,rgba(226,96,58,.28)),transparent 72%),
+             linear-gradient(165deg,#2c3743,#141b24 72%);
+  border:1px solid rgba(196,214,232,.26);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -6px 10px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.4)}
+.cCard .ci::after{content:'';position:absolute;inset:1px;border-radius:12px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.12),transparent 46%)}
+.cCard .ci svg{width:34px;height:34px;display:block;position:relative;filter:drop-shadow(0 1px 2px rgba(0,0,0,.62))}
 .cCard .cm{min-width:0;flex:1 1 auto}
 .cCard .cn{font:600 13px Pretendard;color:#fff;display:flex;align-items:center;gap:5px}
 .cCard .cn em{font:600 8.5px Pretendard;font-style:normal;color:var(--gold2);background:rgba(240,180,62,.14);
@@ -575,17 +581,21 @@ img.gico{width:100%;height:100%;object-fit:contain;display:block;filter:drop-sha
 .myRank.on{border-color:rgba(255,163,116,.5)}
 .myRank .mrTop{display:flex;align-items:center;gap:6px;font:700 11.5px Pretendard,sans-serif;color:var(--ink2)}
 .myRank .mrTop em{margin-left:auto;font:600 8.5px Pretendard,sans-serif;font-style:normal;color:var(--muted)}
+/* 등록된 닉네임 : 읽기 전용 (변경 불가) */
+.myRank .mrName{display:flex;align-items:center;gap:5px;margin-top:6px;padding:5px 7px;border-radius:8px;
+  background:rgba(0,0,0,.30);border:1px solid var(--line);min-width:0}
+.myRank .mrName i{font-style:normal;font-size:9px;line-height:1;opacity:.85}
+.myRank .mrName b{font:700 11.5px Pretendard,sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.myRank .mrName em{margin-left:auto;flex:0 0 auto;font:600 8px Pretendard,sans-serif;font-style:normal;color:var(--dim);letter-spacing:-.1px}
+.btnRef{display:inline-flex;align-items:center;gap:3px;margin-left:auto;padding:4px 8px;border-radius:7px;
+  border:1px solid var(--line2);background:linear-gradient(180deg,#2b3644,#19212b);color:var(--ink2);
+  font:600 9.5px Pretendard,sans-serif;white-space:nowrap;transition:transform .12s,border-color .15s}
+.btnRef:active{transform:scale(.94)}
+.btnRef:hover{border-color:rgba(240,180,62,.5);color:var(--gold2)}
 .myRank .mrBig{display:flex;align-items:baseline;gap:6px;margin-top:4px}
 .myRank .mrBig b{font:800 26px/1 Pretendard,sans-serif;color:var(--accent2);font-variant-numeric:tabular-nums}
 .myRank .mrBig span{font:600 10px Pretendard,sans-serif;color:var(--muted)}
 .myRank .mrSub{margin-top:5px;font:600 9px Pretendard,sans-serif;color:var(--dim)}
-.nameRow .rfr{background:linear-gradient(180deg,#39434f,#232b35);color:#E8EEF6}
-.nameRow{display:flex;gap:5px;margin-bottom:8px}
-.nameRow input{flex:1 1 auto;min-width:0;padding:8px 9px;border-radius:9px;border:1px solid var(--line2);
-  background:var(--card);color:var(--ink);font:600 11.5px Pretendard,Pretendard,sans-serif;user-select:text;-webkit-user-select:text}
-.nameRow input:focus{outline:none;border-color:var(--gold)}
-.nameRow button{padding:0 12px;border-radius:9px;font:600 11px Pretendard;color:#241A08;
-  background:linear-gradient(180deg,#F0B43E,#c9542a);white-space:nowrap}
 .rkRow{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:10px;background:var(--card);
   border:1px solid var(--line);margin-bottom:3px}
 .rkRow.me{background:linear-gradient(90deg,rgba(240,180,62,.22),rgba(226,96,58,.08));border-color:var(--gold)}
@@ -601,6 +611,78 @@ img.gico{width:100%;height:100%;object-fit:contain;display:block;filter:drop-sha
 .rkTier{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;margin:6px 0;
   background:rgba(240,180,62,.08);border:1px solid rgba(240,180,62,.28);font:600 9.5px Pretendard;color:var(--gold2);line-height:1.4}
 .rkTier b{color:#fff;font-weight:400}
+
+/* ---------- SVG 아이콘 배지 (다크 슬레이트 · 메탈 프레임) ---------- */
+.gBd{position:relative;display:grid;place-items:center;flex:0 0 auto;width:26px;height:26px;border-radius:8px;
+  background:radial-gradient(circle at 50% 118%,var(--gcg,rgba(226,96,58,.30)),transparent 72%),
+             linear-gradient(165deg,#303b49,#161d26 72%);
+  border:1px solid var(--gbr,rgba(196,214,232,.30));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -5px 9px rgba(0,0,0,.5),0 2px 5px rgba(0,0,0,.4)}
+.gBd::after{content:'';position:absolute;inset:1px;border-radius:7px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,0) 46%)}
+.gBd>svg{width:80%;height:80%;display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6))}
+.gBd.sm{width:26px;height:26px;border-radius:9px}
+.gBd.sm::after{border-radius:8px}
+.gBd.md{width:30px;height:30px;border-radius:9px}
+.gBd.md::after{border-radius:8px}
+.gBd.lg{width:44px;height:44px;border-radius:13px}
+.gBd.lg::after{border-radius:12px}
+.gBd.lg>svg{width:76%;height:76%}
+.row .ico svg{width:26px;height:26px;display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.55))}
+
+/* ---------- 첫 화면 : 전사 이름(닉네임) 등록 ---------- */
+#nmWrap{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
+  padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));
+  background:radial-gradient(circle at 50% 18%,rgba(226,96,58,.17),transparent 56%),rgba(5,7,11,.95);
+  animation:nmFade .22s ease-out;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@keyframes nmFade{from{opacity:0}to{opacity:1}}
+#nmCard{position:relative;width:100%;max-width:362px;padding:24px 18px 16px;border-radius:21px;
+  background:linear-gradient(168deg,#1b232e 0%,#131a23 56%,#0d131a 100%);
+  border:1px solid rgba(240,180,62,.30);
+  box-shadow:0 20px 50px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,214,150,.13),inset 0 -26px 44px rgba(0,0,0,.38);
+  animation:nmUp .34s cubic-bezier(.2,.9,.3,1)}
+@keyframes nmUp{from{transform:translateY(20px) scale(.975);opacity:0}to{transform:none;opacity:1}}
+#nmCard::before{content:'';position:absolute;inset:0;border-radius:21px;pointer-events:none;opacity:.55;
+  background:repeating-linear-gradient(118deg,rgba(255,214,150,.04) 0 2px,transparent 2px 8px)}
+#nmCard.shake{animation:nmShake .36s cubic-bezier(.36,.07,.19,.97)}
+@keyframes nmShake{0%,100%{transform:none}18%{transform:translateX(-7px)}38%{transform:translateX(6px)}58%{transform:translateX(-4px)}78%{transform:translateX(2px)}}
+.nmEmb{position:relative;width:58px;height:58px;margin:0 auto 13px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 42% 30%,#3d2b1c,#1a212b 72%);border:1px solid rgba(240,180,62,.48);
+  box-shadow:0 0 24px rgba(226,96,58,.30),inset 0 1px 0 rgba(255,214,150,.24)}
+.nmEmb svg{width:34px;height:34px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.nmKick{text-align:center;font:700 8.5px Pretendard,sans-serif;letter-spacing:2.4px;color:var(--gold);opacity:.92}
+.nmTitle{margin:6px 0 4px;text-align:center;font:800 22px/1.15 Pretendard,sans-serif;color:var(--ink);
+  letter-spacing:-.5px;text-shadow:0 2px 12px rgba(226,96,58,.28)}
+.nmSub{text-align:center;font:600 10px/1.5 Pretendard,sans-serif;color:var(--muted)}
+.nmLabel{display:flex;align-items:center;gap:5px;margin:19px 0 6px;font:700 10.5px Pretendard,sans-serif;color:var(--ink2)}
+.nmLabel em{margin-left:auto;font-style:normal;font:600 9px Pretendard,sans-serif;color:var(--dim);font-variant-numeric:tabular-nums}
+#nmInput{width:100%;padding:13px 12px;border-radius:13px;border:1px solid var(--line2);
+  background:rgba(7,10,15,.74);color:var(--ink);font:700 16px Pretendard,sans-serif;letter-spacing:.3px;
+  user-select:text;-webkit-user-select:text;text-align:center;transition:border-color .16s,box-shadow .16s}
+#nmInput::placeholder{color:#4a5563;font-weight:500;font-size:13px;letter-spacing:0}
+#nmInput:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(240,180,62,.15)}
+#nmInput.bad{border-color:rgba(255,92,70,.75);box-shadow:0 0 0 3px rgba(255,92,70,.14)}
+.nmNote{margin:11px 0 0;padding:8px 10px;border-radius:10px;background:rgba(240,180,62,.07);
+  border:1px solid rgba(240,180,62,.19);font:600 9.5px/1.55 Pretendard,sans-serif;color:#EBD3AA}
+.nmNote b{color:var(--gold2);font-weight:700}
+#nmErr{display:none;margin:9px 0 0;font:700 10.5px/1.45 Pretendard,sans-serif;color:#FFAF9A}
+#nmErr.on{display:block}
+#nmErr.warn{color:#FFCE8A}
+.nmGo{width:100%;margin-top:14px;padding:13px;border-radius:13px;font:800 14px Pretendard,sans-serif;color:#2A0E05;
+  background:linear-gradient(180deg,#FFC266,#E2603A);
+  box-shadow:0 5px 20px rgba(226,96,58,.36),inset 0 1px 0 rgba(255,232,196,.55);
+  transition:transform .12s,filter .15s}
+.nmGo:active{transform:scale(.98)}
+.nmGo:disabled{filter:grayscale(.45) brightness(.72);box-shadow:none}
+.nmFoot{margin-top:11px;text-align:center;font:600 8.5px/1.55 Pretendard,sans-serif;color:var(--dim)}
+.nmFoot b{color:var(--muted);font-weight:700}
+body.nm-on #app{filter:blur(1.5px) brightness(.72)}
+@media (min-width:600px){
+  #nmCard{max-width:404px;padding:28px 22px 18px}
+  .nmTitle{font-size:24px}
+  #nmInput{padding:14px;font-size:17px}
+  .nmGo{padding:14px;font-size:15px}
+}
 
 /* ---------- 바텀시트 (모달) ---------- */
 #bsWrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
@@ -1352,13 +1434,15 @@ body{
   .chip>b{max-width:132px}
   .chip{padding:4px 10px}
 }
-/* ONE store 앱의 우상단 플로팅 버튼(⋮⋮)이 설정 아이콘·컨텐츠 탭을 가리지 않게 여백 확보 */
+/* ONE store 앱의 우상단 플로팅 버튼(⋮⋮)이 설정 아이콘을 가리지 않게 여백 확보
+   → 세로(포트레이트)에서는 탭 줄이 화면 가운데에 있어 ⋮⋮ 과 겹치지 않으니
+     탭 좌우 여백은 그대로 두고(대칭 유지), 가로(랜드스케이프)에서만 오른쪽 여백을 준다. */
 body.tago-store #hud{padding-right:54px}
-body.tago-store #tabs{padding-right:50px}
 body.tago-store .toggles{padding-right:42px}
-@media (min-width:720px){
+@media (min-width:900px) and (orientation:landscape){
   body.tago-store #hud{padding-right:62px}
   body.tago-store #tabs{padding-right:54px}
+  body.tago-store .toggles{padding-right:48px}
 }
 
 /* ---------- 성능 라이트 모드 (넓은 화면 · 태블릿) : 무한 CSS 애니메이션 정리 ---------- */
@@ -1478,6 +1562,22 @@ window.__TAGO_LOCAL__ = true;
     <div class="grip"></div>
     <div class="bsHead"><h2 id="bsTitle"></h2><button class="x" id="bsX" aria-label="닫기">✕</button></div>
     <div id="bsBody"></div>
+  </div>
+</div>
+
+<div id="nmWrap" hidden>
+  <div id="nmCard" role="dialog" aria-modal="true" aria-labelledby="nmTitleTx">
+    <div class="nmEmb" id="nmEmb"></div>
+    <div class="nmKick">태고의 전사 키우기</div>
+    <div class="nmTitle" id="nmTitleTx">전사 등록</div>
+    <div class="nmSub">부족의 명부에 이름을 새겨 넣으세요</div>
+    <label class="nmLabel" for="nmInput">전사 이름 <em id="nmCount">0/10</em></label>
+    <input id="nmInput" type="text" maxlength="10" placeholder="2~10자 · 한글·영문·숫자"
+      autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <div class="nmNote">한 번 정한 닉네임은 랭킹에 그대로 기록되며 <b>바꿀 수 없어요.</b></div>
+    <div id="nmErr" role="alert"></div>
+    <button class="nmGo" id="nmGo">시작하기</button>
+    <div class="nmFoot">전사 이름은 <b>랭킹·기록</b>에 표시돼요</div>
   </div>
 </div>
 
@@ -2437,6 +2537,7 @@ function newGame(){
     relic:{slv:1, sexp:0},
     legacy:{pts:0, spent:{atk:0,crit:0,boss:0,coin:0,off:0}},
     rankName:'전사',
+    nameLocked:false,
     promo:{tier:1, atk:0},
     mile:{},
     dpsBest:0,
@@ -2482,6 +2583,8 @@ function migrate(o){
       if(o.weapon&&o.weapon.owned) n.weapon.owned=o.weapon.owned;
       if(o.acc&&typeof o.acc==='object') n.acc=o.acc;
       if(o.skill&&o.skill.owned) n.skill.owned=o.skill.owned;
+      if(typeof o.rankName==='string' && o.rankName.trim()) n.rankName=o.rankName;
+      n.nameLocked=(o.nameLocked===true);
       return deepFix(n,newGame());
     }
   }catch(e){}
@@ -2540,9 +2643,9 @@ function fixWeapons(){
         }
       }
     });
-    if(typeof S.rankName!=='string' || !S.rankName) S.rankName='전사';
+    if(typeof S.rankName!=='string' || !String(S.rankName).trim()){ S.rankName='전사'; S.nameLocked=false; }
     /* 예전 기본 닉네임은 새 이름으로 이관 (이전 기본값과 비교) */
-    if(S.rankName==='\ud615\ub2d8' || S.rankName==='\uc6d0\uc2dc\uc778') S.rankName='전사';
+    if(S.rankName==='\ud615\ub2d8' || S.rankName==='\uc6d0\uc2dc\uc778'){ S.rankName='전사'; S.nameLocked=false; }
   }catch(e){}
   try{ if(!S.st||typeof S.st!=='object') S.st={merges:0,fevers:0,summons:0}; }catch(e){}
 }
@@ -2593,17 +2696,45 @@ function load(){
     /* 이전에 저장한 플레이어에게는 자동 튜토리얼을 띄우지 않는다 */
     const progressed=(Number(o.bestStage)||0)>1 || (Number(o.stage)||0)>1 || (Number(o.totalKills)||0)>0 || (Number(o.gems)||0)>0 || (Number(o.coins)||0)>0;
     if(o.tut===undefined && progressed) o.tut={done:true, step:0};
+    /* 닉네임 등록 : 기본 이름('전사')이거나 아직 잠기지 않았으면 첫 화면에서 등록받는다.
+       한 번 등록해 nameLocked 가 true 가 되면 다시는 뜨지 않는다. */
+    if(typeof o.rankName!=='string' || !String(o.rankName).trim() || String(o.rankName).trim()==='전사') o.nameLocked=false;
+    if(o.nameLocked!==true) o.nameLocked=false;
     return deepFix(o, newGame());
   }catch(e){ return null; }
 }
 function save(){
+  let pend=undefined, has=false;
   try{
     S.t=nowMs();
-    const pend=S.__offline;
+    has=(S.__offline!==undefined);
+    pend=S.__offline;
     delete S.__offline;
-    localStorage.setItem(KEY, JSON.stringify(S));
-    if(pend!==undefined) S.__offline=pend;
-  }catch(e){}
+    let raw='';
+    try{ raw=JSON.stringify(S); }catch(e){ raw=''; }
+    if(raw){
+      try{ localStorage.setItem(KEY, raw); }
+      catch(e){ setTimeout(function(){ try{ localStorage.setItem(KEY, raw); }catch(e2){} }, 80); }
+    }
+  }catch(e){
+  }finally{
+    if(has) S.__offline=pend;
+  }
+}
+/* 같은 기기 자동 저장 : 앱을 닫거나 화면을 벗어나는 순간에도 마지막 진행을 잃지 않게 */
+let hardSaveReady=false;
+function setupHardSave(){
+  if(hardSaveReady) return;
+  hardSaveReady=true;
+  const flush=function(){ try{ if(typeof S!=='undefined' && S) save(); }catch(e){} };
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) flush(); });
+  window.addEventListener('pagehide', flush);
+  window.addEventListener('beforeunload', flush);
+  window.addEventListener('blur', flush);
+  try{ window.addEventListener('freeze', flush); }catch(e){}
+  document.addEventListener('pause', flush);
+  /* 플레이 중에도 8초마다 한 번씩 저장 */
+  setInterval(function(){ if(!document.hidden) flush(); }, 8000);
 }
 
 /* ---------------- 계산 ---------------- */
@@ -9170,6 +9301,7 @@ function multBarHTML(){
   return h+'</div>';
 }
 function statCardHTML(id){
+  const STAT_GLOW={atk:'rgba(226,96,58,.30)',hp:'rgba(226,60,50,.30)',spd:'rgba(255,180,60,.30)',crit:'rgba(240,180,62,.30)'};
   const st=ST[id];
   const lv=S.stats[id];
   const capped=!!(st.cap && lv>=st.cap);
@@ -9181,7 +9313,7 @@ function statCardHTML(id){
   const cost=capped?0:statCostN(id,Math.max(1,cnt));
   const can=!capped && S.coins>=cost;
   return '<div class="statCard">'+
-    '<div class="scTop"><i>'+st.mark+'</i>'+st.name+'<em>'+(capped?'MAX':'Lv.'+lv)+'</em></div>'+
+    '<div class="scTop">'+iconBadge(id,'sm',STAT_GLOW[id])+st.name+'<em>'+(capped?'MAX':'Lv.'+lv)+'</em></div>'+
     '<div class="scVal">'+statNow(id)+'</div>'+
     '<div class="scNext">'+(capped?'최대치':('→ '+statNext(id)))+'</div>'+
     '<button class="buyBtn '+(can?'':'no')+'" data-act="stat" data-id="'+id+'" data-cnt="'+Math.max(1,cnt)+'">'+
@@ -9218,14 +9350,14 @@ function panelUp(){
     h+='<div class="hint">청동기 진화 시 <b>자동 포탑</b>, 철기 진화 시 <b>부족 캠프</b>가 열려요.</div>';
   } else {
     const tl=S.turret.lv||0;
-    h+='<div class="row"><div class="ico">🏹</div><div>'+
+    h+='<div class="row"><div class="ico">'+svgIcon('turret')+'</div><div>'+
       '<div class="nm">자동 포탑 <span class="lv">Lv.'+tl+'</span></div>'+
       '<div class="sub">1.15초마다 공격력의 <b>'+Math.round((.35+.055*Math.max(0,tl-1))*100)+'%</b> 자동 사격</div></div>'+
       '<button class="buyBtn '+(S.coins>=turretCost()?'':'no')+'" style="width:auto" data-act="turret">강화 🦴 '+fmt(turretCost())+'</button></div>';
   }
   if(n>=2){
     const cl=S.camp.lv||0;
-    h+='<div class="row"><div class="ico">🔥</div><div>'+
+    h+='<div class="row"><div class="ico">'+svgIcon('camp')+'</div><div>'+
       '<div class="nm">부족 캠프 <span class="lv">Lv.'+cl+'</span></div>'+
       '<div class="sub">초당 최대 체력의 <b>'+((.004+.0015*cl)*100).toFixed(1)+'%</b> 자동 회복</div></div>'+
       '<button class="buyBtn '+(S.coins>=campCost()?'':'no')+'" style="width:auto" data-act="camp">강화 🦴 '+fmt(campCost())+'</button></div>';
@@ -9542,24 +9674,151 @@ function panelSummon(){
 }
 
 /* ---------------- 패널 : 컨텐츠 ---------------- */
-const CONTICO={
-  mammoth:'<circle cx="16" cy="17" r="9.4" fill="#F0C24A" stroke="#6A4A08" stroke-width="1.2"/><path d="M10.6 12.2c-1.4-2.6.4-4.6 3-4.2 1.8.3 2.4 1.8 2 3.2" fill="#FFE08A" stroke="#6A4A08" stroke-width="1"/><path d="M22.4 13c2.6-2.2 5.4-1 5.6 1.6.2 3-2.8 5.4-5.6 5" fill="none" stroke="#FFE9A0" stroke-width="2.4" stroke-linecap="round"/><circle cx="13" cy="15.4" r="1.3" fill="#3A2408"/><path d="M11 20.6c3 1.6 7 1.6 10 0" stroke="#FFEFC0" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
-  meat:'<path d="M7 25 21 11" stroke="#F2E8D2" stroke-width="3.4" stroke-linecap="round"/><circle cx="8.2" cy="23.6" r="2.6" fill="#F2E8D2" stroke="#8A7A5A" stroke-width="1"/><circle cx="6.6" cy="26.2" r="2.2" fill="#F2E8D2" stroke="#8A7A5A" stroke-width="1"/><path d="M18 13.6c2.4-3.6 6.6-4.4 9-1.4 2.2 2.8.6 6.6-3 8.2-3.4 1.4-6.8.2-7.6-2.2-.4-1.4.2-3 1.6-4.6z" fill="#C24A32" stroke="#4A1408" stroke-width="1.2"/><path d="M20.4 13.4c1.6-2 4-2.4 5.4-1.2" stroke="#FF8A72" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
-  tower:'<path d="M9 28h14l-1.4-6H10.4z" fill="#8A6A9A" stroke="#2A1830" stroke-width="1.1"/><path d="M10.6 22V12h10.8v10z" fill="#A886B8" stroke="#2A1830" stroke-width="1.1"/><path d="M8 12 16 3l8 9z" fill="#C8A6E0" stroke="#2A1830" stroke-width="1.1"/><rect x="14" y="15" width="4" height="7" rx="1.6" fill="#2A1830"/><circle cx="16" cy="8" r="1.7" fill="#FFD24A"/>',
-  promo:'<path d="M8 26 21 8l3.4-3.4 1.8 1.8L22.8 10 10 28z" fill="#C8D4E6" stroke="#2A3040" stroke-width="1.1"/><path d="M24 26 11 8 7.6 4.6 5.8 6.4 9.2 10 22 28z" fill="#9FB3C6" stroke="#2A3040" stroke-width="1.1"/><circle cx="16" cy="17" r="2.2" fill="#FFD24A" stroke="#7A5A08" stroke-width="1"/>',
-  dps:'<circle cx="16" cy="16" r="11.4" fill="none" stroke="#FF6A3D" stroke-width="2"/><circle cx="16" cy="16" r="7.6" fill="none" stroke="#FFB347" stroke-width="1.6"/><circle cx="16" cy="16" r="3.6" fill="#E2402A"/><circle cx="16" cy="16" r="1.4" fill="#FFF6D8"/><path d="M16 16 25 6" stroke="#FFF0C0" stroke-width="2" stroke-linecap="round"/><path d="M25 6 21 6.6 24.4 10z" fill="#FFF0C0"/>',
-  raid:'<path d="M16 3c6.4 0 10 4.6 10 11 0 7-5 13-10 15-5-2-10-8-10-15C6 7.6 9.6 3 16 3z" fill="#6A2A2A" stroke="#2A0808" stroke-width="1.2"/><path d="M9 9C6.6 6.6 5 3 5 3s4 1 6.6 3.4M23 9c2.4-2.4 4-6 4-6s-4 1-6.6 3.4" fill="#C8B0A0" stroke="#2A0808" stroke-width="1"/><circle cx="12.4" cy="14" r="2.2" fill="#FF3A2A"/><circle cx="19.6" cy="14" r="2.2" fill="#FF3A2A"/><path d="M12 21c2.6 1.4 5.4 1.4 8 0" stroke="#FF8A72" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
-  world:'<circle cx="16" cy="16" r="8.6" fill="#E2603A" stroke="#4A1408" stroke-width="1.2"/><path d="M9 20c2-1.4 4.4-1.6 6.4-.6 2 1 4.6.8 6.6-.8" stroke="#FFB347" stroke-width="1.6" fill="none"/><ellipse cx="16" cy="16" rx="13.4" ry="4" transform="rotate(-18 16 16)" fill="none" stroke="#FFD98A" stroke-width="1.6" opacity=".85"/><path d="M7 7c1.4-1.4 3.4-1.6 4.6-.4" stroke="#FFE08A" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="16" cy="16" r="2.4" fill="#FFE08A"/>',
-  trial:'<path d="M8 4h16v3l-6 9 6 9v3H8v-3l6-9-6-9z" fill="#C8B6FF" stroke="#2A1840" stroke-width="1.2"/><path d="M10.6 6.4h10.8v1L16 14 10.6 7.4z" fill="#7FE8FF" opacity=".8"/><path d="M11 22.6h10l-5 4.4z" fill="#FFD98A"/><circle cx="16" cy="17" r="1.6" fill="#FFFFFF"/>',
-  treasure:'<rect x="4.6" y="13" width="22.8" height="14" rx="2.4" fill="#C08A3A" stroke="#3A2208" stroke-width="1.2"/><path d="M4.6 17.6h22.8" stroke="#3A2208" stroke-width="1.2"/><path d="M4.6 13c0-4.6 4.6-8 11.4-8s11.4 3.4 11.4 8z" fill="#E2B06A" stroke="#3A2208" stroke-width="1.2"/><rect x="13.4" y="16" width="5.2" height="6" rx="1.2" fill="#FFE08A" stroke="#3A2208" stroke-width="1"/><circle cx="16" cy="19" r="1" fill="#8A5A08"/><path d="M8 12 10 7M24 12 22 7" stroke="#FFE9A0" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>'
+/* ── SVG 아이콘 세트 : 다크 슬레이트 RPG 멀티레이어 아이콘 ── */
+const SVGICONS={
+  seal:'<defs><radialGradient id="seG" cx="42%" cy="30%" r="72%"><stop offset="0" stop-color="#FFE9B8"/><stop offset=".58" stop-color="#D89C36"/><stop offset="1" stop-color="#6A4410"/></radialGradient></defs>'+
+    '<circle cx="20" cy="20" r="16.2" fill="none" stroke="url(#seG)" stroke-width="2.3"/>'+
+    '<circle cx="20" cy="20" r="12.8" fill="none" stroke="#8A6A20" stroke-width=".9" opacity=".85"/>'+
+    '<path d="M20 8.4 15.4 20 20 31.6 24.6 20z" fill="url(#seG)"/>'+
+    '<path d="M20 12.2 17.6 20 20 27.8 22.4 20z" fill="#FFF3C9" opacity=".55"/>'+
+    '<path d="M8.8 20h3.4M27.8 20h3.4" stroke="#FFD98A" stroke-width="1.7" stroke-linecap="round" opacity=".85"/>'+
+    '<circle cx="20" cy="20" r="1.6" fill="#FFF8E2"/>',
+  atk:'<defs><linearGradient id="atA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBFDFF"/><stop offset=".45" stop-color="#C3D3E2"/><stop offset="1" stop-color="#67798D"/></linearGradient><linearGradient id="atG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD98A"/><stop offset="1" stop-color="#A96C14"/></linearGradient></defs>'+
+    '<g transform="rotate(45 20 20)"><path d="M18.5 4.4h3v20h-3z" fill="url(#atA)"/><path d="M18.5 4.4h1.1v20h-1.1z" fill="#FFFFFF" opacity=".55"/><path d="M18.5 4.4 20 1.8 21.5 4.4z" fill="#FFF8E6"/><rect x="15.4" y="24.2" width="9.2" height="2.6" rx="1.3" fill="url(#atG)"/><rect x="19" y="26.8" width="2" height="7" rx="1" fill="#7A4A24"/><rect x="17.2" y="33.8" width="5.6" height="2.6" rx="1.3" fill="url(#atG)"/></g>'+
+    '<g transform="rotate(-45 20 20)"><path d="M18.5 4.4h3v20h-3z" fill="url(#atA)"/><path d="M20.4 4.4h1.1v20h-1.1z" fill="#FFFFFF" opacity=".4"/><path d="M18.5 4.4 20 1.8 21.5 4.4z" fill="#FFF8E6"/><rect x="15.4" y="24.2" width="9.2" height="2.6" rx="1.3" fill="url(#atG)"/><rect x="19" y="26.8" width="2" height="7" rx="1" fill="#7A4A24"/><rect x="17.2" y="33.8" width="5.6" height="2.6" rx="1.3" fill="url(#atG)"/></g>'+
+    '<circle cx="33.2" cy="7.6" r="1.5" fill="#FFE7A8"/><path d="M20.6 15.4 23.8 12.2" stroke="#FFF3C9" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>',
+  hp:'<defs><linearGradient id="hpS" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#FFE0C8"/><stop offset=".4" stop-color="#E8A05C"/><stop offset="1" stop-color="#9A5A12"/></linearGradient><radialGradient id="hpH" cx="40%" cy="30%" r="72%"><stop offset="0" stop-color="#FF7A6A"/><stop offset=".55" stop-color="#E23A2A"/><stop offset="1" stop-color="#8A1208"/></radialGradient></defs>'+
+    '<path d="M20 3.6 33.4 8.4v11.4c0 8.4-6.8 13.6-13.4 16.2C13.4 33.4 6.6 28.2 6.6 19.8V8.4z" fill="url(#hpS)" stroke="#3A1A06" stroke-width="1.2"/>'+
+    '<path d="M20 6.6 30.6 10.4v9.4c0 6.8-5.2 11.2-10.6 13.6C14.6 31 9.4 26.6 9.4 19.8v-9.4z" fill="#1A0E08" opacity=".55"/>'+
+    '<path d="M20 28.6c-4.8-3.4-8-6.4-8-10 0-2.6 1.9-4.4 4.2-4.4 1.7 0 3.1 1 3.8 2.5.7-1.5 2.1-2.5 3.8-2.5 2.3 0 4.2 1.8 4.2 4.4 0 3.6-3.2 6.6-8 10z" fill="url(#hpH)" stroke="#4A0A04" stroke-width="1"/>'+
+    '<path d="M15.6 16.4c-1 0-1.8.8-1.8 1.8" stroke="#FFC8BC" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".85"/>'+
+    '<path d="M9.6 9.6c2.6-1.6 5.6-2.4 8.8-2.6" stroke="#FFF3DC" stroke-width="1.3" fill="none" opacity=".55" stroke-linecap="round"/>',
+  spd:'<defs><linearGradient id="spA" x1="0" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#FFF6C4"/><stop offset=".5" stop-color="#FFC53D"/><stop offset="1" stop-color="#D8700E"/></linearGradient></defs>'+
+    '<path d="M23.8 3.2 10.2 22.4h6.8L14.2 36.8 30.6 16.2h-6.4z" fill="url(#spA)" stroke="#8A4A08" stroke-width="1.1" stroke-linejoin="round"/>'+
+    '<path d="M23.8 3.2 13.4 18.6h4.4z" fill="#FFFFFF" opacity=".45"/>'+
+    '<path d="M18.6 22.4h-5l1.4-3.6" stroke="#8A4A08" stroke-width=".8" fill="none" opacity=".5"/>'+
+    '<path d="M9.2 12.2 5.4 14M8.4 19.8 4.2 20.4M11 6.6 8.4 4.4" stroke="#FFD98A" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>',
+  crit:'<defs><radialGradient id="crR" cx="45%" cy="36%" r="62%"><stop offset="0" stop-color="#FFE08A"/><stop offset="1" stop-color="#C8801A"/></radialGradient><linearGradient id="crS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF5FC"/><stop offset="1" stop-color="#697B8F"/></linearGradient></defs>'+
+    '<circle cx="20" cy="20" r="14.2" fill="none" stroke="url(#crS)" stroke-width="2.2"/>'+
+    '<circle cx="20" cy="20" r="9.2" fill="none" stroke="#C9D6E4" stroke-width="1.2" opacity=".65"/>'+
+    '<path d="M20 3.4v6M20 30.6v6M3.4 20h6M30.6 20h6" stroke="url(#crS)" stroke-width="2" stroke-linecap="round"/>'+
+    '<circle cx="20" cy="20" r="4.6" fill="url(#crR)" stroke="#6A3608" stroke-width=".9"/>'+
+    '<circle cx="18.6" cy="18.6" r="1.4" fill="#FFF6D8" opacity=".9"/>'+
+    '<path d="M13.4 13.4 10.6 10.6M26.6 13.4 29.4 10.6" stroke="#FFD98A" stroke-width="1.2" stroke-linecap="round" opacity=".75"/>',
+  turret:'<defs><linearGradient id="tuS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B2C0CE"/><stop offset="1" stop-color="#414D5A"/></linearGradient><linearGradient id="tuW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C68F50"/><stop offset="1" stop-color="#53300F"/></linearGradient></defs>'+
+    '<path d="M5.6 33.8h28.8l-4-6.2H9.6z" fill="url(#tuS)" stroke="#26313E" stroke-width="1.2" stroke-linejoin="round"/>'+
+    '<rect x="11" y="20.4" width="18" height="7.8" rx="3.6" fill="url(#tuW)" stroke="#33200C" stroke-width="1.1"/>'+
+    '<path d="M20 21.6V10.6" stroke="#B07C44" stroke-width="3.4" stroke-linecap="round"/>'+
+    '<path d="M12.4 16.2c4.8 2.8 10.4 2.8 15.2 0" stroke="#E6C994" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+    '<path d="M20 5 24.6 11.6h-9.2z" fill="#EDF4FB" stroke="#3E4A57" stroke-width="1"/>'+
+    '<circle cx="20" cy="24.2" r="1.8" fill="#FFD98A"/>',
+  camp:'<defs><radialGradient id="cmF" cx="50%" cy="70%" r="64%"><stop offset="0" stop-color="#FFF6C4"/><stop offset=".45" stop-color="#FFA330"/><stop offset="1" stop-color="#CE3A10"/></radialGradient><linearGradient id="cmW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#B07A44"/><stop offset="1" stop-color="#3E240E"/></linearGradient></defs>'+
+    '<path d="M6.6 31.4 33.4 30.2" stroke="url(#cmW)" stroke-width="3.4" stroke-linecap="round"/>'+
+    '<path d="M9.4 35 30.6 32.4" stroke="url(#cmW)" stroke-width="3" stroke-linecap="round" opacity=".9"/>'+
+    '<path d="M20 5.8c3.4 5.8 3 8.6 5.8 11.4 2.6 2.6 3.2 6.4 1 9.4-1.8 2.4-4.6 3.6-6.8 3.6-4.6 0-8-3.4-8-7.6 0-3 1.6-5.2 3.2-7.2 2-2.6 1.6-5.6 3.4-9.6z" fill="url(#cmF)"/>'+
+    '<path d="M20 14.4c1.8 3 1.2 4.6 2.6 6.4 1.2 1.6 1.4 3.6.2 5.2-1 1.4-2.8 2-4.4 1.4-2-.8-2.8-2.8-2.2-4.8.4-1.4 1.4-2.4 2.2-3.6.8-1.2.6-2.8 1.6-4.6z" fill="#FFF6C9" opacity=".82"/>'+
+    '<circle cx="31.4" cy="8.4" r="1.3" fill="#FFC46A" opacity=".8"/><circle cx="8.6" cy="12.6" r="1" fill="#FFC46A" opacity=".6"/>',
+  mammoth:'<defs><linearGradient id="mmG" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#FFEFC0"/><stop offset=".5" stop-color="#EFC04A"/><stop offset="1" stop-color="#9C6C0A"/></linearGradient></defs>'+
+    '<path d="M20 5.2c6.2 0 10.6 4 10.6 10.2 0 3.4-1 6.2-2.2 8.6-1.6 3.2-4.6 5.8-8.4 5.8s-6.8-2.6-8.4-5.8c-1.2-2.4-2.2-5.2-2.2-8.6C9.4 9.2 13.8 5.2 20 5.2z" fill="url(#mmG)" stroke="#5E3C06" stroke-width="1.2"/>'+
+    '<path d="M10.2 17.2C7.6 14 4.4 14 3.2 17c-.9 2.4 1 4.8 3.8 5.2" fill="none" stroke="#FFF3C9" stroke-width="2.2" stroke-linecap="round"/>'+
+    '<path d="M29.8 17.2C32.4 14 35.6 14 36.8 17c.9 2.4-1 4.8-3.8 5.2" fill="none" stroke="#FFF3C9" stroke-width="2.2" stroke-linecap="round"/>'+
+    '<path d="M15.8 27.6c-1.2 2.8-.6 5.8 1.2 7.6M24.2 27.6c1.2 2.8.6 5.8-1.2 7.6" fill="none" stroke="#FFF6D8" stroke-width="2.4" stroke-linecap="round"/>'+
+    '<ellipse cx="20" cy="16.6" rx="4.4" ry="5.2" fill="#7A4E08" opacity=".3"/>'+
+    '<circle cx="16.2" cy="13.2" r="1.5" fill="#33200A"/><circle cx="23.8" cy="13.2" r="1.5" fill="#33200A"/>'+
+    '<path d="M17.4 21.4c1.6 1 3.6 1 5.2 0" stroke="#5E3C06" stroke-width="1.4" fill="none" stroke-linecap="round"/>'+
+    '<path d="M12.4 9.2c2.2-2.2 5-3.4 8-3.4" stroke="#FFF9E2" stroke-width="1.2" fill="none" opacity=".6" stroke-linecap="round"/>',
+  meat:'<defs><radialGradient id="mtR" cx="36%" cy="30%" r="72%"><stop offset="0" stop-color="#F58A72"/><stop offset=".55" stop-color="#C24A32"/><stop offset="1" stop-color="#731A0E"/></radialGradient><linearGradient id="mtB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDF4"/><stop offset="1" stop-color="#C2B492"/></linearGradient></defs>'+
+    '<path d="M8.4 26.2 18.8 15.8" stroke="url(#mtB)" stroke-width="3.6" stroke-linecap="round"/>'+
+    '<circle cx="7.2" cy="27.4" r="3" fill="url(#mtB)" stroke="#8A7A5A" stroke-width=".9"/>'+
+    '<circle cx="11.4" cy="31.4" r="2.6" fill="url(#mtB)" stroke="#8A7A5A" stroke-width=".9"/>'+
+    '<path d="M17.8 14.2c2.4-4 7.2-4.6 10-1.6 2.8 3 1.2 7.6-2.6 9.4-3.8 1.8-7.8.4-8.8-2.6-.4-1.6.2-3.4 1.4-5.2z" fill="url(#mtR)" stroke="#4A1208" stroke-width="1.2"/>'+
+    '<path d="M20.6 14c1.6-2.2 4.2-2.6 5.6-1.2" stroke="#FFC0B0" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
+    '<circle cx="31.8" cy="10.4" r="1.4" fill="#FF6A52" opacity=".8"/><circle cx="29" cy="31" r="1.2" fill="#FF6A52" opacity=".5"/>',
+  tower:'<defs><linearGradient id="twA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E2D2FF"/><stop offset=".55" stop-color="#A886B8"/><stop offset="1" stop-color="#453058"/></linearGradient></defs>'+
+    '<path d="M8 34.4h24l-1.8-3.6H9.8z" fill="#2A2038"/>'+
+    '<path d="M11.4 30.8V14.2h17.2v16.6z" fill="url(#twA)" stroke="#26162C" stroke-width="1.1"/>'+
+    '<path d="M10.2 14.6 20 3l9.8 11.6z" fill="url(#twA)" stroke="#26162C" stroke-width="1.1"/>'+
+    '<path d="M20 3 16.4 14.6h7.2z" fill="#F4ECFF" opacity=".45"/>'+
+    '<rect x="17.4" y="21.6" width="5.2" height="9.2" rx="2.6" fill="#191020"/>'+
+    '<path d="M8.2 19.4h3M28.8 19.4h3M8.2 25.4h3M28.8 25.4h3" stroke="#7FE8FF" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>'+
+    '<circle cx="20" cy="8.2" r="1.6" fill="#FFD98A"/>'+
+    '<path d="M12.4 17.4h15.2" stroke="#3A2A48" stroke-width=".9" opacity=".7"/>',
+  world:'<defs><radialGradient id="wdP" cx="36%" cy="30%" r="72%"><stop offset="0" stop-color="#FFB97A"/><stop offset=".5" stop-color="#E2603A"/><stop offset="1" stop-color="#6E1A0C"/></radialGradient><linearGradient id="wdR" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFD98A" stop-opacity=".15"/><stop offset=".5" stop-color="#FFD98A"/><stop offset="1" stop-color="#FFD98A" stop-opacity=".15"/></linearGradient></defs>'+
+    '<circle cx="20" cy="19" r="10.6" fill="url(#wdP)" stroke="#4A1208" stroke-width="1.1"/>'+
+    '<path d="M11.4 15.2c2.4-1.4 5.2-1.4 7.2.2 2 1.6 4.6 1.4 6.8-.2M12.4 22.6c2 1.4 4.4 1.4 6.6.2 2.2-1.2 4.6-1 6.4.2" stroke="#FFD08A" stroke-width="1.5" fill="none" opacity=".8"/>'+
+    '<ellipse cx="20" cy="19" rx="16.4" ry="4.6" transform="rotate(-20 20 19)" fill="none" stroke="url(#wdR)" stroke-width="1.7"/>'+
+    '<circle cx="16" cy="13" r="1.2" fill="#FFE9C0" opacity=".85"/>'+
+    '<path d="M7.6 8.6c1.2-1.6 3.2-2.2 4.8-1.2" stroke="#FFC46A" stroke-width="1.3" fill="none" opacity=".7" stroke-linecap="round"/>',
+  trial:'<defs><linearGradient id="trG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DFF7FF"/><stop offset="1" stop-color="#3A8AB8"/></linearGradient></defs>'+
+    '<path d="M12.4 8.4h15.2l-6 11.6 6 11.6H12.4l6-11.6z" fill="url(#trG)" opacity=".5"/>'+
+    '<rect x="10.2" y="4.2" width="19.6" height="3" rx="1.5" fill="#C8B6FF" stroke="#4A3868" stroke-width=".8"/>'+
+    '<rect x="10.2" y="32.8" width="19.6" height="3" rx="1.5" fill="#C8B6FF" stroke="#4A3868" stroke-width=".8"/>'+
+    '<path d="M12.6 7.2v3.4c0 2.6 3 4.8 5.2 6.6-2.2 1.8-5.2 4-5.2 6.6v3.4M27.4 7.2v3.4c0 2.6-3 4.8-5.2 6.6 2.2 1.8 5.2 4 5.2 6.6v3.4" stroke="#9B86D8" stroke-width="1.5" fill="none"/>'+
+    '<path d="M14.8 9.4h10.4l-5.2 7z" fill="#7FE8FF" opacity=".9"/>'+
+    '<path d="M20 21 25 27.6H15z" fill="#7FE8FF" opacity=".75"/>'+
+    '<path d="M20 19.4v-2" stroke="#DFF7FF" stroke-width="1.4" stroke-linecap="round"/>'+
+    '<circle cx="20" cy="20.2" r="1.2" fill="#DFF7FF"/>',
+  promo:'<defs><linearGradient id="prG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEFC0"/><stop offset="1" stop-color="#B8801E"/></linearGradient><linearGradient id="prS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2F8FF"/><stop offset="1" stop-color="#8FA2B6"/></linearGradient></defs>'+
+    '<path d="M8.6 32.2 22.6 18.2l2.8-2.8 2 2-2.8 2.8L10.6 34.2z" fill="url(#prS)" stroke="#26313E" stroke-width=".9" stroke-linejoin="round"/>'+
+    '<path d="M31.4 32.2 17.4 18.2l-2.8-2.8-2 2 2.8 2.8 14 14z" fill="url(#prS)" stroke="#26313E" stroke-width=".9" stroke-linejoin="round" opacity=".8"/>'+
+    '<path d="M20 3.6 27.4 11.4l-2.8 1.8L20 8.4l-4.6 4.8L12.6 11.4z" fill="url(#prG)" stroke="#6A4408" stroke-width=".9" stroke-linejoin="round"/>'+
+    '<path d="M20 11 25.8 17l-2.4 1.4L20 15l-3.4 3.4L14.2 17z" fill="url(#prG)" stroke="#6A4408" stroke-width=".8" stroke-linejoin="round" opacity=".85"/>'+
+    '<circle cx="20" cy="22.4" r="1.4" fill="#FFE7A8"/>',
+  dps:'<defs><radialGradient id="dpF" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#FFE7B0"/><stop offset="1" stop-color="#E2603A"/></radialGradient></defs>'+
+    '<circle cx="20" cy="22.6" r="11.2" fill="none" stroke="#8FA2B6" stroke-width="2.2"/>'+
+    '<circle cx="20" cy="22.6" r="7.8" fill="url(#dpF)" opacity=".32"/>'+
+    '<path d="M20 22.6v-6.2" stroke="#FFF3C9" stroke-width="2" stroke-linecap="round"/>'+
+    '<path d="M20 22.6 24.4 25" stroke="#FFC46A" stroke-width="1.6" stroke-linecap="round" opacity=".9"/>'+
+    '<rect x="18" y="5.6" width="4" height="3.2" rx="1.4" fill="#C9D6E4"/>'+
+    '<path d="M20 8.8v2.2" stroke="#C9D6E4" stroke-width="1.8"/>'+
+    '<circle cx="20" cy="22.6" r="1.8" fill="#FFF6D8"/>'+
+    '<path d="M30.8 9.8 27.6 13M33.4 16.4 29.4 17.2" stroke="#FFB347" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>',
+  raid:'<defs><radialGradient id="rdS" cx="40%" cy="28%" r="74%"><stop offset="0" stop-color="#9E4242"/><stop offset=".6" stop-color="#5E1A1A"/><stop offset="1" stop-color="#2E0808"/></radialGradient></defs>'+
+    '<path d="M20 4.2c7.2 0 11.6 5.2 11.6 11.8 0 4-1.4 6.6-3 8.6-1 1.4-1.4 2.6-1.4 4.4v2.6H12.8V29c0-1.8-.4-3-1.4-4.4-1.6-2-3-4.6-3-8.6C8.4 9.4 12.8 4.2 20 4.2z" fill="url(#rdS)" stroke="#1E0404" stroke-width="1.2"/>'+
+    '<path d="M9.6 9.2C6.8 6.6 4.4 2.8 4.4 2.8s4.6 1 7.8 3.6M30.4 9.2c2.8-2.6 5.2-6.4 5.2-6.4s-4.6 1-7.8 3.6" fill="#C8B0A0" stroke="#1E0404" stroke-width="1"/>'+
+    '<path d="M13.8 14.8c1.4-1.4 3.4-1.4 4.8 0M21.4 14.8c1.4-1.4 3.4-1.4 4.8 0" stroke="#1E0404" stroke-width="2" fill="none" stroke-linecap="round"/>'+
+    '<circle cx="16.2" cy="16.6" r="2.2" fill="#FF3A2A"/><circle cx="23.8" cy="16.6" r="2.2" fill="#FF3A2A"/>'+
+    '<circle cx="16.2" cy="16.6" r=".9" fill="#FFE0C0"/><circle cx="23.8" cy="16.6" r=".9" fill="#FFE0C0"/>'+
+    '<path d="M17.2 23.8c1.8 1.2 3.8 1.2 5.6 0" stroke="#FF8A72" stroke-width="1.4" fill="none" stroke-linecap="round"/>'+
+    '<path d="M15.2 27.4v4M20 27.4v4M24.8 27.4v4" stroke="#4A1212" stroke-width="1.4"/>',
+  treasure:'<defs><linearGradient id="tsW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CE9E5C"/><stop offset="1" stop-color="#714618"/></linearGradient><linearGradient id="tsG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFEFC0"/><stop offset="1" stop-color="#B87C14"/></linearGradient></defs>'+
+    '<rect x="5.4" y="17.6" width="29.2" height="16" rx="2.6" fill="url(#tsW)" stroke="#2E1A04" stroke-width="1.2"/>'+
+    '<path d="M5.4 22.8h29.2" stroke="#2E1A04" stroke-width="1.2"/>'+
+    '<path d="M5.4 17.6c0-5.6 5.4-9.6 14.6-9.6s14.6 4 14.6 9.6z" fill="url(#tsG)" stroke="#2E1A04" stroke-width="1.2"/>'+
+    '<path d="M9 17.6c0-4 4.4-7 11-7s11 3 11 7" fill="none" stroke="#FFF6D8" stroke-width="1.3" opacity=".55"/>'+
+    '<rect x="17.2" y="20.4" width="5.6" height="6.8" rx="1.4" fill="url(#tsG)" stroke="#2E1A04" stroke-width="1"/>'+
+    '<circle cx="20" cy="23.6" r="1.2" fill="#4A2C06"/>'+
+    '<circle cx="12.2" cy="14" r="1.2" fill="#FFF6D8" opacity=".8"/><circle cx="27.8" cy="14" r="1.2" fill="#FFF6D8" opacity=".8"/>'+
+    '<path d="M5.4 31h29.2" stroke="#3E2408" stroke-width="1.2" opacity=".7"/>'
 };
+const CONTICO={
+  mammoth:SVGICONS.mammoth,
+  meat:SVGICONS.meat,
+  tower:SVGICONS.tower,
+  promo:SVGICONS.promo,
+  dps:SVGICONS.dps,
+  raid:SVGICONS.raid,
+  world:SVGICONS.world,
+  trial:SVGICONS.trial,
+  treasure:SVGICONS.treasure
+};
+const CONTONE={mammoth:'rgba(240,190,70,.34)',meat:'rgba(226,80,60,.32)',tower:'rgba(180,134,240,.34)',
+  promo:'rgba(150,180,220,.30)',dps:'rgba(226,96,58,.32)',raid:'rgba(226,60,50,.32)',
+  world:'rgba(255,120,50,.34)',trial:'rgba(110,200,240,.30)',treasure:'rgba(240,190,70,.32)'};
+function svgIcon(key){
+  return '<svg viewBox="0 0 40 40" aria-hidden="true">'+(SVGICONS[key]||SVGICONS.atk)+'</svg>';
+}
+function iconBadge(key, size, glow, rim){
+  const st='--gcg:'+(glow||'rgba(226,96,58,.30)')+(rim?';--gbr:'+rim:'')+';';
+  return '<span class="gBd '+(size||'sm')+'" style="'+st+'" aria-hidden="true">'+svgIcon(key)+'</span>';
+}
 function contIco(mode){
   const inner=CONTICO[mode]||CONTICO.mammoth;
-  return '<svg viewBox="0 0 32 32" aria-hidden="true">'+inner+'</svg>';
+  return '<svg viewBox="0 0 40 40" aria-hidden="true">'+inner+'</svg>';
 }
 function contentCard(o){
   return '<div class="cCard'+(o.cls?' '+o.cls:'')+'">'+
-    '<div class="ci">'+contIco(o.mode)+'</div>'+
+    '<div class="ci" style="--gcg:'+(CONTONE[o.mode]||'rgba(226,96,58,.28)')+'">'+contIco(o.mode)+'</div>'+
     '<div class="cm"><div class="cn">'+o.name+(o.badge?'<em>'+o.badge+'</em>':'')+'</div>'+
       '<div class="cd2">'+o.desc+'</div>'+
       (o.rec?'<div class="recLine">'+o.rec+'</div>':'')+
@@ -9676,6 +9935,17 @@ function closeSheet(){
   clearTimeout(gTimer);
   const body=$('bsBody');
   if(body) body.onclick=null;
+  maybeTutAfterSheet();
+}
+/* 신규 플레이어 : 출석·안내 시트를 닫으면 이어서 튜토리얼 시작 */
+function tutOn(){ const w=$('tut'); return !!(w && w.classList.contains('on')); }
+function maybeTutAfterSheet(){
+  try{
+    if(!S.nameLocked) return;
+    if(S.tut && S.tut.done) return;
+    if(sheetOpen || tutOn()) return;
+    setTimeout(function(){ if(!sheetOpen && !tutOn()) tutStart(); }, 420);
+  }catch(e){}
 }
 let gTimer=null, gOpen=false, gRes=null;
 
@@ -10026,6 +10296,7 @@ function fbEntry(){
 let fbSyncAt=0, fbSig='', fbDirty=false;
 function fbMarkDirty(){ fbDirty=true; }
 function netSubmit(force){
+  if(!S.nameLocked) return Promise.resolve();   // 이름 등록 전에는 순위에 올리지 않는다
   const now=Date.now();
   const e=fbEntry();
   const sig=[e.name,e.stage,e.power,e.era].join('|');
@@ -10097,6 +10368,148 @@ function claimWeekly(){
 }
 function esc(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ─────────── 첫 화면 : 전사 이름(닉네임) 등록 · 1회 고정 ─────────── */
+const NICK_MIN=2, NICK_MAX=10;
+let nmOpen=false, nmWait=false, nmRetry=false;
+
+function nmErrSet(msg, warn){
+  const el=$('nmErr'); if(!el) return;
+  if(!msg){ el.className=''; el.textContent=''; return; }
+  el.className='on'+(warn?' warn':'');
+  el.textContent=msg;
+}
+function nmBusySet(on, label){
+  nmWait=!!on;
+  const b=$('nmGo'), inp=$('nmInput');
+  if(b){ b.disabled=!!on; b.textContent=on?(label||'확인 중…'):(label||'시작하기'); }
+  if(inp) inp.disabled=!!on;
+}
+function nmShake(){
+  const c=$('nmCard'); if(!c) return;
+  c.classList.remove('shake');
+  void c.offsetWidth;
+  c.classList.add('shake');
+  setTimeout(function(){ c.classList.remove('shake'); }, 430);
+}
+function nmCount(){
+  const inp=$('nmInput'), c=$('nmCount');
+  if(!inp || !c) return;
+  c.textContent=String(inp.value||'').trim().length+'/'+NICK_MAX;
+}
+function cleanNick(v){
+  return String(v==null?'':v)
+    .replace(/[<>{}]/g,'')
+    .replace(/\s+/g,' ')
+    .trim()
+    .slice(0,NICK_MAX);
+}
+/* 같은 이름을 쓰는 다른 기기(UID)가 있는지 확인 : 비교는 앞뒤 공백제거 + 대소문자 무시 */
+function nickTaken(v, uid){
+  const low=String(v).trim().toLowerCase();
+  return fbTry('/leaderboard.json',{cache:'no-store'}).then(function(d){
+    if(!d || typeof d!=='object') return false;
+    for(const k in d){
+      if(!Object.prototype.hasOwnProperty.call(d,k)) continue;
+      if(k===uid) continue;
+      const e=d[k];
+      if(!e || typeof e!=='object') continue;
+      const n=String(e.name==null?'':e.name).trim().toLowerCase();
+      if(n && n===low) return true;
+    }
+    return false;
+  });
+}
+function openNameModal(){
+  const w=$('nmWrap'); if(!w) return;
+  nmOpen=true;
+  const emb=$('nmEmb');
+  if(emb && !emb.firstChild) emb.innerHTML=svgIcon('seal');
+  const inp=$('nmInput');
+  const cur=cleanNick(S.rankName||'');
+  if(inp){
+    inp.value=(cur && cur!=='전사')?cur:'';
+    inp.classList.remove('bad');
+  }
+  nmRetry=false;
+  nmErrSet('');
+  nmBusySet(false);
+  nmCount();
+  w.hidden=false;
+  document.body.classList.add('nm-on');
+  setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 280);
+}
+function closeNameModal(){
+  const w=$('nmWrap'); if(!w) return;
+  w.hidden=true;
+  nmOpen=false; nmWait=false;
+  document.body.classList.remove('nm-on');
+  const inp=$('nmInput');
+  if(inp){ try{ inp.blur(); }catch(e){} }
+}
+function lockName(v){
+  S.rankName=v;
+  S.nameLocked=true;
+  fbSig=''; fbMarkDirty=true;
+  save();
+  nmBusySet(false);
+  closeNameModal();
+  try{ recalc(); }catch(e){}
+  try{ updateHUD(); }catch(e){}
+  try{ sfx('gem'); }catch(e){}
+  toast('🪓 '+v+' 전사로 등록됐어요!');
+  try{ netSubmit(true); }catch(e){}
+  afterNameLocked();
+}
+function submitName(){
+  if(nmWait) return;
+  const inp=$('nmInput');
+  const v=cleanNick(inp?inp.value:'');
+  if(inp && inp.value!==v) inp.value=v;
+  nmCount();
+  if(v.length<NICK_MIN){
+    nmErrSet('닉네임은 '+NICK_MIN+'~'+NICK_MAX+'자로 입력해 주세요.');
+    if(inp) inp.classList.add('bad');
+    nmShake();
+    return;
+  }
+  if(inp) inp.classList.remove('bad');
+  nmErrSet('');
+  nmBusySet(true,'중복 확인 중…');
+  const uid=fbUid();
+  nickTaken(v,uid).then(function(taken){
+    if(taken){
+      nmBusySet(false);
+      nmErrSet('이미 사용 중인 닉네임이에요. 다른 이름을 입력해 주세요.');
+      if(inp) inp.classList.add('bad');
+      nmShake();
+      return;
+    }
+    lockName(v);
+  }).catch(function(){
+    if(nmRetry){ lockName(v); return; }   // 확인이 계속 안 되면 이름은 그대로 고정하고 시작
+    nmRetry=true;
+    nmBusySet(false,'이 이름으로 시작');
+    nmErrSet('지금은 중복 확인이 안 돼요. 한 번 더 누르면 이 이름으로 시작해요.', true);
+  });
+}
+function afterNameLocked(){
+  setTimeout(function(){
+    if(bootOff){
+      const o=bootOff; bootOff=null;
+      S.__offline=o;
+      try{ offlineSheet(o); }catch(e){}
+      return;
+    }
+    if(bootFresh){
+      bootFresh=false;
+      try{ if(!sheetOpen) renderDaily(); toast('오늘의 출석 보상을 챙겨요!'); }catch(e){}
+    }
+    if(!S.tut || !S.tut.done){
+      setTimeout(function(){ try{ if(!sheetOpen) tutStart(); }catch(e){} }, 1100);
+    }
+  }, 420);
 }
 
 /* ── 업적 : 진행도 + 💎 보상 ── */
@@ -10195,15 +10608,15 @@ function rankLiveHTML(){
   let h=rankHeadHTML(false);
   h+='<div class="myRank'+(me?' on':'')+'">'+
      '<div class="mrTop"><span>🎯 내 실시간 순위</span><em>'+
-       (NET.ok?(NET.busy?'갱신 중…':'방금 갱신'):(NET.err?'연결 실패 · 새로고침':'연결 중…'))+'</em></div>'+
+       (NET.ok?(NET.busy?'갱신 중…':'방금 갱신'):(NET.err?'연결 실패':'연결 중…'))+'</em>'+
+     '</div>'+
      '<div class="mrBig">'+(me?('<b>'+comma(me.rank)+'위</b><span>/ 전체 '+comma(total)+'명</span>')
-        :('<b>기록 없음</b><span>'+(NET.ok?'이름을 저장하면 바로 등록':'연결 중…')+'</span>'))+'</div>'+
-     (me?('<div class="mrSub">'+esc(me.mine.name)+(me.mine.era?' · '+esc(me.mine.era):'')+
-          ' · 스테이지 '+me.mine.stage+' · 전투력 '+fmtS(me.mine.power)+'</div>'):'')+
+        :('<b>기록 없음</b><span>'+(NET.ok?'기록을 남기면 바로 등록':'연결 중…')+'</span>'))+'</div>'+
+     '<div class="mrName"><i>🔒</i><b>'+esc(S.rankName||'전사')+'</b><em>등록된 이름 · 변경 불가</em>'+
+       '<button class="btnRef" data-act="rkrefresh">🔄 새로고침</button></div>'+
+     (me?('<div class="mrSub">'+(me.mine.era?esc(me.mine.era)+' · ':'')+
+          '스테이지 '+me.mine.stage+' · 전투력 '+fmtS(me.mine.power)+'</div>'):'')+
      '</div>';
-  h+='<div class="nameRow"><input id="rkNameInput" maxlength="12" placeholder="닉네임" value="'+esc(S.rankName||'')+'">'+
-     '<button data-act="rkname">이름 저장</button>'+
-     '<button data-act="rkrefresh" class="rfr">새로고침</button></div>';
   const claimed=!!(S.wkClaim && S.wkClaim.key===wk.key);
   const claimable=!!(NET.ok && me && me.mine && !claimed);
   const wGems=me?weeklyRewardOf(me.rank):0;
@@ -10470,7 +10883,7 @@ function renderSettings(){
      '<b>💎 보석</b><span>'+fmt(S.gems)+'</span><b>📖 도감</b><span>'+codexCount()+'개</span></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">5단계 화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v11</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v11.3</div>';
   h+='<button class="bigBtn gray small" data-act="opencodex">📖 도감 열기</button>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   h+='<div class="secRow"><span class="secTitle">💾 세이브 옮기기</span><em>다른 브라우저 · 홈화면 앱</em></div>';
@@ -10868,6 +11281,21 @@ function bind(){
   if(tabs) for(let i=0;i<tabs.length;i++){
     tabs[i].addEventListener('click', function(){ setTab(this.getAttribute('data-tab')); sfx('tap'); });
   }
+  /* 첫 화면 전사 이름 등록 */
+  const nmInputEl=$('nmInput'), nmGoBtn=$('nmGo');
+  if(nmInputEl){
+    nmInputEl.addEventListener('input', function(){
+      nmCount();
+      nmRetry=false;
+      nmErrSet('');
+      nmInputEl.classList.remove('bad');
+      nmBusySet(false);
+    });
+    nmInputEl.addEventListener('keydown', function(e){
+      if(e.key==='Enter'){ e.preventDefault(); submitName(); }
+    });
+  }
+  if(nmGoBtn) nmGoBtn.addEventListener('click', submitName);
   const panel=$('panel');
   if(panel) panel.addEventListener('click', function(e){
     const b=e.target && e.target.closest ? e.target.closest('[data-act]') : null;
@@ -10981,18 +11409,6 @@ function bind(){
     else if(act==='speed'){ S.speed=(S.speed||1)>=2?1:2; save(); renderSettings(); syncToggles(); }
     else if(act==='autotog'){ S.auto=!S.auto; save(); renderSettings(); syncToggles(); buildSkills(); }
     else if(act==='opencodex'){ renderCodex(); }
-    else if(act==='rkname'){
-      const inp=$('rkNameInput');
-      let v=inp?String(inp.value||'').trim():'';
-      v=v.replace(/[<>]/g,'').slice(0,12);
-      if(!v){ toast('닉네임을 입력해 주세요'); return; }
-      S.rankName=v; save(); sfx('gem');
-      fbSig=''; fbMarkDirty();
-      renderRank(true);
-      toast('🏆 닉네임 저장!');
-      Promise.resolve(netSubmit(true)).then(function(){ return netRefresh(); })
-        .then(function(){ if(isRankOpen()) renderRank(true); });
-    }
   });
   const bsX=$('bsX');
   if(bsX) bsX.addEventListener('click', closeSheet);
@@ -11301,6 +11717,7 @@ function normalizeLoadout(){
 }
 
 /* ---------------- 시작 ---------------- */
+let bootOff=null, bootFresh=false;
 function boot(){
   let saved=null;
   try{ saved=load(); }catch(e){ saved=null; }
@@ -11332,6 +11749,7 @@ function boot(){
   refreshDunDot();
   syncToggles();
   bind();
+  setupHardSave();
   // 첫 프레임 즉시 스폰
   try{ spawnNormals(); }catch(e){}
   if(window.requestAnimationFrame) window.requestAnimationFrame(frame);
@@ -11340,7 +11758,13 @@ function boot(){
     const nt=S.__shardNote; delete S.__shardNote; save();
     setTimeout(function(){ toast('🪨 무기 조각 '+nt.shard+'개 → 💎 '+nt.gems+'개로 정리!'); },1400);
   }
-  if(off){
+  const needName=!S.nameLocked;
+  if(needName){
+    /* 첫 화면 : 전사 이름 등록 → 등록이 끝나면 afterNameLocked() 가 이어받는다 */
+    bootOff=off; bootFresh=!saved;
+    delete S.__offline;
+    setTimeout(function(){ try{ openNameModal(); }catch(e){} }, 220);
+  } else if(off){
     S.__offline=off;
     setTimeout(function(){ offlineSheet(off); },650);
   } else {
@@ -11355,8 +11779,10 @@ function boot(){
   try{ if(window.__TAGO_LOCAL__) document.body.classList.add('tago-store'); }catch(e){}
   netRefresh();
   setTimeout(function(){ netSubmit(true); }, 2200);
-  /* 첫 튜토리얼 */
-  if(!S.tut || !S.tut.done){
+  /* 첫 튜토리얼 : 이름 등록이 끝난 뒤에만 시작 */
+  if(!S.nameLocked){
+    /* afterNameLocked() 가 이어서 띄운다 */
+  } else if(!S.tut || !S.tut.done){
     setTimeout(function(){ try{ if(!sheetOpen && document.visibilityState!=='hidden') tutStart(); else setTimeout(function(){ if(!sheetOpen) tutStart(); }, 2200); }catch(e){} }, 3200);
   }
   setInterval(function(){
@@ -11494,6 +11920,7 @@ window.TAGO_APP={
   isDungeon:function(){ return !!D.on; },
   isPowerSave:function(){ return !!PS.on; },
   pause:function(){
+    try{ save(); }catch(e){}          /* 앱이 백그라운드로 가기 직전 즉시 저장 */
     try{ GAME_PAUSED=true; }catch(e){}
     try{
       if(_sfxBeforePause===null) _sfxBeforePause=!!SFX.on;
@@ -11521,7 +11948,11 @@ window.TAGO_APP={
     try{ if(PS.on){ psExit(); return true; } }catch(e){}
     try{ if(D.on){ closeDungeon(); return true; } }catch(e){}
     try{ if(sheetOpen){ closeSheet(); return true; } }catch(e){}
+    try{ save(); }catch(e){}          /* 앱으로 돌아가기(종료) 직전에도 저장 */
     return false;
+  },
+  exit:function(){
+    try{ save(); return true; }catch(e){ return false; }
   }
 };
 
