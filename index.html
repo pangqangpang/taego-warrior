@@ -9974,14 +9974,17 @@ const FB_ROWS=50;
 let rankTab='live';
 
 /* 브라우저(기기)마다 한 번만 만드는 고정 플레이어 ID */
+let FB_UID=null;
 function fbUid(){
+  if(FB_UID) return FB_UID;
   let u=null;
   try{ u=localStorage.getItem('tago_uid_v1'); }catch(e){}
   if(!u || !/^[A-Za-z0-9_-]{6,48}$/.test(String(u))){
     u='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     try{ localStorage.setItem('tago_uid_v1',u); }catch(e){}
   }
-  return String(u);
+  FB_UID=String(u);
+  return FB_UID;
 }
 /* '이번 주 월요일'을 주차 키로 쓴다 (연말 경계에서도 안전) */
 function fbWeek(d){
