@@ -1352,10 +1352,14 @@ body{
   .chip>b{max-width:132px}
   .chip{padding:4px 10px}
 }
-/* ONE store 앱의 우상단 플로팅 버튼(⋮⋮)이 설정 아이콘을 가리지 않게 여백 확보 */
-body.tago-store #hud{padding-right:56px}
-body.tago-store #hud .icons{padding-right:2px}
-body.tago-store .toggles{padding-right:40px}
+/* ONE store 앱의 우상단 플로팅 버튼(⋮⋮)이 설정 아이콘·컨텐츠 탭을 가리지 않게 여백 확보 */
+body.tago-store #hud{padding-right:54px}
+body.tago-store #tabs{padding-right:50px}
+body.tago-store .toggles{padding-right:42px}
+@media (min-width:720px){
+  body.tago-store #hud{padding-right:62px}
+  body.tago-store #tabs{padding-right:54px}
+}
 
 /* ---------- 성능 라이트 모드 (넓은 화면 · 태블릿) : 무한 CSS 애니메이션 정리 ---------- */
 body.perf-lite .dot.on{animation:none}
