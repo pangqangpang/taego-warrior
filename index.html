@@ -45,7 +45,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .curr{display:flex;gap:3px;min-width:0;flex:1 1 auto;overflow:hidden;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);
   border-radius:8px;padding:3px 5px;font-family:Pretendard,Pretendard,sans-serif;font-size:10.5px;
-  white-space:nowrap;min-width:0;transition:transform .12s;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
+  white-space:nowrap;min-width:0;flex:0 0 auto;transition:transform .12s;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)}
 .chip>i{font-style:normal;font-size:10.5px;line-height:1}
 .chip>b{font-weight:400;font-size:11px;letter-spacing:0;font-variant-numeric:tabular-nums;
   overflow:hidden;text-overflow:ellipsis;max-width:62px}
@@ -562,6 +562,24 @@ img.gico{width:100%;height:100%;object-fit:contain;display:block;filter:drop-sha
 .rankHead .rhs{font:600 9px Pretendard;color:var(--muted);margin-top:2px;line-height:1.35}
 .rankHead .rhp{font:600 21px Pretendard;color:var(--gold2);white-space:nowrap;line-height:1;z-index:1;text-align:right}
 .rankHead .rhp small{display:block;font:600 8.5px Pretendard;color:var(--muted);margin-top:3px}
+/* ---------- 랭킹 : 서브 탭 · 내 실시간 순위 카드 ---------- */
+.rkTabs{display:flex;gap:5px;margin:0 0 9px}
+.rkTabs button{flex:1 1 0;min-width:0;padding:8px 4px;border-radius:10px;text-align:center;
+  font:700 11.5px Pretendard,sans-serif;color:var(--muted);background:var(--card);border:1px solid var(--line);
+  transition:background .15s,color .15s}
+.rkTabs button.on{color:#1a0c06;background:linear-gradient(180deg,#FFA374,#E4602F);border-color:transparent}
+.ub{display:inline-block;font-style:normal;font:700 7.5px Pretendard,sans-serif;color:#0B1410;background:#7FE8FF;
+  border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px;letter-spacing:0}
+.myRank{position:relative;overflow:hidden;border-radius:13px;padding:9px 11px;margin-bottom:8px;
+  background:linear-gradient(135deg,rgba(255,122,69,.13),var(--card) 70%);border:1px solid var(--line2)}
+.myRank.on{border-color:rgba(255,163,116,.5)}
+.myRank .mrTop{display:flex;align-items:center;gap:6px;font:700 11.5px Pretendard,sans-serif;color:var(--ink2)}
+.myRank .mrTop em{margin-left:auto;font:600 8.5px Pretendard,sans-serif;font-style:normal;color:var(--muted)}
+.myRank .mrBig{display:flex;align-items:baseline;gap:6px;margin-top:4px}
+.myRank .mrBig b{font:800 26px/1 Pretendard,sans-serif;color:var(--accent2);font-variant-numeric:tabular-nums}
+.myRank .mrBig span{font:600 10px Pretendard,sans-serif;color:var(--muted)}
+.myRank .mrSub{margin-top:5px;font:600 9px Pretendard,sans-serif;color:var(--dim)}
+.nameRow .rfr{background:linear-gradient(180deg,#39434f,#232b35);color:#E8EEF6}
 .nameRow{display:flex;gap:5px;margin-bottom:8px}
 .nameRow input{flex:1 1 auto;min-width:0;padding:8px 9px;border-radius:9px;border:1px solid var(--line2);
   background:var(--card);color:var(--ink);font:600 11.5px Pretendard,Pretendard,sans-serif;user-select:text;-webkit-user-select:text}
@@ -771,8 +789,9 @@ img.gico{width:100%;height:100%;object-fit:contain;display:block;filter:drop-sha
 
 /* ---------- 와이드 ---------- */
 @media (min-width:700px){
-  #app{max-width:640px}
-  #arena{flex:0 0 clamp(300px,46dvh,520px)}
+  /* 태블릿 : 좌우 검은 여백 없이 화면을 꽉 채운다 (2분할은 가로·900px 이상에서만) */
+  #app{max-width:none;width:100vw}
+  #arena{flex:0 0 clamp(300px,44dvh,560px)}
   .statGrid{grid-template-columns:repeat(4,1fr)}
   .eqGrid{grid-template-columns:repeat(5,1fr)}
   .cxGrid{grid-template-columns:repeat(6,1fr)}
@@ -1197,8 +1216,8 @@ body{
   transition:opacity .3s;white-space:nowrap}
 .tapHint.off{opacity:0}
 
-/* ---------- 넓은 화면 : 태블릿 · 가로 2분할 전체화면 ---------- */
-@media (min-width:720px){
+/* ---------- 넓은 화면 : 태블릿 가로(900px+) 2분할 전체화면 ---------- */
+@media (min-width:900px) and (orientation:landscape){
   #app{
     display:grid;
     grid-template-columns:minmax(0,1fr) clamp(360px,32vw,460px);
@@ -1243,6 +1262,31 @@ body{
   #bossWrap{width:min(60%,420px);bottom:88px}
   #combo{right:14px;bottom:110px}
   .tapHint{bottom:120px;font-size:10.5px}
+}
+/* ---------- 세로 태블릿(720~899) · 세로 대형 화면 : 위 아레나 44dvh + 아래 패널, 100vw 풀폭 ---------- */
+@media (min-width:720px) and (orientation:portrait),
+       (min-width:900px) and (orientation:portrait){
+  #app{max-width:none;width:100vw;margin:0;height:100vh;height:100dvh}
+  #arena{flex:0 0 44dvh;min-height:260px;border-right:0;border-bottom:1px solid var(--line)}
+  #sheet{border-radius:14px 14px 0 0;border-top:1px solid var(--line);border-left:0}
+  #hud{padding:8px 14px 7px}
+  #tabs{padding:8px 10px 6px;gap:5px}
+  .tab{padding:7px 4px 6px;font-size:11.5px;flex-direction:row;gap:5px;border-radius:10px}
+  .tab i{height:20px}
+  .tab i svg{width:18px;height:18px}
+  .tab.on::after{display:none}
+  #panel{padding:12px 16px calc(20px + env(safe-area-inset-bottom))}
+  .statGrid{grid-template-columns:1fr 1fr;gap:8px}
+  .eqGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cxGrid{grid-template-columns:repeat(6,1fr)}
+  .recGrid{grid-template-columns:repeat(3,1fr)}
+  #bsWrap{align-items:center;padding:18px}
+  #bs{max-width:560px;max-height:84dvh;border-radius:16px;border:1px solid var(--line2)}
+  .grip{display:none}
+  .aTop{top:10px;left:12px;right:12px}
+  .stageBox{min-width:190px;padding:7px 11px 8px;border-radius:13px}
+  .skills{bottom:16px;gap:10px}
+  .sk{width:54px;height:54px;border-radius:15px}
 }
 @media (min-width:720px) and (min-height:820px){
   #tabs .tab{font-size:12px}
@@ -1301,6 +1345,29 @@ body{
 }
 
 
+/* ---------- HUD : 재화 숫자가 잘리지 않게 ---------- */
+.curr{min-width:0}
+.chip>b{white-space:nowrap}
+@media (min-width:720px){
+  .chip>b{max-width:132px}
+  .chip{padding:4px 10px}
+}
+/* ONE store 앱의 우상단 플로팅 버튼(⋮⋮)이 설정 아이콘을 가리지 않게 여백 확보 */
+body.tago-store #hud{padding-right:56px}
+body.tago-store #hud .icons{padding-right:2px}
+body.tago-store .toggles{padding-right:40px}
+
+/* ---------- 성능 라이트 모드 (넓은 화면 · 태블릿) : 무한 CSS 애니메이션 정리 ---------- */
+body.perf-lite .dot.on{animation:none}
+body.perf-lite .stgArw{animation:none}
+body.perf-lite .sk.ready .skt::after{animation:none;opacity:.6}
+body.perf-lite #feverFx.on{animation:none;box-shadow:inset 0 0 26px rgba(255,90,30,.5)}
+body.perf-lite .feverBar.full{animation:none;box-shadow:0 0 10px rgba(255,120,50,.6)}
+body.perf-lite .wcard.hi::after{animation:none;mix-blend-mode:normal;opacity:.20}
+body.perf-lite .wcard.hi2::after{opacity:.26}
+body.perf-lite .psMoon{animation:none}
+body.perf-lite #chipCoin.pop,body.perf-lite .chip.pop{transform:none}
+
 /* ---------- 무기 · 장신구 · 유물 그리드 : 항상 4열 고정 ---------- */
 .eqGrid{grid-template-columns:repeat(4,minmax(0,1fr)) !important}
 /* ---------- 아레나 비네트 (캔버스 대신 CSS : GPU 합성으로 무료) ---------- */
@@ -1327,7 +1394,7 @@ window.__TAGO_LOCAL__ = true;
     <div class="icons">
       <button class="ib" id="btnCodex" aria-label="도감"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h9.5A4.5 4.5 0 0 1 19 9v11H9.5A4.5 4.5 0 0 0 5 15.5z"/><path d="M5 15.5V4.5"/><path d="M9 8.5h6"/><path d="M9 12h4"/></svg></span><span class="lb">도감</span><i class="dot" id="cxDot"></i></button>
       <button class="ib" id="btnMiss" aria-label="퀘스트"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10a2 2 0 0 1 2 2v11a2 2 0 0 0 2 2H9a2 2 0 0 1-2-2z"/><path d="M7 4.5a2 2 0 0 0-2 2v1h2"/><path d="M10 9h6"/><path d="M10 12.5h6"/></svg></span><span class="lb">퀘스트</span><i class="dot" id="missDot"></i></button>
-      <button class="ib" id="btnRank" aria-label="기록"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5h8v3.5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5.5v1.5A3 3 0 0 0 8 10"/><path d="M16 5.5h2.5v1.5A3 3 0 0 1 16 10"/><path d="M12 12v3.5"/><path d="M9 19h6"/><path d="M10 15.5h4l.6 3.5H9.4z"/></svg></span><span class="lb">기록</span><i class="dot" id="achDot"></i></button>
+      <button class="ib" id="btnRank" aria-label="랭킹"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5h8v3.5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5.5v1.5A3 3 0 0 0 8 10"/><path d="M16 5.5h2.5v1.5A3 3 0 0 1 16 10"/><path d="M12 12v3.5"/><path d="M9 19h6"/><path d="M10 15.5h4l.6 3.5H9.4z"/></svg></span><span class="lb">랭킹</span><i class="dot" id="achDot"></i></button>
       <button class="ib" id="btnReb" aria-label="환생"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16"/><path d="M5 18l-1-8 4.5 3L12 6l3.5 7L20 10l-1 8z"/></svg></span><span class="lb">환생</span><i class="dot" id="rebDot"></i></button>
       <button class="ib" id="btnSound" aria-label="설정"><span class="ic" id="sndIc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.8"/><path d="M12 3.6v2.2M12 18.2v2.2M20.4 12h-2.2M5.8 12H3.6M18 6l-1.6 1.6M7.6 16.4 6 18M18 18l-1.6-1.6M7.6 7.6 6 6"/></svg></span><span class="lb">설정</span></button>
     </div>
@@ -2204,16 +2271,62 @@ const SPR_DEF={
   voidWraith:{f:'sprites/voidWraith.png', asp:1.0035, h:118, y:-16},
   abyssKnight:{f:'sprites/abyssKnight.png', asp:1.1429, h:114},
 };
-const SPR={};
+const SPR={};        /* 그리기용 텍스처 (원본이거나 미리 줄여 둔 캔버스) */
+const SPR_SRC={};    /* 원본 이미지 */
 let _sprSC=null;
 let SPR_TOTAL=0, SPR_DONE=0;
+/* Android WebView : 매 프레임 큰 PNG 를 화면 크기로 줄여 그리면 GPU 비용이 크다.
+   로드할 때 화면에 실제로 그려질 크기(기기 픽셀)에 맞춰 한 번만 축소해 두고 그 텍스처를 쓴다. */
+function sprTexMax(kind){
+  const d=SPR_DEF[kind]; if(!d) return 128;
+  if(kind==='hero'||kind==='hero_atk') return 320;   /* 히어로는 선명도 우선 */
+  if(d.h>=104) return 240;                            /* 보스급 대형 */
+  if(d.h>=76)  return 168;                            /* 일반 몬스터 */
+  return 128;
+}
+function makeTex(src,tw,th){
+  tw=Math.max(1,Math.round(tw)); th=Math.max(1,Math.round(th));
+  let cur=src, cw=src.naturalWidth||src.width, ch=src.naturalHeight||src.height;
+  try{
+    while(cw>tw*2 && ch>th*2){
+      const hw=Math.max(tw,Math.round(cw/2)), hh=Math.max(th,Math.round(ch/2));
+      const c2=document.createElement('canvas'); c2.width=hw; c2.height=hh;
+      const g2=c2.getContext('2d');
+      if(!g2) return src;
+      g2.imageSmoothingEnabled=true;
+      g2.drawImage(cur,0,0,hw,hh);
+      cur=c2; cw=hw; ch=hh;
+    }
+    const c=document.createElement('canvas'); c.width=tw; c.height=th;
+    const g=c.getContext('2d');
+    if(!g) return src;
+    g.imageSmoothingEnabled=true;
+    g.drawImage(cur,0,0,tw,th);
+    return c;
+  }catch(e){ return src; }
+}
+function sprBuildOne(kind){
+  const src=SPR_SRC[kind], d=SPR_DEF[kind];
+  if(!src || !d){ delete SPR[kind]; return; }
+  const sw=src.naturalWidth||src.width, sh=src.naturalHeight||src.height;
+  if(!sw || !sh){ SPR[kind]=src; return; }
+  const lim=sprTexMax(kind);
+  const want=Math.round(d.h*(V.S||1)*(DPR||1)*1.1);
+  const th=Math.min(lim, want>0?want:lim, sh);
+  if(th>=sh*0.86){ SPR[kind]=src; return; }
+  SPR[kind]=makeTex(src, th*(sw/sh), th);
+}
+function sprRebuildTex(){
+  const ks=Object.keys(SPR_SRC);
+  for(let i=0;i<ks.length;i++){ try{ sprBuildOne(ks[i]); }catch(e){} }
+}
 (function(){
   const ks=Object.keys(SPR_DEF); SPR_TOTAL=ks.length;
   for(let i=0;i<ks.length;i++){
     (function(k){
       try{
         const im=new Image();
-        im.onload=function(){ SPR[k]=im; SPR_DONE++; };
+        im.onload=function(){ SPR_SRC[k]=im; SPR_DONE++; try{ sprBuildOne(k); }catch(e){} };
         im.onerror=function(){ SPR_DONE++; };
         im.src=SPR_DEF[k].f;
       }catch(e){}
@@ -2976,16 +3089,18 @@ function allTargets(){
 }
 
 /* ---------------- 이펙트 ---------------- */
+const TEXT_CAP=14;
+function partCap(){ return (V.W>=720)?28:64; }
 function addText(x,y,txt,crit,color){
-  if(!crit && R.texts.length>4) return;
-  if(R.texts.length>9) R.texts.shift();
-  if(!crit && R.texts.length>2 && Math.random()<.3) return;
+  if(!crit && R.texts.length>6) return;
+  if(R.texts.length>=TEXT_CAP) R.texts.shift();
+  if(!crit && R.texts.length>3 && Math.random()<.35) return;
   R.texts.push({x:x+rnd(-16,16),y:y+rnd(-16,4),vx:rnd(-16,16),vy:crit?-92:-66,t:0,life:crit?.92:.6,txt:txt,crit:!!crit,color:color||null});
 }
 function sparks(x,y,n,color,spd){
   spd=spd||150;
   for(let i=0;i<n;i++){
-    if(R.parts.length>170) break;
+    if(R.parts.length>=partCap()) break;
     const a=rnd(0,Math.PI*2), s=rnd(.35,1)*spd;
     R.parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-40,g:280,t:0,life:rnd(.22,.5),
       color:color||'#FFE9B0', size:rnd(1.4,3.4), type:'spark'});
@@ -2993,14 +3108,14 @@ function sparks(x,y,n,color,spd){
 }
 function dust(x,y,n){
   for(let i=0;i<n;i++){
-    if(R.parts.length>170) break;
+    if(R.parts.length>=partCap()) break;
     R.parts.push({x:x+rnd(-14,14),y:y,vx:rnd(-40,40),vy:rnd(-70,-20),g:120,t:0,life:rnd(.4,.8),
       color:'rgba(255,240,210,.55)', size:rnd(2,5), type:'dust'});
   }
 }
 function ring(x,y,color){ R.parts.push({x:x,y:y,vx:0,vy:0,g:0,t:0,life:.45,color:color||'#FFD98A',size:6,type:'ring'}); }
 function boom(x,y,color){
-  if(R.parts.length>150) R.parts.shift();
+  if(R.parts.length>=partCap()) R.parts.shift();
   R.parts.push({x:x,y:y,vx:0,vy:0,g:0,t:0,life:.55,color:color||'#FF8A3D',size:0,type:'boom'});
 }
 function loot(x,y,type){
@@ -3096,6 +3211,7 @@ function killBoss(m){
   addText(V.W*.5, V.GY-150*V.S, '+'+fmtS(coins), false, '#FFD98A');
   addText(V.W*.5, V.GY-128*V.S, '+'+gems+'💎', true, '#8AD6FF');
   S.bestStage=Math.max(S.bestStage, st+1);
+  try{ fbMarkDirty(); netSubmit(); }catch(e){}
   R.stride=.85;
   prog('boss',1);
   codexReg('mon', m.mid||m.kind);
@@ -4627,18 +4743,34 @@ let ctx=cv?cv.getContext('2d'):null;
 const cvD=$('cvD');
 const ctxD=cvD?cvD.getContext('2d'):null;
 let lastW=0, lastH=0;
+/* 히어로/몬스터 크기 : 화면 비율과 무관하게 폭 34% · 높이 36% 를 넘지 않게 (보스 2배도 잘리지 않게) */
+function viewScale(w,h){
+  let vs=clamp(h/300,.62,4);
+  if(w>=600){
+    const capH=clamp(Math.min(w*0.34,h*0.36),150,260);
+    vs=Math.min(vs, capH/150);
+  }
+  return Math.max(.5,vs);
+}
 function resize(){
   if(!cv || !ctx) return;
   const r=cv.getBoundingClientRect();
   const w=Math.max(1,r.width), h=Math.max(1,r.height);
   const area=w*h;
-  const dprMax=(area>360000 || w>720) ? 1.5 : 2;
+  /* Android WebView : 넓은 화면(태블릿)은 픽셀 채우기 비용이 커서 DPR 을 낮춘다 */
+  const wide=(w>=720);
+  const dprMax=wide ? ((w>=1000 || area>=900000) ? 1.0 : 1.15) : 2;
   DPR=Math.min(dprMax, (window.devicePixelRatio||1));
-  if(Math.abs(w-lastW)<.5 && Math.abs(h-lastH)<.5 && cv.width) return;
+  try{ document.body.classList.toggle('perf-lite', wide); }catch(e){}
+  const vs=viewScale(w,h);
+  const vsChanged=Math.abs(vs-(V.S||vs))>.005;
+  if(Math.abs(w-lastW)<.5 && Math.abs(h-lastH)<.5 && cv.width && !vsChanged) return;
   lastW=w; lastH=h;
   cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR);
-  V.W=w; V.H=h; V.S=clamp(h/300,.62,4);
+  V.W=w; V.H=h; V.S=vs;
   V.GY=h*.855;
+  try{ sprRebuildTex(); }catch(e){}
+  try{ _vigCv=null; }catch(e){}
   V.PX=clamp(w*.27,70,250);
   V.READY=true;
   try{ refreshHudTargets(); }catch(e){}
@@ -4648,7 +4780,8 @@ function resizeDun(){
   if(!cvD || !ctxD) return;
   const r=cvD.getBoundingClientRect();
   const w=Math.max(1,r.width), h=Math.max(1,r.height);
-  const dpr=Math.min(2.5,window.devicePixelRatio||1);
+  const dpr=Math.min((w>=720?1.15:2.5),window.devicePixelRatio||1);
+  D.dpr=dpr;
   cvD.width=Math.round(w*dpr);
   cvD.height=Math.round(h*dpr);
   D.W=w; D.H=h; D.S=clamp(h/620,.6,1.8);
@@ -4909,6 +5042,41 @@ function drawParallax(t){
 }
 
 /* ---------- 대기 입자 (테마별) ---------- */
+/* ── 자주 쓰는 방사형 광원/폭발을 텍스처로 한 번만 구워 둔다 (Android WebView 그라디언트 생성 비용 제거) ── */
+const _glowCache={};
+function glowTex(col){
+  let c=_glowCache[col];
+  if(c) return c;
+  try{
+    const SZ=64;
+    c=document.createElement('canvas'); c.width=c.height=SZ;
+    const g=c.getContext('2d');
+    if(!g) return null;
+    const rg=g.createRadialGradient(SZ/2,SZ/2,0,SZ/2,SZ/2,SZ/2);
+    rg.addColorStop(0,'rgba('+col+',1)');
+    rg.addColorStop(.35,'rgba('+col+',.37)');
+    rg.addColorStop(1,'rgba('+col+',0)');
+    g.fillStyle=rg; g.fillRect(0,0,SZ,SZ);
+    _glowCache[col]=c;
+    return c;
+  }catch(e){ return null; }
+}
+const _radCache={};
+function radTex(key,stops){
+  let c=_radCache[key];
+  if(c) return c;
+  try{
+    const SZ=96;
+    c=document.createElement('canvas'); c.width=c.height=SZ;
+    const g=c.getContext('2d');
+    if(!g) return null;
+    const rg=g.createRadialGradient(SZ/2,SZ/2,0,SZ/2,SZ/2,SZ/2);
+    for(let i=0;i<stops.length;i++) rg.addColorStop(stops[i][0],stops[i][1]);
+    g.fillStyle=rg; g.fillRect(0,0,SZ,SZ);
+    _radCache[key]=c;
+    return c;
+  }catch(e){ return null; }
+}
 function drawAmbient(t, front){
   const th=themeOf(S.stage).id, A=TART[th]||TART.jungle;
   const W=V.W, GY=V.GY, H=V.H;
@@ -4939,14 +5107,17 @@ function drawAmbient(t, front){
       a=.20+.5*Math.abs(Math.sin(t*1.1+i*.9));
     }
     const col=A.ambCol;
-    const gg=ctx.createRadialGradient(x,y,0,x,y,r*4);
-    gg.addColorStop(0,'rgba('+col+','+(a*.95).toFixed(2)+')');
-    gg.addColorStop(.35,'rgba('+col+','+(a*.35).toFixed(2)+')');
-    gg.addColorStop(1,'rgba('+col+',0)');
-    ctx.fillStyle=gg;
-    ctx.beginPath(); ctx.arc(x,y,r*4,0,6.2832); ctx.fill();
-    ctx.fillStyle='rgba(255,255,255,'+(a*.5).toFixed(2)+')';
+    /* 방사형 그라디언트를 매 프레임 만들지 않고, 한 번 구운 64px 텍스처를 늘려 그린다 */
+    const gt=glowTex(col);
+    if(gt){
+      ctx.globalAlpha=a*.95;
+      ctx.drawImage(gt,x-r*4,y-r*4,r*8,r*8);
+      ctx.globalAlpha=1;
+    }
+    ctx.globalAlpha=a*.5;
+    ctx.fillStyle='rgba(255,255,255,1)';
     ctx.beginPath(); ctx.arc(x,y,r*.55,0,6.2832); ctx.fill();
+    ctx.globalAlpha=1;
   }
   ctx.restore();
 }
@@ -5103,7 +5274,7 @@ function drawSlashes(){
 }
 /* 크리티컬 별 폭발 */
 function addStar(x,y,col,size){
-  if(R.parts.length>170) return;
+  if(R.parts.length>=partCap()) return;
   R.parts.push({x:x,y:y,vx:0,vy:0,g:0,t:0,life:.34,color:col||'#FFE9A0',size:size||26,type:'star',rot:rnd(0,1)});
 }
 /* 충격파 */
@@ -6027,7 +6198,13 @@ const WSPR_IMG={};
     (function(k){
       try{
         const im=new Image();
-        im.onload=function(){ WSPR_IMG[k]=im; };
+        im.onload=function(){
+          try{
+            const sw=im.naturalWidth||im.width, sh=im.naturalHeight||im.height;
+            const tw=Math.min(168, Math.max(96, Math.round((WLEN[8]||102)*(V.S||1)*(DPR||1))), sw);
+            WSPR_IMG[k]=(tw>=sw*0.86)?im:makeTex(im,tw,tw*sh/sw);
+          }catch(e){ WSPR_IMG[k]=im; }
+        };
         im.src=WSPR_DEF[k].f;
       }catch(e){}
     })(ks[i]);
@@ -8282,13 +8459,10 @@ function drawParts(){
       const r=(p.size||26)*(.35+kk*1.15);
       const rot=(p.rot||0)+kk*.7;
       ctx.globalCompositeOperation='lighter';
-      const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r*1.5);
-      g.addColorStop(0,'rgba(255,255,240,'+(k*.95).toFixed(2)+')');
-      g.addColorStop(.35,p.color);
-      g.addColorStop(1,'rgba(255,180,60,0)');
-      ctx.globalAlpha=k*.9; ctx.fillStyle=g;
-      ctx.beginPath(); ctx.arc(p.x,p.y,r*1.2,0,6.2832); ctx.fill();
-      ctx.globalAlpha=k*.95; ctx.fillStyle=g;
+      const st=radTex('star|'+(p.color||''),[[0,'rgba(255,255,240,.95)'],[.35,p.color],[1,'rgba(255,180,60,0)']]);
+      ctx.globalAlpha=k*.9;
+      if(st) ctx.drawImage(st,p.x-r*1.5,p.y-r*1.5,r*3,r*3);
+      ctx.globalAlpha=k*.95; ctx.fillStyle=p.color||'rgba(255,230,150,.85)';
       ctx.beginPath();
       for(let s=0;s<8;s++){
         const a=rot+s*.7854;
@@ -8310,12 +8484,9 @@ function drawParts(){
     } else if(p.type==='boom'){
       const rr=(1-k)*90;
       ctx.globalAlpha=k;
-      const bg=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,rr);
-      bg.addColorStop(0,'rgba(255,250,220,.95)');
-      bg.addColorStop(.4,p.color||'rgba(255,140,50,.7)');
-      bg.addColorStop(1,'rgba(255,80,20,0)');
-      ctx.fillStyle=bg;
-      ctx.beginPath(); ctx.arc(p.x,p.y,rr,0,6.2832); ctx.fill();
+      const bc=p.color||'rgba(255,140,50,.7)';
+      const bt=radTex('boom|'+bc,[[0,'rgba(255,250,220,.95)'],[.4,bc],[1,'rgba(255,80,20,0)']]);
+      if(bt) ctx.drawImage(bt,p.x-rr,p.y-rr,rr*2,rr*2);
       ctx.globalAlpha=1;
     } else if(p.type==='bolt'){
       ctx.globalCompositeOperation='lighter';
@@ -8418,9 +8589,10 @@ function drawTexts(){
     ctx.globalAlpha=1-k*k;
     ctx.font=(t.crit?'700 ':'600 ')+(t.crit?21:13)+'px Pretendard, sans-serif';
     ctx.textAlign='center';
-    ctx.lineWidth=t.crit?4.5:3.2;
-    ctx.strokeStyle='rgba(30,14,4,.85)';
-    ctx.strokeText(t.txt,t.x,t.y);
+    /* Android WebView 에서 strokeText 는 매우 느리다 → 어두운 사본을 살짝 밑에 깔아 외곽선 효과만 낸다 */
+    ctx.fillStyle='rgba(26,12,4,.82)';
+    ctx.fillText(t.txt,t.x,t.y+1.3);
+    if(t.crit) ctx.fillText(t.txt,t.x+1,t.y+1.3);
     ctx.fillStyle=t.color||(t.crit?'#FFCF3A':'#FFFFFF');
     ctx.fillText(t.txt,t.x,t.y);
     if(t.crit){
@@ -8625,7 +8797,7 @@ function drawDungeonFrame(){
   const t=performance.now()/1000;
   MONT=t;
   const w=D.W,h=D.H;
-  const dpr=Math.min(2.5,window.devicePixelRatio||1);
+  const dpr=D.dpr||Math.min(2.5,window.devicePixelRatio||1);
   ctxD.setTransform(dpr,0,0,dpr,0,0);
   ctxD.clearRect(0,0,w,h);
 
@@ -8800,8 +8972,9 @@ function drawDungeonFrame(){
     ctxD.globalAlpha=1-k*k;
     ctxD.font='400 '+(q.crit?34:23)+'px Jua, Pretendard, sans-serif';
     ctxD.textAlign='center';
-    ctxD.lineWidth=5; ctxD.strokeStyle='rgba(40,16,0,.92)';
-    ctxD.strokeText(q.txt,q.x,q.y);
+    ctxD.fillStyle='rgba(34,14,0,.9)';
+    ctxD.fillText(q.txt,q.x,q.y+2);
+    if(q.crit) ctxD.fillText(q.txt,q.x+1.6,q.y+2);
     ctxD.fillStyle=q.crit?'#FFD24A':'#FFFFFF';
     ctxD.fillText(q.txt,q.x,q.y);
   }
@@ -9780,109 +9953,140 @@ function doMileClaim(s){
   toast('💎 +'+m.g+' 로드맵 보상!');
 }
 
-/* ---------------- 기록 · 업적 (가짜 순위 없음) ---------------- */
+/* ---------------- 랭킹 · 업적 : Firebase 실시간 온라인 순위 ---------------- */
 function comma(n){ return String(Math.round(Number(n)||0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 
-/* ── 실시간 유저 순위 (미니앱 백엔드가 있을 때만) ── */
-const NET={ok:false, local:!!(typeof window!=='undefined' && window.__TAGO_LOCAL__),
-  board:[], me:null, season:'', ends:'', participants:0, rewards:[], err:'', busy:false};
-function boardKey(x){ return String((x&&x.name)||'전사').trim().toLowerCase(); }
-function dedupeBoard(list){
-  const src=(list||[]).slice().sort(function(a,b){ return (Number(b.cp)||0)-(Number(a.cp)||0); });
-  const seen={}, out=[];
-  for(let i=0;i<src.length;i++){
-    const k=boardKey(src[i]);
-    if(seen[k]) continue;
-    seen[k]=1; out.push(src[i]);
+/* ── 실시간 랭킹 저장소 : Firebase Realtime Database (REST) ──
+   · 스토어(ONE store) / GitHub Pages 단독 빌드 : Firebase REST 를 직접 호출
+   · Pickle 미니앱 : 같은 백엔드의 api/fb/... 프록시를 거친다 (페이지 밖 네트워크가 막혀 있어도 동작)
+   두 경로 모두 같은 Firebase 한 곳에만 기록한다 (single live source of truth). */
+const FIREBASE_DB_URL='https://rank-b4ee7-default-rtdb.asia-southeast1.firebasedatabase.app';
+const FB_STANDALONE=!!(typeof window!=='undefined' && window.__TAGO_LOCAL__);
+const NET={ok:false, board:[], me:null, season:'', ends:'', rewards:[], participants:0,
+  err:'', busy:false, mode:FB_STANDALONE?'direct':'proxy', at:0};
+const FB_REWARDS=[{from:1,to:1,gems:30},{from:2,to:3,gems:20},{from:4,to:10,gems:12},
+  {from:11,to:50,gems:8},{from:51,to:100,gems:5},{from:101,to:999999,gems:3}];
+const FB_ROWS=50;
+let rankTab='live';
+
+/* 브라우저(기기)마다 한 번만 만드는 고정 플레이어 ID */
+function fbUid(){
+  let u=null;
+  try{ u=localStorage.getItem('tago_uid_v1'); }catch(e){}
+  if(!u || !/^[A-Za-z0-9_-]{6,48}$/.test(String(u))){
+    u='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    try{ localStorage.setItem('tago_uid_v1',u); }catch(e){}
   }
-  for(let i=0;i<out.length;i++) out[i].rank=i+1;
-  return out;
+  return String(u);
 }
-function isRankOpen(){
-  const t=$('bsTitle');
-  return !!(sheetOpen && t && t.textContent.indexOf('기록')>=0);
+/* '이번 주 월요일'을 주차 키로 쓴다 (연말 경계에서도 안전) */
+function fbWeek(d){
+  const t=d?new Date(d):new Date();
+  try{ t.setHours(0,0,0,0); }catch(e){}
+  const dow=(t.getDay()+6)%7;
+  const mon=new Date(t.getTime()-dow*86400000);
+  const sun=new Date(mon.getTime()+6*86400000);
+  const p2=function(n){ return (n<10?'0':'')+n; };
+  return {key:'W'+mon.getFullYear()+'-'+p2(mon.getMonth()+1)+'-'+p2(mon.getDate()),
+          end:(sun.getMonth()+1)+'.'+sun.getDate()};
 }
-let netSubmitAt=0, netSig='';
-function netFetchJSON(url,opt){
-  return fetch(url,opt).then(function(r){
+function fbPath(path){ return NET.mode==='direct' ? (FIREBASE_DB_URL+path) : ('api/fb'+path); }
+function fbReq(path,opt){
+  return fetch(fbPath(path),opt).then(function(r){
     if(!r.ok) throw new Error('http '+r.status);
-    return r.json();
+    return r.text().then(function(tx){
+      if(!tx) return null;
+      try{ return JSON.parse(tx); }catch(e){ return null; }
+    });
   });
 }
+/* 지금 경로로 시도 → 실패하면 반대 경로로 한 번만 재시도하고 그 경로를 기억한다 */
+function fbTry(path,opt){
+  const first=NET.mode;
+  return fbReq(path,opt).catch(function(e1){
+    if(FB_STANDALONE) throw e1;                     // 단독 빌드는 직접 연결이 유일한 경로
+    const other=(first==='direct')?'proxy':'direct';
+    NET.mode=other;
+    return fbReq(path,opt).catch(function(e2){ NET.mode=first; throw e2; });
+  });
+}
+function fbEntry(){
+  const wk=fbWeek();
+  return {name:String(S.rankName||'전사').slice(0,12), stage:Math.round(S.bestStage||1),
+    power:Math.round(G.cp||0), era:String((civ()&&civ().era)||''),
+    weekKey:wk.key, updatedAt:Date.now()};
+}
+let fbSyncAt=0, fbSig='', fbDirty=false;
+function fbMarkDirty(){ fbDirty=true; }
+function netSubmit(force){
+  const now=Date.now();
+  const e=fbEntry();
+  const sig=[e.name,e.stage,e.power,e.era].join('|');
+  if(!force){
+    if(sig===fbSig && !fbDirty) return;                  // 바뀐 내용이 없으면 쓰지 않는다
+    if(now-fbSyncAt<30000){ fbDirty=true; return; }       // 플레이 중 최대 30초에 한 번
+  }
+  fbSyncAt=now; fbDirty=false; fbSig=sig;
+  try{
+    fbTry('/leaderboard/'+encodeURIComponent(fbUid())+'.json',
+      {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(e)})
+      .then(function(){ NET.err=''; })
+      .catch(function(err){ NET.err=String((err&&err.message)||err||'offline'); });
+  }catch(e2){ NET.err=String((e2&&e2.message)||e2); }
+}
 function netRefresh(){
-  if(NET.local){ NET.ok=false; return; }
-  if(NET.busy) return;
+  if(NET.busy) return Promise.resolve();
   NET.busy=true;
-  netFetchJSON('api/load').then(function(d){
-    if(!d || !d.ok) throw new Error('bad payload');
-    NET.ok=true; NET.err='';
-    NET.board=dedupeBoard((d.board||[]).map(function(x){ return {name:x.name||'전사', cp:Number(x.cp)||1, stage:Number(x.stage)||1, era:x.era||'', user:true}; }));
-    NET.season=d.season||''; NET.ends=d.ends||''; NET.participants=Number(d.participants)||0;
-    NET.rewards=d.rewards||[];
-    return netFetchJSON('api/mine');
-  }).then(function(m){
-    if(m && m.ok){
-      NET.me=m.mine?{rank:Number(m.rank)||0, reward:Number(m.reward)||0, claimable:!!m.claimable,
-        claimed:!!m.claimed, mine:m.mine, rewardTbl:NET.rewards}:null;
-      NET.participants=Number(m.participants)||NET.participants;
-      if(m.season) NET.season=m.season;
-      if(m.ends) NET.ends=m.ends;
+  const wk=fbWeek();
+  return fbTry('/leaderboard.json',{cache:'no-store'}).then(function(d){
+    const rows=[], uid=fbUid();
+    if(d && typeof d==='object'){
+      for(const k in d){
+        if(!Object.prototype.hasOwnProperty.call(d,k)) continue;
+        const v=d[k];
+        if(!v || typeof v!=='object') continue;
+        rows.push({uid:k, name:String(v.name||'전사').slice(0,12),
+          stage:Math.max(1,Math.round(Number(v.stage)||1)),
+          power:Math.max(1,Math.round(Number(v.power)||1)),
+          era:String(v.era||''), weekKey:String(v.weekKey||''),
+          updatedAt:Number(v.updatedAt)||0, me:(k===uid)});
+      }
     }
+    rows.sort(function(a,b){
+      return (b.stage-a.stage) || (b.power-a.power) || (b.updatedAt-a.updatedAt);
+    });
+    for(let i=0;i<rows.length;i++) rows[i].rank=i+1;
+    NET.ok=true; NET.err=''; NET.at=Date.now();
+    NET.board=rows; NET.participants=rows.length;
+    NET.season=wk.key; NET.ends=wk.end; NET.rewards=FB_REWARDS;
+    let mine=null;
+    for(let i=0;i<rows.length;i++){ if(rows[i].me){ mine=rows[i]; break; } }
+    const claimed=!!(S.wkClaim && S.wkClaim.key===wk.key);
+    NET.me = mine ? {rank:mine.rank, mine:mine, reward:weeklyRewardOf(mine.rank),
+      claimable:!claimed, claimed:claimed} : null;
   }).catch(function(e){
     NET.ok=false; NET.err=String((e&&e.message)||e||'offline');
   }).then(function(){ NET.busy=false; });
 }
-function netSubmit(force){
-  if(!NET.ok || NET.local) return;
-  const now=Date.now();
-  const sig=[S.rankName,Math.round(G.cp||0),S.bestStage||1,civ().era].join('|');
-  if(!force && (sig===netSig || now-netSubmitAt<20000)) return;
-  netSig=sig; netSubmitAt=now;
-  try{
-    fetch('api/submit',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({name:S.rankName||'전사', cp:Math.round(G.cp||0), stage:S.bestStage||1, era:civ().era||''})})
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        if(d && d.ok){
-          NET.ok=true;
-          NET.me={rank:Number(d.rank)||0, reward:Number(d.reward)||0, claimable:!!d.claimable,
-            claimed:!!d.claimed, mine:d.mine||null};
-          NET.participants=Number(d.participants)||NET.participants;
-          NET.season=d.season||NET.season;
-          if(isRankOpen()) renderRank(true);
-        }
-      }).catch(function(){});
-  }catch(e){}
-}
 function weeklyRewardOf(rank){
   if(!rank) return 0;
-  const tbl=(NET.rewards&&NET.rewards.length)?NET.rewards:[
-    {from:1,to:1,gems:30},{from:2,to:3,gems:20},{from:4,to:10,gems:12},
-    {from:11,to:50,gems:8},{from:51,to:100,gems:5},{from:101,to:999999,gems:3}];
+  const tbl=(NET.rewards&&NET.rewards.length)?NET.rewards:FB_REWARDS;
   for(let i=0;i<tbl.length;i++){ if(rank>=tbl[i].from && rank<=tbl[i].to) return tbl[i].gems; }
   return 0;
 }
 function claimWeekly(){
-  if(!NET.ok){ toast('실시간 순위에 연결되지 않았어요'); netRefresh(); return; }
-  try{
-    fetch('api/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        if(d && d.ok && d.gems>0){
-          addGems(d.gems); recalc(); save();
-          if(NET.me){ NET.me.claimed=true; NET.me.claimable=false; }
-          pulseChip('chipGem'); sfx('gem');
-          toast('🏆 주간 보상 💎'+d.gems+' 획득!');
-          renderRank();
-        } else if(d && d.code==='already'){
-          if(NET.me){ NET.me.claimed=true; NET.me.claimable=false; }
-          toast('이번 주 보상은 이미 받았어요');
-          renderRank();
-        } else if(d && d.code==='no_score'){
-          toast('먼저 기록을 남겨야 해요');
-        } else { toast('보상을 받을 수 없어요'); }
-      }).catch(function(){ toast('연결 실패 · 잠시 후 다시 시도'); });
-  }catch(e){}
+  const wk=fbWeek();
+  if(S.wkClaim && S.wkClaim.key===wk.key){ toast('이번 주 보상은 이미 받았어요'); return; }
+  if(!NET.ok){ toast('실시간 순위 연결 중… 잠시 후 다시'); netRefresh(); return; }
+  const me=NET.me;
+  if(!me || !me.mine){ toast('먼저 기록을 남겨야 해요'); netSubmit(true); return; }
+  const gems=weeklyRewardOf(me.rank);
+  if(!gems){ toast('보상을 받을 순위가 없어요'); return; }
+  S.wkClaim={key:wk.key, rank:me.rank, gems:gems, at:Date.now()};
+  addGems(gems); recalc(); save();
+  pulseChip('chipGem'); sfx('gem');
+  toast('🏆 주간 보상 💎'+gems+' 획득!');
+  netRefresh().then(function(){ if(isRankOpen()) renderRank(true); });
 }
 function esc(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -9951,26 +10155,75 @@ function doAchClaimAll(){
   toast('🏅 업적 보상 💎'+fmt(g)+' 획득!');
   renderRank(true);
 }
-function userRowHTML(p, r){
-  const me=(p.name===S.rankName);
+function isRankOpen(){
+  const t=$('bsTitle');
+  return !!(sheetOpen && t && String(t.textContent||'').indexOf('랭킹')>=0);
+}
+function userRowHTML(p){
+  const r=p.rank||0, me=!!p.me;
   const medal=r<=3?['🥇','🥈','🥉'][r-1]:('#'+comma(r));
   return '<div class="rkRow'+(me?' me':'')+(r<=3?' top':'')+'">'+
     '<div class="rkN">'+medal+'</div>'+
-    '<div class="rkM"><div class="rkName">'+esc(p.name)+'</div>'+
-      '<div class="rkSt">스테이지 '+(p.stage||1)+(p.era?' · '+esc(p.era):'')+'</div></div>'+
-    '<div class="rkCp">'+fmtS(p.cp)+'<small>전투력</small></div></div>';
+    '<div class="rkM"><div class="rkName">'+esc(p.name)+(me?'<i class="ub">나</i>':'')+'</div>'+
+      '<div class="rkSt">'+(p.era?esc(p.era)+' · ':'')+'스테이지 '+(p.stage||1)+'</div></div>'+
+    '<div class="rkCp">'+fmtS(p.power||1)+'<small>전투력</small></div></div>';
 }
-function renderRank(keep){
-  const prevScroll=(keep && $('bsBody'))? ($('bsBody').scrollTop||0) : 0;
+function rankHeadHTML(achMode){
+  const me=NET.me, total=NET.participants||0;
+  const doneN=achDoneCount(), tot=ACH.length;
+  return '<div class="rankHead">'+
+    '<div class="rhi">🏆</div>'+
+    '<div class="rhm"><div class="rhn">'+esc(S.rankName||'전사')+
+      (me&&me.rank?'<i class="ub">'+comma(me.rank)+'위</i>':'')+'</div>'+
+      '<div class="rhs">'+civ().era+' '+civ().title+' · 스테이지 '+(S.bestStage||1)+' · 전투력 '+fmtS(G.cp||0)+'</div></div>'+
+    (achMode?('<div class="rhp">'+doneN+'<small>/'+tot+' 업적</small></div>')
+            :('<div class="rhp">'+(me&&me.rank?comma(me.rank)+'위':'–')+
+              '<small>'+(total?'전체 '+comma(total)+'명':'실시간')+'</small></div>'))+
+    '</div>';
+}
+/* ── 탭 1 : 실시간 순위 ── */
+function rankLiveHTML(){
+  const board=NET.board||[], total=NET.participants||board.length, me=NET.me;
+  const wk=fbWeek();
+  let h=rankHeadHTML(false);
+  h+='<div class="myRank'+(me?' on':'')+'">'+
+     '<div class="mrTop"><span>🎯 내 실시간 순위</span><em>'+
+       (NET.ok?(NET.busy?'갱신 중…':'방금 갱신'):(NET.err?'연결 실패 · 새로고침':'연결 중…'))+'</em></div>'+
+     '<div class="mrBig">'+(me?('<b>'+comma(me.rank)+'위</b><span>/ 전체 '+comma(total)+'명</span>')
+        :('<b>기록 없음</b><span>'+(NET.ok?'이름을 저장하면 바로 등록':'연결 중…')+'</span>'))+'</div>'+
+     (me?('<div class="mrSub">'+esc(me.mine.name)+(me.mine.era?' · '+esc(me.mine.era):'')+
+          ' · 스테이지 '+me.mine.stage+' · 전투력 '+fmtS(me.mine.power)+'</div>'):'')+
+     '</div>';
+  h+='<div class="nameRow"><input id="rkNameInput" maxlength="12" placeholder="닉네임" value="'+esc(S.rankName||'')+'">'+
+     '<button data-act="rkname">이름 저장</button>'+
+     '<button data-act="rkrefresh" class="rfr">새로고침</button></div>';
+  const claimed=!!(S.wkClaim && S.wkClaim.key===wk.key);
+  const claimable=!!(NET.ok && me && me.mine && !claimed);
+  const wGems=me?weeklyRewardOf(me.rank):0;
+  h+='<div class="wReward">'+
+     '<div class="wrTop">🏆 주간 순위 보상 <em>~'+wk.end+' 24:00</em></div>'+
+     '<div class="wrRank">이번 주 순위 <b>'+(me&&me.rank?comma(me.rank)+'위':'–')+'</b>'+
+       (me&&me.rank?('<span class="wrGems">보상 💎'+wGems+'</span>'):'')+'</div>'+
+     (claimed?('<button class="no" disabled>✅ 이번 주 보상 수령 완료 · 💎'+comma((S.wkClaim&&S.wkClaim.gems)||0)+'</button>')
+       :(claimable?('<button data-act="wclaim">주간 보상 받기 · 💎'+wGems+'</button>')
+         :('<button class="no" disabled>'+(NET.ok?'기록을 남기면 받을 수 있어요':'순위 연결 중…')+'</button>')))+
+     '</div>';
+  h+='<div class="secRow"><span class="secTitle">🌐 실시간 유저 순위</span><em>'+(total?('전체 '+comma(total)+'명'):'실시간')+'</em></div>';
+  if(board.length){
+    const n=Math.min(FB_ROWS,board.length);
+    for(let i=0;i<n;i++) h+=userRowHTML(board[i]);
+    if(board.length>n) h+='<div class="hint">상위 '+n+'명까지 표시 · 새로고침하면 최신 순위로 갱신돼요</div>';
+  } else {
+    h+='<div class="hint">'+(NET.ok?'아직 참가자가 없어요. 첫 기록의 주인공이 되어 보세요!':'순위를 불러오는 중…')+'</div>';
+  }
+  return h;
+}
+/* ── 탭 2 : 업적 · 기록 ── */
+function rankAchHTML(){
   const done=achDoneCount(), total=ACH.length;
   const ready=achReady(), readyGems=achReadyGems();
   const mins=Math.floor((S.playSec||0)/60);
-  let h='';
-  h+='<div class="rankHead">'+
-     '<div class="rhi">🏆</div>'+
-     '<div class="rhm"><div class="rhn">'+(S.rankName||'전사')+'</div>'+
-       '<div class="rhs">'+civ().era+' '+civ().title+' · 스테이지 '+(S.bestStage||1)+' · 전투력 '+fmtS(G.cp||0)+'</div></div>'+
-     '<div class="rhp">'+done+'<small>/'+total+' 업적</small></div></div>';
+  let h=rankHeadHTML(true);
   if(ready.length){
     h+='<button class="bigBtn small" data-act="achall" style="margin:7px 0 2px">🏅 받을 수 있는 업적 '+ready.length+'개 · 💎'+fmt(readyGems)+' 받기</button>';
   }
@@ -10021,30 +10274,21 @@ function renderRank(keep){
        '<div class="rv">'+cells[i][2]+'</div></div>';
   }
   h+='</div>';
-  /* ── 실시간 유저 순위 : 백엔드가 있을 때만 ── */
-  if(NET.ok){
-    const board=dedupeBoard(NET.board||[]);
-    h+='<div class="secRow"><span class="secTitle">🌐 실시간 유저 순위</span><em>'+comma(board.length)+'명</em></div>';
-    h+='<div class="nameRow"><input id="rkNameInput" maxlength="12" placeholder="닉네임" value="'+esc(S.rankName||'')+'">'+
-       '<button data-act="rkname">저장</button></div>';
-    if(board.length){
-      for(let i=0;i<Math.min(10,board.length);i++) h+=userRowHTML(board[i], i+1);
-    } else {
-      h+='<div class="hint">아직 참가자가 없어요. 첫 기록의 주인공이 되어 보세요!</div>';
-    }
-    const me=NET.me||null;
-    const wRank=me&&me.mine?(me.rank||0):0;
-    const wGems=me&&me.mine?(Number(me.reward)||weeklyRewardOf(me.rank)):weeklyRewardOf(wRank);
-    const claimed=!!(me&&me.claimed);
-    const claimable=!!(me&&me.claimable)&&!!me.mine&&!claimed;
-    h+='<div class="wReward">'+
-       '<div class="wrTop">🏆 주간 순위 보상 <em>'+(NET.ends?('~'+NET.ends+' 24:00'):'매주 월요일 갱신')+'</em></div>'+
-       '<div class="wrRank">이번 주 순위 <b>'+(wRank?comma(wRank)+'위':'–')+'</b></div>'+
-       (claimed?'<button class="no" disabled>✅ 이번 주 보상 수령 완료</button>'
-         :'<button data-act="wclaim" class="'+(claimable?'':'no')+'">'+(claimable?('주간 보상 받기 · 💎'+wGems):'기록을 남기면 받을 수 있어요')+'</button>')+
-       '</div>';
-  }
-  openSheet('🏆 기록 · 업적', h, prevScroll);
+  return h;
+}
+function renderRank(keep){
+  const prevScroll=(keep && $('bsBody'))? ($('bsBody').scrollTop||0) : 0;
+  let h='<div class="rkTabs">'+
+    '<button data-act="rtab" data-v="live" class="'+(rankTab==='ach'?'':'on')+'">🌐 실시간 순위</button>'+
+    '<button data-act="rtab" data-v="ach" class="'+(rankTab==='ach'?'on':'')+'">🏅 업적 · 기록</button>'+
+    '</div>';
+  h+=(rankTab==='ach')?rankAchHTML():rankLiveHTML();
+  openSheet('🏆 랭킹', h, prevScroll);
+}
+function openRank(){
+  renderRank();
+  netSubmit(true);
+  netRefresh().then(function(){ if(isRankOpen()) renderRank(true); });
 }
 
 /* ---------------- 첫 튜토리얼 ---------------- */
@@ -10053,7 +10297,7 @@ const TUT_STEPS=[
   {t:'스킬', s:'아래 원형 버튼을 직접 눌러도 스킬이 나가요. <b>자동</b>을 켜면 알아서 사용!', el:'#skillBar'},
   {t:'강화', s:'🦴 코인으로 공격력·체력·공속·치명타를 올려요. <b>MAX</b>로 한 번에 살 수 있어요.', el:'#tabs .tab[data-tab="up"]'},
   {t:'장비 · 소환', s:'무기·목걸이·반지·유물을 모아 <b>5개 합성</b>으로 한 단계 위 장비를 만들어요.', el:'#tabs .tab[data-tab="gear"]'},
-  {t:'컨텐츠 · 출석', s:'던전·시련·월드 보스에 도전하고, 📅 <b>7일 출석</b>과 🏆 기록·업적 보상을 챙겨요!', el:'#tabs .tab[data-tab="content"]'}
+  {t:'컨텐츠 · 출석', s:'던전·시련·월드 보스에 도전하고, 📅 <b>7일 출석</b>과 🏆 랭킹·업적 보상을 챙겨요!', el:'#tabs .tab[data-tab="content"]'}
 ];
 let tutIdx=0;
 function tutEl(){
@@ -10702,6 +10946,17 @@ function bind(){
     else if(act==='evolve'){ doEvolveConfirm(); }
     else if(act==='rate'){ renderRates(b.getAttribute('data-k')); }
     else if(act==='offline'){ claimOffline(); }
+    else if(act==='rtab'){
+      const v=b.getAttribute('data-v')||'live';
+      rankTab=(v==='ach')?'ach':'live';
+      try{ sessionStorage.setItem('tago_rtab',rankTab); }catch(e){}
+      renderRank();
+      if(rankTab==='live'){ netSubmit(true); netRefresh().then(function(){ if(isRankOpen()) renderRank(true); }); }
+    }
+    else if(act==='rkrefresh'){
+      netSubmit(true); toast('실시간 순위 갱신 중…');
+      netRefresh().then(function(){ if(isRankOpen()) renderRank(true); });
+    }
     else if(act==='wclaim'){ claimWeekly(); }
     else if(act==='ach'){ doAchClaim(b.getAttribute('data-id')); }
     else if(act==='achall'){ doAchClaimAll(); }
@@ -10737,7 +10992,7 @@ function bind(){
   const bCodex=$('btnCodex'); if(bCodex) bCodex.addEventListener('click', renderCodex);
   const bStage=$('stageBtn'); if(bStage) bStage.addEventListener('click', function(){ renderStageSelect(); });
   const bMiss=$('btnMiss'); if(bMiss) bMiss.addEventListener('click', renderQuest);
-  const bRank=$('btnRank'); if(bRank) bRank.addEventListener('click', renderRank);
+  const bRank=$('btnRank'); if(bRank) bRank.addEventListener('click', openRank);
   const bDay=$('btnDaily'); if(bDay) bDay.addEventListener('click', function(){ dayClaimable()? renderDaily() : renderDaily(); sfx('tap'); });
   const bReb=$('btnReb'); if(bReb) bReb.addEventListener('click', renderEvolve);
   const bSnd=$('btnSound'); if(bSnd) bSnd.addEventListener('click', renderSettings);
@@ -11085,17 +11340,9 @@ function boot(){
       toast('오늘의 출석 보상을 챙겨요!');
     },850);
   }
-  /* 실시간 랭킹 */
-  try{
-    if(window.initialData && window.initialData.board && window.initialData.board.length){
-      NET.ok=true;
-      NET.board=dedupeBoard(window.initialData.board.map(function(x,i){ return {name:x.name||'전사', cp:Number(x.cp)||1, stage:Number(x.stage)||1, era:x.era||'', user:true}; }));
-      NET.participants=Number(window.initialData.participants)||0;
-      NET.season=window.initialData.season||'';
-      NET.ends=window.initialData.ends||'';
-      NET.rewards=window.initialData.rewards||[];
-    }
-  }catch(e){}
+  /* 실시간 랭킹 (Firebase) */
+  try{ const rt=sessionStorage.getItem('tago_rtab'); if(rt==='ach'||rt==='live') rankTab=rt; }catch(e){}
+  try{ if(window.__TAGO_LOCAL__) document.body.classList.add('tago-store'); }catch(e){}
   netRefresh();
   setTimeout(function(){ netSubmit(true); }, 2200);
   /* 첫 튜토리얼 */
