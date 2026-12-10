@@ -10028,11 +10028,11 @@ function netSubmit(force){
   }
   fbSyncAt=now; fbDirty=false; fbSig=sig;
   try{
-    fbTry('/leaderboard/'+encodeURIComponent(fbUid())+'.json',
+    return fbTry('/leaderboard/'+encodeURIComponent(fbUid())+'.json',
       {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(e)})
       .then(function(){ NET.err=''; })
       .catch(function(err){ NET.err=String((err&&err.message)||err||'offline'); });
-  }catch(e2){ NET.err=String((e2&&e2.message)||e2); }
+  }catch(e2){ NET.err=String((e2&&e2.message)||e2); return Promise.resolve(); }
 }
 function netRefresh(){
   if(NET.busy) return Promise.resolve();
@@ -10980,8 +10980,11 @@ function bind(){
       v=v.replace(/[<>]/g,'').slice(0,12);
       if(!v){ toast('닉네임을 입력해 주세요'); return; }
       S.rankName=v; save(); sfx('gem');
-      netSubmit(true); renderRank(true);
+      fbSig=''; fbMarkDirty();
+      renderRank(true);
       toast('🏆 닉네임 저장!');
+      Promise.resolve(netSubmit(true)).then(function(){ return netRefresh(); })
+        .then(function(){ if(isRankOpen()) renderRank(true); });
     }
   });
   const bsX=$('bsX');
