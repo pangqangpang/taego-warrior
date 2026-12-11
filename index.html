@@ -2705,16 +2705,18 @@ function resetEpochCheck(){
 }
 
 const ST={
-  atk : {name:'공격력',  mark:'⚔️', base:12,  mul:1.088, add:0,   cost:18, cmul:1.20, cap:0},
-  hp  : {name:'체력',    mark:'❤️', base:130, mul:1.080, add:0,   cost:24, cmul:1.19, cap:0},
-  spd : {name:'공격속도', mark:'⚡', base:1,   mul:1,     add:.05, cost:70, cmul:1.42, cap:50},
-  crit: {name:'치명타',  mark:'🎯', base:5,   mul:1,     add:1.2, cost:90, cmul:1.34, cap:70},
+  /* v15.3 : 전투 템포를 늦춘 만큼(체감 골드 압박) 강화 비용 배수를 낮췄다
+     ⚔️공겨 1.20→1.16 · ❤️체력 1.19→1.15 · 보조 스탯도 2~5%p씩 완화 */
+  atk : {name:'공격력',  mark:'⚔️', base:12,  mul:1.088, add:0,   cost:18, cmul:1.16, cap:0},
+  hp  : {name:'체력',    mark:'❤️', base:130, mul:1.080, add:0,   cost:24, cmul:1.15, cap:0},
+  spd : {name:'공격속도', mark:'⚡', base:1,   mul:1,     add:.05, cost:70, cmul:1.37, cap:50},
+  crit: {name:'치명타',  mark:'🎯', base:5,   mul:1,     add:1.2, cost:90, cmul:1.31, cap:70},
   /* v14 : 코인으로 올리는 특수 스탯 5종 (전투·보상 계산에 직접 반영) */
-  critdmg  : {name:'치명타 피해', mark:'💥', base:0, mul:1, add:0, cost:120, cmul:1.31, cap:30, per:5},
-  supercrit: {name:'2배 치명타',  mark:'🌟', base:0, mul:1, add:0, cost:200, cmul:1.35, cap:25, per:1},
-  skilldmg : {name:'스킬 피해',   mark:'🔥', base:0, mul:1, add:0, cost:110, cmul:1.29, cap:25, per:3},
-  bossdmg  : {name:'보스 추가 피해', mark:'👹', base:0, mul:1, add:0, cost:150, cmul:1.32, cap:25, per:4},
-  coingain : {name:'골드 획득량', mark:'🪙', base:0, mul:1, add:0, cost:90,  cmul:1.27, cap:25, per:4}
+  critdmg  : {name:'치명타 피해', mark:'💥', base:0, mul:1, add:0, cost:120, cmul:1.28, cap:30, per:5},
+  supercrit: {name:'2배 치명타',  mark:'🌟', base:0, mul:1, add:0, cost:200, cmul:1.32, cap:25, per:1},
+  skilldmg : {name:'스킬 피해',   mark:'🔥', base:0, mul:1, add:0, cost:110, cmul:1.27, cap:25, per:3},
+  bossdmg  : {name:'보스 추가 피해', mark:'👹', base:0, mul:1, add:0, cost:150, cmul:1.29, cap:25, per:4},
+  coingain : {name:'골드 획득량', mark:'🪙', base:0, mul:1, add:0, cost:90,  cmul:1.25, cap:25, per:4}
 };
 const STAT_ORDER=['atk','hp','spd','crit','critdmg','supercrit','skilldmg','bossdmg','coingain'];
 const STAT_MAIN=['atk','hp','spd','crit'];
@@ -4204,7 +4206,8 @@ function recalc(){
 /* v15 : 3000+ 스테이지까지 숫자 표기가 유지되도록 성장 곡선을 완만하게 (1.235 → 1.175) */
 function monHp(stage){ return 26*Math.pow(1.222, stage-1); }
 function monDmg(stage){ return (1.5+stage*.65)*Math.pow(1.045, stage-1); }
-function monCoin(stage){ return Math.max(7, Math.round(monHp(stage)*.6)); }
+/* v15.3 : 스테이지 몬스터 코인 드롭 +22% (전투 템포가 느려진 만큼 파밍 체감을 올린다) */
+function monCoin(stage){ return Math.max(9, Math.round(monHp(stage)*.73)); }
 function monMeat(stage){ return 1+Math.floor(stage/4); }
 function bossHp(stage){ return monHp(stage)*9; }
 function bossDmg(stage){ return monDmg(stage)*1.9; }
@@ -4772,13 +4775,51 @@ function allTargets(){
 
 /* ---------------- 이펙트 ---------------- */
 const TEXT_CAP=14;
+/* v15.3 : 데미지 숫자가 한 곳에 뭉치지 않게 좌우·위아래로 흩어 놓는 레인 */
+const DMG_LANES=[[0,0],[46,-26],[-46,-26],[24,-52],[-24,-52],[46,-78],[-46,-78]];
+let dmgLane=0;
 function partCap(){ return (V.W>=720)?28:64; }
 function addText(x,y,txt,crit,color,kind){
   if((!dmgNumOn()) && (kind==='dmg'||kind==='heavy')) return;
-  if(!crit && R.texts.length>6) return;
-  if(R.texts.length>=(window.__TEXT_CAP||26)) R.texts.shift();
-  if(!crit && R.texts.length>3 && Math.random()<.35) return;
-  R.texts.push({x:x+rnd(-16,16),y:y+rnd(-16,4),vx:rnd(-16,16),vy:crit?-92:-66,t:0,life:crit?.92:.6,txt:txt,crit:!!crit,color:color||null,kind:kind||null});
+  const isDmg=(kind==='dmg'||kind==='heavy'||!!crit);
+  if(isDmg){
+    /* 동시에 떠 있는 데미지 숫자는 최대 7개 — 넘치면 가장 오래된 숫자를 지운다 */
+    let n=0, oldest=-1;
+    for(let i=0;i<R.texts.length;i++){
+      const q=R.texts[i];
+      if(q.kind==='dmg'||q.kind==='heavy'||q.crit){ n++; if(oldest<0 && !q.crit) oldest=i; }
+    }
+    if(n>=7){
+      if(!crit) return;
+      if(oldest<0) oldest=0;
+      R.texts.splice(oldest,1);
+    }
+  } else if(R.texts.length>=10){
+    return;
+  }
+  let lane=[0,0];
+  if(isDmg){
+    /* 살아 있는 데미지 숫자에서 가장 먼 레인을 고른다 (최대 7×7 비교) */
+    const ls0=crit?1:.62;
+    let best=0, bestD=-1;
+    for(let k=0;k<DMG_LANES.length;k++){
+      const cx=x+DMG_LANES[k][0]*ls0, cy=y+DMG_LANES[k][1]*ls0;
+      let d=1e9;
+      for(let j=0;j<R.texts.length;j++){
+        const q=R.texts[j];
+        if(!(q.kind==='dmg'||q.kind==='heavy'||q.crit)) continue;
+        d=Math.min(d, Math.abs(q.x-cx)+Math.abs(q.y-cy)*1.3);
+      }
+      if(d>bestD){ bestD=d; best=k; }
+    }
+    lane=DMG_LANES[best];
+    dmgLane=best+1;
+  }
+  const ls=crit?1:.62;                       /* 작은 숫자는 레인 폭도 좁게 */
+  const lx=clamp(x+lane[0]*ls+rnd(-4,4), 26, Math.max(27,V.W-26));
+  R.texts.push({x:lx, y:y+lane[1]*ls+rnd(-3,3),
+    vx:(lane[0]>0?1:(lane[0]<0?-1:0))*rnd(12,22), vy:(crit?-92:-66)+(lane[1]*-.10),
+    t:0, life:crit?.92:.6, txt:txt, crit:!!crit, color:color||null, kind:kind||null});
 }
 function sparksDir(x,y,n,col,spd,dir){
   if(R.parts.length>200) return;
@@ -8569,11 +8610,36 @@ function drawHeroSprite(t){
   try{ drawLook(t); }catch(e){}
 
   /* ── 왕관 / 후광 (문명) ── */
+  /* v15.3 : n 3~5 에서 머리 위에 납작한 삼각형 세 개(▲▲▲)를 그리던 것을
+     전사 일러스트와 어울리는 은은한 금빛 후광 + 떠오르는 불티로 교체했다. */
   if(n>=3 && n<6){
-    for(let i=0;i<3;i++){
-      const bx=-4+i*8.4, by=-148+Math.abs(i-1)*2;
-      oPoly([[bx-3.6,by+4],[bx,by-10.4],[bx+3.6,by+4]],'#F4EAD2',1.8);
+    ctx.save();
+    ctx.globalCompositeOperation='lighter';
+    const _fy=-149;
+    const _hg=ctx.createRadialGradient(4,_fy,2,4,_fy,32);
+    _hg.addColorStop(0,'rgba(255,214,132,'+(.24+.06*Math.sin(t*1.9)).toFixed(3)+')');
+    _hg.addColorStop(.52,'rgba(255,168,74,.10)');
+    _hg.addColorStop(1,'rgba(255,140,40,0)');
+    ctx.fillStyle=_hg;
+    ctx.beginPath(); ctx.arc(4,_fy,32,0,6.2832); ctx.fill();
+    /* 머리 위 얇은 금빛 고리 */
+    ctx.globalAlpha=.46+.14*Math.sin(t*2.2);
+    ctx.strokeStyle='#FFD88A'; ctx.lineWidth=1.4;
+    ctx.beginPath(); ctx.ellipse(3.6,-152,13.4,3.2,0,0,6.2832); ctx.stroke();
+    ctx.globalAlpha=.16;
+    ctx.fillStyle='#FFC162';
+    ctx.beginPath(); ctx.ellipse(3.6,-152,13.4,3.2,0,0,6.2832); ctx.fill();
+    /* 떠오르는 불티 */
+    for(let i=0;i<4;i++){
+      const ph=(t*.5+i*.25)%1;
+      ctx.globalAlpha=(1-ph)*.7;
+      ctx.fillStyle=i%2?'#FFE6A8':'#FFB85C';
+      ctx.beginPath();
+      ctx.arc(3.6+Math.sin(t*1.2+i*1.7)*8.5, -152-ph*15, Math.max(.4,1.5-ph*.9), 0, 6.2832);
+      ctx.fill();
     }
+    ctx.globalAlpha=1;
+    ctx.restore();
   }
   if(n>=6){
     const hc=n>=7?'#C08BFF':'#5FE3FF';
@@ -9229,63 +9295,169 @@ function drawHero(t){
 }
 
 /* ---------- 포탑 & 캠프 ---------- */
-/* ── 동료 · 펫 그리기 : 작고 또렷한 벡터 펫 (전사 옆에서 함께 싸운다) ── */
+/* ── 동료 · 펫 : 납작한 원형 얼굴 대신 어두운 금속에 문양을 새긴 작은 문장(크레스트) ──
+   전사·배경의 다크 슬레이트 아트에 맞춰 방패형 메달 + 금속 테두리 + 잉걸불 광휘로 그린다. */
+function petSigil(c,t,i){
+  const p=c.pal, ink=hexA(p.l,.95), em=hexA(p.e,.95);
+  ctx.save();
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  if(c.id==='wolf'){
+    /* 늑대 머리 문양 : 뿔 같은 귀 + 뾰족한 주둥이 */
+    ctx.fillStyle=ink;
+    ctx.beginPath(); ctx.moveTo(-5.2,-3.0); ctx.lineTo(-3.4,-8.6); ctx.lineTo(-1.2,-4.2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(5.2,-3.0); ctx.lineTo(3.4,-8.6); ctx.lineTo(1.2,-4.2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-4.6,-3.2); ctx.lineTo(4.6,-3.2); ctx.lineTo(0,5.8); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=em;
+    ctx.beginPath(); ctx.arc(-2.4,-1.0,.95,0,6.2832); ctx.arc(2.4,-1.0,.95,0,6.2832); ctx.fill();
+  } else if(c.id==='bear'){
+    /* 곰 발톱 문양 : 굵은 세 줄 할귀 */
+    ctx.strokeStyle=ink; ctx.lineWidth=2.1;
+    for(let k=-1;k<=1;k++){
+      ctx.beginPath();
+      ctx.moveTo(-5.2+k*3.8,6.2);
+      ctx.quadraticCurveTo(-2.6+k*3.8,-.6,-.4+k*3.4,-7.4);
+      ctx.stroke();
+    }
+    ctx.strokeStyle=em; ctx.lineWidth=1.0; ctx.globalAlpha=.75;
+    ctx.beginPath(); ctx.moveTo(-5.8,3.4); ctx.lineTo(5.4,3.4); ctx.stroke();
+  } else if(c.id==='falcon'){
+    /* 매 날개 문양 : 세 줄 깃 */
+    ctx.strokeStyle=ink; ctx.lineWidth=1.9;
+    for(let k=0;k<3;k++){
+      ctx.beginPath();
+      ctx.moveTo(-6.6+k*1.2, 3.0+k*2.4);
+      ctx.quadraticCurveTo(-.6+k*.8,-3.6+k*1.2, 6.4,-6.6+k*2.8);
+      ctx.stroke();
+    }
+    ctx.fillStyle=em;
+    ctx.beginPath(); ctx.arc(5.2,-6.0,1.15,0,6.2832); ctx.fill();
+  } else if(c.id==='spirit'){
+    /* 빛의 정령 문양 : 네 갈래 별 */
+    ctx.fillStyle=ink;
+    poly([[0,-9],[2.0,-2.2],[8.6,0],[2.0,2.2],[0,8.6],[-2.0,2.2],[-8.6,0],[-2.0,-2.2]],ink);
+    ctx.fillStyle='#FFFFFF';
+    ctx.beginPath(); ctx.arc(0,0,1.7,0,6.2832); ctx.fill();
+    ctx.fillStyle=em;
+    for(let k=0;k<3;k++){
+      const a=t*1.5+k*2.09;
+      ctx.beginPath(); ctx.arc(Math.cos(a)*9.6,Math.sin(a)*9.6,.95,0,6.2832); ctx.fill();
+    }
+  } else if(c.id==='drake'){
+    /* 비룡 문양 : 찢날개 한 쌍 */
+    ctx.fillStyle=ink;
+    ctx.beginPath();
+    ctx.moveTo(-6.4,4.4);
+    ctx.quadraticCurveTo(-3.2,-6.8,6.6,-7.0);
+    ctx.quadraticCurveTo(1.4,-3.2,3.2,.6);
+    ctx.quadraticCurveTo(-.4,-1.4,-6.4,4.4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle=em; ctx.lineWidth=1.1;
+    ctx.beginPath(); ctx.moveTo(-4.6,3.4); ctx.quadraticCurveTo(-.6,-2.6,5.2,-5.2); ctx.stroke();
+  } else {
+    /* 수호 거신 문양 : 차분한 룬 */
+    ctx.fillStyle=ink;
+    ctx.fillRect(-1.5,-8.4,3,13.2);
+    ctx.strokeStyle=ink; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-5.6,-4.6); ctx.lineTo(-1.8,-1.2); ctx.lineTo(-5.0,1.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(5.6,-4.6); ctx.lineTo(1.8,-1.2); ctx.lineTo(5.0,1.6); ctx.stroke();
+    ctx.fillStyle=em;
+    ctx.beginPath(); ctx.arc(0,7.4,1.2,0,6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
 function drawPetShape(c,x,y,sc,t,i){
   const p=c.pal;
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(sc,sc);
-  /* 그림자 */
-  ctx.globalAlpha=.30; ctx.fillStyle='#000';
-  ctx.beginPath(); ctx.ellipse(0,0,9,3,0,0,6.2832); ctx.fill();
+  /* 바닥 그림자 */
+  ctx.globalAlpha=.32; ctx.fillStyle='#000';
+  ctx.beginPath(); ctx.ellipse(0,0,9.6,3,0,0,6.2832); ctx.fill();
   ctx.globalAlpha=1;
-  /* 발광 */
-  ctx.save(); ctx.globalCompositeOperation='lighter';
-  const g=ctx.createRadialGradient(0,-11,1,0,-11,20);
-  g.addColorStop(0,hexA(p.e,.42)); g.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,-11,20,0,6.2832); ctx.fill();
+  /* 토템 대좌 : 바닥에 세워 둔 작은 돌받침 */
+  ctx.fillStyle='rgba(10,16,22,.85)';
+  ctx.beginPath();
+  ctx.moveTo(-7.6,1.8); ctx.lineTo(7.6,1.8); ctx.lineTo(5.8,-2.4); ctx.lineTo(-5.8,-2.4);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle=hexA(p.m,.5);
+  ctx.beginPath(); ctx.ellipse(0,-2.4,5.8,1.5,0,0,6.2832); ctx.fill();
+  ctx.strokeStyle=hexA(p.e,.45); ctx.lineWidth=.9;
+  ctx.beginPath(); ctx.moveTo(-3.4,.8); ctx.lineTo(3.4,.8); ctx.stroke();
+  const cy=-16+Math.sin(t*2.4+i*1.7)*1.3;
+  /* 뒤 광휘 : 잉걸불 */
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  const gl=ctx.createRadialGradient(0,cy,1,0,cy,25);
+  gl.addColorStop(0,hexA(p.e,.30+.07*Math.sin(t*2.1+i)));
+  gl.addColorStop(.55,hexA(p.e,.09));
+  gl.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=gl;
+  ctx.beginPath(); ctx.arc(0,cy,25,0,6.2832); ctx.fill();
   ctx.restore();
-  /* 꼬리 / 날개 */
-  if(c.id==='wolf'||c.id==='bear'){
-    ctx.fillStyle=p.d;
-    ctx.beginPath(); ctx.moveTo(6,-11); ctx.quadraticCurveTo(16,-16,13,-4); ctx.quadraticCurveTo(10,-8,6,-8); ctx.closePath(); ctx.fill();
-  } else if(c.id==='falcon'||c.id==='drake'){
-    const fl=Math.sin(t*9+i)*3;
-    for(let sdn=-1;sdn<=1;sdn+=2){
-      ctx.fillStyle=hexA(p.l,.92);
-      ctx.beginPath(); ctx.moveTo(0,-13);
-      ctx.quadraticCurveTo(sdn*14,-20-fl,sdn*18,-8-fl);
-      ctx.quadraticCurveTo(sdn*10,-11,0,-11); ctx.closePath(); ctx.fill();
-    }
+
+  /* 방패형 메달 판 */
+  const S0=11.2;
+  const shield=[[-S0*.94,-S0*.50],[-S0*.50,-S0*.98],[S0*.50,-S0*.98],[S0*.94,-S0*.50],
+                [S0*.66,S0*.36],[0,S0*1.04],[-S0*.66,S0*.36]];
+  ctx.save();
+  ctx.translate(0,cy);
+  const shieldPath=function(){
+    ctx.beginPath();
+    for(let k=0;k<shield.length;k++){ const q=shield[k]; k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); }
+    ctx.closePath();
+  };
+  /* 바깥 윤곽 */
+  ctx.fillStyle='rgba(6,10,15,.94)';
+  shieldPath(); ctx.fill();
+  /* 은은한 시대색 광테 */
+  ctx.strokeStyle=hexA(p.e,.24); ctx.lineWidth=3.6;
+  shieldPath(); ctx.stroke();
+  /* 금속 판면 */
+  const mg=ctx.createLinearGradient(0,-S0,0,S0);
+  mg.addColorStop(0,'#3A4959'); mg.addColorStop(.5,'#1B2530'); mg.addColorStop(1,'#0C1219');
+  ctx.fillStyle=mg;
+  shieldPath(); ctx.fill();
+  /* 금속 테두리 (시대 표식 색) */
+  const rim=ctx.createLinearGradient(0,-S0,0,S0);
+  rim.addColorStop(0,hexA(p.l,.95)); rim.addColorStop(.55,hexA(p.m,.85)); rim.addColorStop(1,hexA(p.d,.9));
+  ctx.strokeStyle=rim; ctx.lineWidth=1.6; ctx.stroke();
+  /* 안쪽 음각 */
+  ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.lineWidth=.9;
+  const inF=S0*.86;
+  ctx.beginPath();
+  ctx.moveTo(-inF*.86,-inF*.44); ctx.lineTo(-inF*.4,-inF*.88);
+  ctx.moveTo(inF*.86,-inF*.44); ctx.lineTo(inF*.4,-inF*.88);
+  ctx.moveTo(-inF*.6,inF*.3); ctx.lineTo(0,inF*.94); ctx.lineTo(inF*.6,inF*.3);
+  ctx.stroke();
+  /* 상단 금속 하이라이트 */
+  ctx.globalAlpha=.16; ctx.fillStyle='#FFFFFF';
+  ctx.beginPath(); ctx.ellipse(0,-S0*.62,S0*.52,2.1,0,0,6.2832); ctx.fill();
+  ctx.globalAlpha=1;
+  /* 상단 리벳 */
+  ctx.fillStyle=hexA(p.l,.8);
+  ctx.beginPath(); ctx.arc(-S0*.56,-S0*.62,.9,0,6.2832); ctx.arc(S0*.56,-S0*.62,.9,0,6.2832); ctx.fill();
+  /* 문양 : 안쪽을 살짝 눌러 새긴 느낌 */
+  ctx.globalAlpha=.30;
+  const vg=ctx.createRadialGradient(0,0,1,0,0,S0*.95);
+  vg.addColorStop(0,'rgba(0,0,0,.65)'); vg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=vg; ctx.beginPath(); ctx.ellipse(0,0,S0*.8,S0*.95,0,0,6.2832); ctx.fill();
+  ctx.globalAlpha=1;
+  petSigil(c,t,i);
+  ctx.restore();
+
+  /* 떠오르는 잉걸불 (시대가 높으면 더 밝게) */
+  const hi=Math.min(1,(c.civ||2)/13);
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  for(let k=0;k<2;k++){
+    const ph=(t*.45+k*.5+i*.17)%1;
+    ctx.globalAlpha=(1-ph)*(.28+.32*hi);
+    ctx.fillStyle=k%2?'#FFC46A':hexA(p.e,.9);
+    ctx.beginPath();
+    ctx.arc(Math.sin(t*1.1+k*2.4+i)*6.4, cy-11-ph*11, Math.max(.4,1.25-ph*.8), 0, 6.2832);
+    ctx.fill();
   }
-  /* 몸통 */
-  ctx.fillStyle=p.m; ctx.strokeStyle=tintOutline(p.d); ctx.lineWidth=1.6;
-  ctx.beginPath(); ctx.ellipse(0,-11,8,8.4,0,0,6.2832); ctx.fill(); ctx.stroke();
-  /* 배 */
-  ctx.fillStyle=hexA(p.b,.55);
-  ctx.beginPath(); ctx.ellipse(0,-8.5,4.6,4.2,0,0,6.2832); ctx.fill();
-  /* 귀 */
-  if(c.id==='wolf'||c.id==='bear'||c.id==='drake'){
-    ctx.fillStyle=p.d;
-    for(let sdn=-1;sdn<=1;sdn+=2){
-      ctx.beginPath(); ctx.moveTo(sdn*3.4,-17.6); ctx.lineTo(sdn*7.2,-22.4); ctx.lineTo(sdn*6.6,-15.4); ctx.closePath(); ctx.fill();
-    }
-  } else if(c.id==='titan'){
-    ctx.fillStyle=p.d;
-    ctx.fillRect(-2.2,-24,4.4,5);
-    ctx.beginPath(); ctx.arc(0,-25,2.6,0,6.2832); ctx.fill();
-  } else if(c.id==='spirit'){
-    ctx.fillStyle=hexA(p.e,.85);
-    for(let k=0;k<3;k++){
-      const a=t*1.6+k*2.09;
-      ctx.beginPath(); ctx.arc(Math.cos(a)*11,-11+Math.sin(a)*11,1.5,0,6.2832); ctx.fill();
-    }
-  }
-  /* 눈 */
-  ctx.fillStyle='#0B1218';
-  ctx.beginPath(); ctx.arc(-2.8,-12.4,1.25,0,6.2832); ctx.arc(2.8,-12.4,1.25,0,6.2832); ctx.fill();
-  ctx.fillStyle=hexA(p.e,1);
-  ctx.beginPath(); ctx.arc(-2.6,-12.8,.55,0,6.2832); ctx.arc(3,-12.8,.55,0,6.2832); ctx.fill();
+  ctx.restore();
   ctx.restore();
 }
 function drawCompanions(t){
@@ -9301,7 +9473,7 @@ function drawCompanions(t){
     const x=V.PX+slotX[i]*V.S+lunge;
     const y=V.GY-3*V.S;
     const bob=Math.sin(t*2.6+i*1.5)*1.5*V.S;
-    drawPetShape(c,x,y+bob,V.S*1.12,t,i);
+    drawPetShape(c,x,y+bob,V.S*1.0,t,i);
   }
 }
 function drawTurret(t){
@@ -11055,8 +11227,8 @@ function drawTexts(){
     const t=R.texts[i];
     const k=t.t/t.life;
     let fs=12, col='rgba(255,255,255,.75)', wt='600', pop=0;
-    if(t.crit){ fs=25; col='#FBBF24'; wt='700'; pop=1; }
-    else if(t.kind==='heavy'){ fs=18; col='#FF7A45'; wt='700'; pop=1; }
+    if(t.crit){ fs=22; col='#FBBF24'; wt='700'; pop=1; }
+    else if(t.kind==='heavy'){ fs=17; col='#FF7A45'; wt='700'; pop=1; }
     else if(t.color){ fs=12.5; col=t.color; }
     if(t.color && !t.crit) col=t.color;
     let sc=1;
