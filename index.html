@@ -2183,9 +2183,9 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .feverBar{margin-top:6px;height:11px;border-radius:6px}
 .feverBar>b{font:700 7px/11px Pretendard,sans-serif;letter-spacing:1.1px;opacity:.92}
 /* 안내/배너 겹침 정리 */
-#toast{top:38%}
-#bossWarn{top:23%}
-#lvUp{top:52%}
+#toast{top:47%}
+#bossWarn{top:32%}
+#lvUp{top:62%}
 .tapHint{bottom:78px}
 /* 보스 등장 연출 : 링을 줄이고 화면 전체 채움을 없앤다 */
 
@@ -2324,6 +2324,13 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .sleepBig .sbT span{display:block;font:500 9px Pretendard,sans-serif;color:#8FA4B8;margin-top:1px}
 .sleepBig .sbGo{flex:0 0 auto;height:26px;padding:0 12px;border-radius:8px;font:700 10.5px Pretendard,sans-serif;
   color:#0C1826;background:linear-gradient(180deg,#A9D6FF,#5FA8E8);border:1px solid #CFE8FF}
+
+
+/* ---------- v15 : 장비 강화 버튼 강조 ---------- */
+.eqTop .buyBtn,#panel>button.buyBtn,#panel .buyBtn[data-act="enh"]{
+  background:linear-gradient(180deg,#FFC061,#E2603A 62%,#B23E16)!important;
+  border:1px solid #FFD08A!important;color:#2A1206!important;font-weight:800!important;
+  box-shadow:0 4px 14px rgba(226,96,58,.42),inset 0 1px 0 rgba(255,255,255,.45)!important}
 
 </style>
 </head>
@@ -12061,7 +12068,7 @@ function gearWeapon(){
     h+='<div class="passLine" style="--pc:'+_pw.c+'"><span class="pi">'+_pw.m+'</span>'+
        '<div><b>'+_pw.n+'</b> · '+_pw.d+'</div></div>';
   }
-  h+='<div class="mergeBar2"><span>무기 합성 <b>'+WMERGE+'개 → 1단계 위</b> · 합성 가능 <b>'+mergeReadyCount()+'종</b>'+(nxt?' · 다음 '+nxt.name:'')+'</span></div>';
+  h+='<div class="mergeBar2"><span>무기 합성 <b>'+WMERGE+'개 → 1단계 위</b> · 합성 가능 <b>'+mergeReadyCount()+'종</b></span></div>';
   if(owned && lv<WMAXLV){
     h+='<button class="buyBtn" data-act="enh" data-id="'+sel.id+'" style="margin-bottom:7px">🔨 '+sel.name+' 강화 +'+(lv+1)+' · 🦴 '+fmt(weaponEnhCost(sel.id))+'</button>';
   }
@@ -12097,7 +12104,7 @@ function gearAcc(type){
     '<div style="display:flex;flex-direction:column;gap:4px">'+
       (owned?(eq?'<button class="mini on">장착중</button>':'<button class="mini" data-act="aequip" data-id="'+it.id+'">장착</button>'):'')+
     '</div></div>';
-  h+='<div class="mergeBar2"><span>'+def.name+' 합성 <b>'+WMERGE+'개 → 1단계 위</b><br>합성 가능 <b>'+accMergeReady(type)+'종</b>'+(nxt?' · 다음 '+nxt.name:'')+'</span>'+
+  h+='<div class="mergeBar2"><span>'+def.name+' 합성 <b>'+WMERGE+'개 → 1단계 위</b> · 합성 가능 <b>'+accMergeReady(type)+'종</b></span>'+
      '<button class="'+(accMergeReady(type)?'':'no')+'" data-act="amergeAll" data-id="'+type+'">전체 합성</button></div>';
   h+='<div class="eqGrid">'+def.items.slice().reverse().map(function(x){
     const c2=a.count[x.id]||0;
