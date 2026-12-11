@@ -1439,9 +1439,10 @@ body{
   .chip{padding:4px 10px}
 }
 /* ONE store 앱의 우상단 플로팅 버튼(⋮⋮)이 설정 아이콘을 가리지 않게 여백 확보
+   (⋮⋮ 는 right ~12px · 폭 ~40px → 오른쪽 60px 를 비우면 8px 여유)
    → 세로(포트레이트)에서는 탭 줄이 화면 가운데에 있어 ⋮⋮ 과 겹치지 않으니
      탭 좌우 여백은 그대로 두고(대칭 유지), 가로(랜드스케이프)에서만 오른쪽 여백을 준다. */
-body.tago-store #hud{padding-right:54px}
+body.tago-store #hud{padding-right:60px}
 body.tago-store .toggles{padding-right:42px}
 @media (min-width:900px) and (orientation:landscape){
   body.tago-store #hud{padding-right:62px}
@@ -16154,10 +16155,14 @@ function applySafeArea(sa) {
     const bottom = num(sa.bottom != null ? sa.bottom : sa.bottomInset);
     const el = document.getElementById('app');
     if (!el) return;
-    const extraTop = Math.max(0, top - envInsetTop());
-    if (extraTop > 0) el.style.paddingTop = extraTop + 'px';
+    /* ONE store 의 safeArea.top 은 '상태바 아래'가 아니라 '우상단 플로팅 ⋮⋮ 버튼 아래'
+       (≈77px)를 가리킨다. 이 값을 #app paddingTop 으로 쓰면 화면 위가 통째로 검게 빈다.
+       ⋮⋮ 자리는 이미 body.tago-store #hud 의 padding-right 로 비워 두었고,
+       노치(safe-area-inset-top)는 #hud CSS 의 env() 가 처리하므로
+       위쪽 inset 은 적용하지 않고 아래쪽 inset 만 적용한다. */
+    el.style.paddingTop = '';
     if (bottom > 0) el.style.paddingBottom = bottom + 'px';
-    sdkLog('safeArea applied', JSON.stringify({ top: top, bottom: bottom, extraTop: extraTop }));
+    sdkLog('safeArea applied', JSON.stringify({ top: top, topIgnored: true, bottom: bottom }));
   } catch (e) { sdkLog('safeArea skipped', e && e.message); }
 }
 async function waitForGame(ms) {
