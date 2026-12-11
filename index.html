@@ -1995,35 +1995,36 @@ html,body{height:100%;background:#080b10}
 #app{position:fixed;left:0;right:0;top:0;bottom:0;height:auto;max-width:600px;margin:0 auto;
   background:var(--bg);overflow:hidden}
 
-/* ---------- 상단 바 : 1단 재화 · 2단 아이콘 ---------- */
-#hud{display:flex;flex-direction:column;align-items:stretch;gap:5px;
-  padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px}
-@media (max-width:719px){ #hud{padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px} }
+/* ---------- 상단 바 : 1단 재화 · 2단 아이콘 (v15.2 슬림) ---------- */
+#hud{display:flex;flex-direction:column;align-items:stretch;gap:4px;
+  padding:calc(4px + env(safe-area-inset-top,0px)) 8px 3px}
+@media (max-width:719px){ #hud{padding:calc(4px + env(safe-area-inset-top,0px)) 8px 3px} }
 .curr{display:flex;align-items:center;gap:5px;width:100%;min-width:0;flex:0 0 auto;overflow:visible}
 .chip{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.045);
-  border:1px solid var(--line);font-size:11.5px;line-height:16px;white-space:nowrap;overflow:visible}
-.chip>i{font-style:normal;font-size:11px;line-height:1;flex:0 0 auto}
+  padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.045);
+  border:1px solid var(--line);font-size:11px;line-height:15px;white-space:nowrap;overflow:visible}
+.chip>i{font-style:normal;font-size:10.5px;line-height:1;flex:0 0 auto}
 .chip>b{font-family:var(--mono);font-weight:600;font-size:11px;letter-spacing:-.2px;
   max-width:none;min-width:0;overflow:visible;text-overflow:clip;white-space:nowrap}
-.icons{order:-1;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;width:100%;margin:0;flex:0 0 auto}
-.ib{width:100%;height:40px;border-radius:10px;padding:3px 0 2px;gap:0;
+.icons{order:-1;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:100%;margin:0;flex:0 0 auto}
+.ib{width:100%;height:34px;border-radius:9px;padding:2px 0 1px;gap:0;
   display:flex;flex-direction:column;align-items:center;justify-content:center}
-/* 스토어 모드 : 우측 상단 ⋮⋮ 오버레이 자리를 비워 둔다 */
-body.tago-store .icons{padding-right:46px}
-body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
-.ib .ic{height:17px;line-height:17px;display:flex;align-items:center;justify-content:center}
-.ib .ic svg{width:17px;height:17px}
-.ib .lb{font:600 8.6px Pretendard,sans-serif;letter-spacing:-.3px;margin-top:3px;line-height:1}
+/* 스토어 모드(ONE store) : 우측 상단 ⋮⋮ 자리는 #hud 오른쪽 여백 하나로만 비운다
+   → 아이콘 줄과 재화 줄이 같은 폭을 쓰고, 6버튼이 화면 맨 위에 나란히 앉는다 */
+body.tago-store #hud{padding-top:calc(4px + env(safe-area-inset-top,0px))}
+.ib .ic{height:15px;line-height:15px;display:flex;align-items:center;justify-content:center}
+.ib .ic svg{width:16px;height:16px}
+.ib .lb{font:600 8.2px Pretendard,sans-serif;letter-spacing:-.3px;margin-top:2px;line-height:1}
 @media (max-width:430px){
-  .ib{height:38px}
-  .ib .lb{font-size:8.2px}
-  .chip{font-size:11px;padding:4px 7px}
-  .chip>b{font-size:11px}
+  .ib{height:34px}
+  .ib .lb{font-size:8px}
+  .chip{font-size:10.5px;padding:2px 7px}
+  .chip>b{font-size:10.5px}
 }
 @media (max-width:360px){
-  .ib .lb{font-size:7.2px;letter-spacing:-.4px}
-  .chip{font-size:10px;padding:2px 7px;gap:3px}
+  .ib{height:32px}
+  .ib .lb{font-size:7.4px;letter-spacing:-.4px}
+  .chip{font-size:10px;padding:2px 7px;gap:3px;line-height:14px}
   .chip>b{font-size:10px}
 }
 
@@ -2374,6 +2375,42 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
   background:linear-gradient(180deg,#FFC061,#E2603A 62%,#B23E16)!important;
   border:1px solid #FFD08A!important;color:#2A1206!important;font-weight:800!important;
   box-shadow:0 4px 14px rgba(226,96,58,.42),inset 0 1px 0 rgba(255,255,255,.45)!important}
+
+
+/* =========================================================
+   v15.2 : 세로 서랍 확대 · 장비 헤더 압축 (그리드가 바로 보이게)
+   ========================================================= */
+@media (max-width:899px), (orientation:portrait){
+  /* ① 서랍 : 47dvh → 56dvh (장비 4열 그리드가 한 줄은 온전히 보이는 높이) */
+  #app.drawer-open #sheet{flex:0 0 56dvh;max-height:56dvh}
+  /* 서랍 손잡이·탭 줄의 세로 여백을 줄여 패널에 높이를 넘긴다 */
+  #drawerToggle{flex:0 0 28px;height:28px;font-size:10.5px}
+  #drawerToggle::after{top:3px;width:34px;height:3px}
+  #tabs{padding:3px 8px 3px}
+  .tab{padding:4px 2px 3px;gap:2px}
+  .tab i{height:18px}
+  #panel{padding-top:6px}
+  /* 서랍을 연 동안은 아레나가 좁아져 탭 안내가 보스 바와 겹친다 */
+  #app.drawer-open .tapHint{display:none}
+}
+
+/* ② 장비 서랍 헤더 : 서브탭 · 자동장착/일괄합성 · 초월 필 · 장착 카드의 세로 여백 축소 */
+.tab{white-space:nowrap}
+.subTabs{padding:2px;margin-bottom:5px}
+.subTabs button{padding:3px 2px}
+.bulkRow{margin-bottom:4px}
+.bulkBtn{padding:6px 6px;border-radius:10px}
+.uwPill{height:24px;margin:0 0 5px}
+.eqTop{padding:6px;gap:7px}
+.eqTop .eqIcon.big{width:52px;height:52px}
+.mergeBar2{margin:4px 0;padding:4px 9px}
+#panel .buyBtn{padding:5px 4px;margin-top:3px;margin-bottom:4px}
+
+/* ③ 태블릿 가로 2분할 : v15 에서 #app 이 max-width:600px 로 덮여 아레나가 216px 로 줄던 문제 복구 */
+@media (min-width:900px) and (orientation:landscape){
+  #app{max-width:none;width:100vw;height:100vh;height:100dvh;margin:0}
+  #hud{padding:6px 14px 5px}
+}
 
 </style>
 <script>
