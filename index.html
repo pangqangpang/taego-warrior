@@ -3415,6 +3415,17 @@ function fixWeapons(){
     if(S.rankName==='\ud615\ub2d8' || S.rankName==='\uc6d0\uc2dc\uc778'){ S.rankName='전사'; S.nameLocked=false; }
   }catch(e){}
   try{ if(!S.st||typeof S.st!=='object') S.st={merges:0,fevers:0,summons:0}; }catch(e){}
+  try{
+    /* v14 : 스탯 9종·문명 번호·우편/이벤트 저장값을 항상 쓸 수 있는 상태로 */
+    if(!S.stats || typeof S.stats!=='object') S.stats={};
+    STAT_ORDER.forEach(function(k){
+      const v=Math.floor(Number(S.stats[k]));
+      S.stats[k]=(isFinite(v)&&v>=1)?Math.min(v,999):1;
+    });
+    if(!S.reborn || typeof S.reborn!=='object') S.reborn={n:0,fame:0};
+    S.reborn.n=clamp(Math.floor(Number(S.reborn.n)||0),0,CIV.length-1);
+    mailState(); evtState();
+  }catch(e){}
   try{ skinFix(); }catch(e){}
 }
 function codexCount(){
@@ -12568,7 +12579,7 @@ function saveImportString(str){
   if(!obj || typeof obj!=='object' || !obj.stats || obj.stage===undefined)
     return {ok:false, msg:'태고의 전사 세이브가 아니에요'};
   try{
-    S=migrate(deepFix(obj, newGame()));
+    S=deepFix(obj, newGame());          /* v14 : 진행도·스탯·장비를 전부 그대로 살린다 */
     fixWeapons();
     convertEssence();
     checkDaily();
