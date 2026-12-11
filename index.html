@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0d1117">
+<meta name="description" content="태고의 전사 키우기 - 원시 시대부터 우주 문명까지, 방치형으로 성장하는 다크 판타지 RPG">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="태고의 전사 키우기">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icon-192.png">
+<link rel="apple-touch-icon" href="app-icon-192.png">
 <title>태고의 전사 키우기</title>
 <style>
 /* ===== 태고의 전사 키우기 · 심야 동굴 다크 RPG ===== */
@@ -1528,12 +1536,8 @@ body.perf-lite #chipCoin.pop,body.perf-lite .chip.pop{transform:none}
 .bossTL.low>i{background:linear-gradient(90deg,#FF6A4A,#C4160E)}
 .bossTL.low>b{color:#FFD7CC;animation:bwPulse .7s ease-in-out infinite}
 
-/* ---------- 한 줄 퀘스트 바 ---------- */
-#qbar{display:flex;align-items:center;gap:7px;margin:1px 6px 5px;padding:5px 7px 5px 6px;
-  border-radius:11px;border:1px solid var(--line2);flex:0 0 auto;min-width:0;text-align:left;
-  background:linear-gradient(100deg,#1a222e,#131a24);position:relative;overflow:hidden;
-  transition:border-color .2s,box-shadow .2s}
-#qbar::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold);opacity:.85}
+/* ---------- 한 줄 퀘스트 바 (v15.1 : 하단 바 제거, 규칙은 기록용으로만 유지) ---------- */
+#qbar{display:none!important}
 #qbar .qbIc{width:25px;height:25px;border-radius:8px;display:grid;place-items:center;flex:0 0 auto;font-size:13px;
   background:radial-gradient(circle at 40% 30%,#2c3848,#161d27);border:1px solid var(--line2)}
 #qbar .qbMid{flex:1 1 auto;min-width:0}
@@ -1910,6 +1914,26 @@ body.ess-on .ib .ic{font-size:12px}
 .evBar>em{position:absolute;right:4px;top:-1px;font:600 7.5px/11px Pretendard,sans-serif;font-style:normal;color:#FFF3D8}
 .evSec{display:flex;align-items:center;gap:6px;margin:9px 0 5px;font:600 10.5px Pretendard,sans-serif;color:#C9B79F}
 .evSec em{font:600 8.5px Pretendard,sans-serif;font-style:normal;color:#7F8B99;margin-left:auto}
+/* v15.1 : 이벤트 배너 메타 · 교환소 카드 (누락된 스타일 보충) */
+.evMeta{display:flex;align-items:center;gap:8px;margin-top:7px;position:relative;
+  font:600 9.5px Pretendard,sans-serif;color:#C9A98A}
+.evMeta>span{white-space:nowrap}
+.evMeta .evAll{margin-left:auto;padding:5px 9px;border-radius:8px;font:700 9.5px Pretendard,sans-serif;
+  color:#2A1206;background:linear-gradient(180deg,#FFD37A,#D9971F);border:1px solid #FFE0A8;white-space:nowrap}
+.evMeta .evAll:active{transform:scale(.97)}
+.evShop{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.evCard{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 6px 7px;border-radius:11px;
+  background:rgba(255,255,255,.035);border:1px solid var(--line2);text-align:center;min-width:0}
+.evCard.on{border-color:rgba(240,180,62,.45);background:rgba(240,180,62,.07)}
+.evCardIc{font-size:19px;line-height:1}
+.evCardN{font:600 9.5px Pretendard,sans-serif;color:#EAF1F8;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;max-width:100%}
+.evCardC{font:700 9px var(--mono);color:#FFD9A0}
+.evBuy{margin-top:2px;width:100%;height:24px;border-radius:7px;font:700 9.5px Pretendard,sans-serif;color:#2A1206;
+  background:linear-gradient(180deg,#FFD37A,#D9971F);border:1px solid #FFE0A8}
+.evBuy.no{background:#212A34;border-color:var(--line2);color:#7E8B99}
+.evBuy:active{transform:scale(.97)}
+.evTabs{grid-template-columns:repeat(3,1fr)}
 .evMis{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:11px;margin-bottom:5px;
   background:rgba(255,255,255,.035);border:1px solid var(--line2)}
 .evMis .em2{width:26px;height:26px;flex:0 0 auto;border-radius:8px;display:grid;place-items:center;font-size:14px;
@@ -2027,7 +2051,7 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 /* 우측 퀵 독 : 5버튼 완전 동일 규격 */
 .toggles{margin-left:auto;display:flex;flex-direction:column;gap:5px;align-items:stretch;
   width:64px;flex:0 0 64px}
-.tg{width:64px;height:27px;min-width:0;padding:0 2px;margin:0;display:inline-flex;
+.tg{position:relative;width:64px;height:27px;min-width:0;padding:0 2px;margin:0;display:inline-flex;
   align-items:center;justify-content:center;gap:3px;box-sizing:border-box;
   border-radius:9px;background:rgba(9,13,19,.82);border:1px solid rgba(255,255,255,.11);
   color:#E8EDF3;font:700 10px/1 Pretendard,sans-serif;letter-spacing:-.2px;
@@ -2037,6 +2061,8 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .tg .tgIc{font-size:10.5px;line-height:1;margin-right:1px}
 .tg:active{transform:scale(.94)}
 .tg.on{background:rgba(226,96,58,.26);border-color:rgba(255,163,116,.6);color:#FFDCC8}
+/* v15.1 : 배속 버튼에는 알림 점을 두지 않는다 (활성 테두리로만 구분) */
+#btnSpeed .dot{display:none!important}
 .tg.tgSleep{color:#BFD8F0}
 .tg.tgSleep.on{background:rgba(90,150,240,.26);border-color:rgba(140,190,255,.6);color:#DCEBFF}
 .tg.alert{background:rgba(240,180,62,.22);border-color:rgba(255,214,130,.75);color:#FFE9C0;box-shadow:none}
@@ -2123,6 +2149,20 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 .revGo.done{background:rgba(255,255,255,.05);border-color:var(--line2);color:#7E8B99}
 
 /* ---------- 초월 해금 (장비) ---------- */
+/* v15.1 : 큰 카드 대신 작은 필 하나 + 콤펙트 창 */
+.uwPill{display:flex;align-items:center;gap:6px;width:100%;height:29px;margin:0 0 8px;padding:0 9px;
+  border-radius:9px;background:rgba(180,134,240,.08);border:1px solid rgba(180,134,240,.24);
+  text-align:left;box-sizing:border-box}
+.uwPill .ulp{font:700 10.5px Pretendard,sans-serif;color:#CDB3F6;white-space:nowrap}
+.uwPill em{flex:1 1 auto;min-width:0;font:600 9px Pretendard,sans-serif;font-style:normal;color:#9C8CBE;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.uwPill .arr{font:700 13px var(--mono);font-style:normal;color:#7E6AA6}
+.uwPill.lock{background:rgba(255,255,255,.035);border-color:var(--line2)}
+.uwPill.lock .ulp{color:#8A96A4}
+.uwPill:active{transform:scale(.99)}
+/* 소환·던전 티켓 뱃지 색 구분 (골드 vs 경험치) */
+.tkGold{color:#FFD37A!important;background:rgba(240,180,62,.16)!important;border-color:rgba(255,214,130,.55)!important}
+.tkExp{color:#8FE6FF!important;background:rgba(70,190,240,.16)!important;border-color:rgba(140,225,255,.55)!important}
 .uwBox{border-radius:13px;padding:10px 11px;margin-bottom:9px;
   background:linear-gradient(135deg,#241C33,#131A24 70%);border:1px solid rgba(180,134,240,.38)}
 .uwHead{display:flex;align-items:center;gap:7px}
@@ -2198,14 +2238,17 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
   #arena{flex:1 1 auto;min-height:0}
   #sheet{flex:0 0 auto;border-radius:16px 16px 0 0}
   #panel{display:none}
-  #app.drawer-open #sheet{flex:0 0 56dvh;max-height:56dvh}
+  #app.drawer-open #sheet{flex:0 0 47dvh;max-height:47dvh}
   #app.drawer-open #panel{display:block}
-  #drawerToggle{display:inline-flex;align-items:center;justify-content:center;gap:4px;
-    position:static;width:100%;height:22px;padding:0;margin:0;order:-1;
-    border-radius:15px 15px 0 0;border:0;border-bottom:1px solid var(--line);
-    background:rgba(255,255,255,.045);
-    font:700 9.5px Pretendard,sans-serif;color:#B9C7D6;letter-spacing:.2px}
-  #drawerToggle span{font-size:8px;color:var(--accent2)}
+  #drawerToggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;
+    flex:0 0 34px;position:static;width:100%;height:34px;padding:0;margin:0;order:-1;
+    border-radius:16px 16px 0 0;border:0;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
+    font:800 11px Pretendard,sans-serif;color:#DCE6F0;letter-spacing:.3px}
+  #drawerToggle span{font-size:10px;color:var(--accent2)}
+  #drawerToggle::after{content:'';position:absolute;left:50%;top:5px;transform:translateX(-50%);
+    width:38px;height:3px;border-radius:2px;background:rgba(255,255,255,.28)}
+  #drawerToggle:active{background:rgba(255,255,255,.16)}
   #app.drawer-open #sheet .ledge{display:none}
   #app.drawer-open .ledge::after{background:var(--accent);opacity:.6}
   #tabs{padding-top:2px}
@@ -2333,6 +2376,10 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
   box-shadow:0 4px 14px rgba(226,96,58,.42),inset 0 1px 0 rgba(255,255,255,.45)!important}
 
 </style>
+<script>
+/* ── 스토어(단독 웹) 빌드 : 백엔드가 없는 환경에서도 콘솔 오류 없이 로컬 모드로 동작 ── */
+window.__TAGO_LOCAL__ = true;
+</script>
 </head>
 <body>
 
@@ -2370,7 +2417,7 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
   <header id="hud">
     <div class="curr">
       <span class="chip" id="chipCoin"><i>🦴</i><b id="vCoin">0</b></span>
-      <span class="chip" id="chipCry"><i>🧿</i><b id="vCry">0</b></span>
+      <span class="chip hid" id="chipCry" hidden><i>🧿</i><b id="vCry">0</b></span>
       <span class="chip" id="chipGem"><i>💎</i><b id="vGem">0</b></span>
       <span class="chip hid" id="chipEss" hidden><i>🔮</i><b id="vEss">0</b></span>
     </div>
@@ -2415,7 +2462,7 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
     </div>
     <div id="farmBar" hidden>
       <span class="fbTag"><i>🔁</i> 반복 파밍 중</span>
-      <span class="fbSub" id="farmSub">스테이지 1 · 정글 무한 사냥</span>
+      <span class="fbSub" id="farmSub">스테이지 1 · 정글 반복 사냥</span>
       <button id="btnChallenge" data-act="challenge">▶ 다음 스테이지 도전</button>
     </div>
     <div id="bossVig"></div>
@@ -2425,20 +2472,11 @@ body.tago-store #hud{padding-top:calc(10px + env(safe-area-inset-top,0px))}
     <div class="tapHint" id="tapHint">👆 화면을 탭하면 강타!</div>
     <div id="combo"></div>
     <div class="skills" id="skillBar"></div>
-    <button class="autoTag" id="autoTag">AUTO</button>
   </main>
 
   <section id="sheet">
     <div class="ledge"></div>
     <button id="drawerToggle" aria-label="패널 접기" hidden><span>▼</span> 접기</button>
-    <button id="qbar" aria-label="진행 중인 퀘스트">
-      <span class="qbIc" id="qbIc">💀</span>
-      <span class="qbMid">
-        <span class="qbTop"><b id="qbName">몬스터 처치</b><em id="qbRw">💎1</em></span>
-        <span class="qbBar"><i id="qbFill" style="width:0%"></i><span id="qbProg">0 / 40</span></span>
-      </span>
-      <span class="qbCta" id="qbCta">진행</span>
-    </button>
     <nav id="tabs">
       <button class="tab on" data-tab="up"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16"/><path d="M7 19V9h7l3 4h3l-1.6 3.2H7"/><path d="M10 9V6h4v3"/></svg></i>강화</button>
       <button class="tab" data-tab="gear"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 4.5 9 14l1 1 9.5-9.5V4.5h-1z"/><path d="M8 15l-1 1"/><path d="M6.5 13.5 10 17"/><path d="M4.5 19.5 7 17"/></svg></i>장비</button>
@@ -2887,17 +2925,16 @@ function ownedWeaponList(){ return WEAPONS.filter(function(w){ return (S.weapon.
 function weaponTotalCopies(){ let n=0; for(const id in S.weapon.count) n+=(S.weapon.count[id]||0); return n; }
 /* 소환은 전 티어 개방 — 등급 확률이 희소성을 만든다 */
 /* ── v15 : 소환 상한 + 초월 해금 ─────────────────────────────
-   소환은 '신화' 등급까지. 그 위(초월·불멸·태초·시조·성좌·창세·종언)는
-   중복 하위 장비 합성 + 🧿 고대 결정 으로 한 등급씩 열어 나간다. */
-const SUMMON_CAP_TIER=24;                 /* 신화 Ⅳ = T24 */
+   v15.1 : 소환은 '시조'(T40) 등급까지 모두 나온다.
+   최상위 3등급(성좌 · 창세 · 종언)만 🧿 고대 결정 + 중복 장비로 한 단계씩 연다. */
+const SUMMON_CAP_TIER=40;                 /* 시조 Ⅳ = T40 */
+/* v15.1 : 🧿 고대 결정은 스테이지 400+ 부터 본격적으로 모인다 */
+const CRYSTAL_STAGE=400;
+function crystalOpen(){ return (S.bestStage||1)>=CRYSTAL_STAGE; }
 const GEAR_UNLOCKS=[
-  {g:7,  t:25, crystal:5,   dupTier:24, dup:12},
-  {g:8,  t:29, crystal:12,  dupTier:28, dup:16},
-  {g:9,  t:33, crystal:22,  dupTier:32, dup:20},
-  {g:10, t:37, crystal:36,  dupTier:36, dup:24},
-  {g:11, t:41, crystal:55,  dupTier:40, dup:28},
-  {g:12, t:45, crystal:80,  dupTier:44, dup:32},
-  {g:13, t:49, crystal:120, dupTier:48, dup:40}
+  {g:11, t:41, crystal:45,  dupTier:40, dup:30},
+  {g:12, t:45, crystal:90,  dupTier:44, dup:36},
+  {g:13, t:49, crystal:160, dupTier:48, dup:44}
 ];
 function gearUnlockState(){
   if(!S.unlock || typeof S.unlock!=='object') S.unlock={t:0};
@@ -2914,6 +2951,8 @@ function crystalCount(){ return Math.max(0, Math.floor(Number(S.crystal)||0)); }
 function addCrystal(n){
   n=Math.max(0, Math.round(Number(n)||0));
   if(!n) return 0;
+  /* v15.1 : 스테이지 400 전에는 🧿 고대 결정이 나오지 않는다 (초반 혼란 방지) */
+  if(!crystalOpen()) return 0;
   S.crystal=crystalCount()+n;
   return n;
 }
@@ -2923,6 +2962,7 @@ function gearUnlockReady(u){
   return crystalCount()>=u.crystal && ((S.weapon.count[dupId]||0)>=u.dup);
 }
 function unlockGear(){
+  if(!crystalOpen()){ toast('스테이지 '+CRYSTAL_STAGE+' 도달 시 개방돼요'); return false; }
   const u=nextGearUnlock();
   if(!u) { toast('모든 등급을 해금했어요'); return false; }
   if(!gearUnlockReady(u)){ toast('🧿 고대 결정이나 중복 장비가 부족해요'); return false; }
@@ -2940,7 +2980,7 @@ function unlockGear(){
 }
 function maxSummonTier(){ return gearCap(); }
 /* 드랍은 스테이지에 맞춰 단계적으로 */
-function maxDropTier(){ return Math.min(gearCap(), clamp(2+Math.floor((S.bestStage||1)/16),2,42)); }
+function maxDropTier(){ return Math.min(gearCap(), clamp(2+Math.floor((S.bestStage||1)/16),2,SUMMON_CAP_TIER)); }
 function maxOwnedTier(){ let t=0; for(let i=0;i<WEAPONS.length;i++) if((S.weapon.count[WEAPONS[i].id]||0)>0) t=i+1; return t; }
 /* 보유만 해도 오르는 영구 공격력 보너스 */
 function weaponOwnBonus(){
@@ -3389,16 +3429,27 @@ function lvState(){
 }
 function lvNeed(n){ n=Math.max(1,Math.floor(n||lvState().n)); return Math.round(46*Math.pow(1.155,n-1)); }
 function lvPct(){ const L=lvState(); return clamp(L.exp/Math.max(1,lvNeed(L.n)),0,1); }
+/* v15.1 : 최근 3초 동안 실제로 획득한 EXP 로 초당 획득량을 낸다 */
+function expPerSec(){
+  const t=R.time||0, q=R.expQ||[];
+  while(q.length && t-q[0].t>3.2) q.shift();
+  if(!q.length) return 0;
+  let sum=0; for(let i=0;i<q.length;i++) sum+=q[i].n;
+  const span=Math.max(.8, Math.min(3, t-q[0].t));
+  return Math.round(sum/span);
+}
 let lvBannerT=0;
 function lvBanner(sub){
   const el=$('lvUp'); if(!el) return;
   const s=$('lvUpSub'); if(s) s.textContent=sub||'';
-  el.classList.remove('on');
-  try{ void el.offsetWidth; }catch(e){}
-  el.classList.add('on');
   try{ sfx('level'); }catch(e){}
-  clearTimeout(lvBannerT);
-  lvBannerT=setTimeout(function(){ try{ el.classList.remove('on'); }catch(e){} },2150);
+  bannerQueue(function(){
+    el.classList.remove('on');
+    try{ void el.offsetWidth; }catch(e){}
+    el.classList.add('on');
+    clearTimeout(lvBannerT);
+    lvBannerT=setTimeout(function(){ try{ el.classList.remove('on'); }catch(e){} },2150);
+  }, 2300);
 }
 function onLevelUp(from,to){
   let gems=0, tk=0;
@@ -3418,6 +3469,10 @@ function onLevelUp(from,to){
 function addExp(n){
   n=Math.round(Number(n)*(G.expMul||1));
   if(!(n>0)) return 0;
+  R.expWin=(R.expWin||0)+n;
+  R.expWinT=R.time||0;
+  (R.expQ||(R.expQ=[])).push({t:R.time||0,n:n});
+  while(R.expQ.length>60) R.expQ.shift();
   const L=lvState();
   const before=L.n;
   L.exp+=n;
@@ -4643,7 +4698,9 @@ function refreshQuestBar(){
 }
 
 /* ---------------- 뷰 좌표 ---------------- */
-const V={W:380,H:280,S:1,GY:224,PX:100,READY:false};
+const V={W:380,H:280,S:1,GY:224,PX:100,READY:false,BT:0};
+/* v15.1 : 기본 전투 템포를 차분하게 (×1 은 리드미컬, ×2 는 경쾌) */
+const PACE=.78;
 let DPR=1;
 
 /* ---------------- 런타임 ---------------- */
@@ -4775,19 +4832,30 @@ function spawnNormals(){
 function bossWarnFlash(){
   const w=$('bossWarn'), v=$('bossVig');
   try{ setTxt('bossWarnName', bossName(S.stage)); }catch(e){}
-  if(w){
+  if(v) v.classList.add('on');
+  bannerQueue(function(){
+    if(!w) return;
     w.hidden=false;
     w.classList.remove('on');
     void w.offsetWidth;
     w.classList.add('on');
-  }
-  if(v) v.classList.add('on');
-  later(2.3, function(){
-    try{
-      if(w) w.hidden=true;
-      if(v) v.classList.remove('on');
-    }catch(e){}
-  });
+    later(2.3, function(){ try{ w.hidden=true; }catch(e){} });
+  }, 2500);
+  later(2.6, function(){ try{ if(v) v.classList.remove('on'); }catch(e){} });
+}
+/* v15.1 : 중앙 배너(보스 경고 · 피버 · 레벨업)는 한 번에 하나만 보여 준다 */
+const BQ={busy:false, q:[], tm:0};
+function bannerQueue(fn, dur){
+  BQ.q.push({fn:fn, dur:dur||2000});
+  bannerDrain();
+}
+function bannerDrain(){
+  if(BQ.busy || !BQ.q.length) return;
+  const it=BQ.q.shift();
+  BQ.busy=true;
+  try{ it.fn(); }catch(e){}
+  clearTimeout(BQ.tm);
+  BQ.tm=setTimeout(function(){ BQ.busy=false; bannerDrain(); }, it.dur);
 }
 function bossWarnClear(){
   const w=$('bossWarn'), v=$('bossVig');
@@ -4869,6 +4937,8 @@ function killBoss(m){
   addFever(30);
   R.bossM=null;
   S.boss=false;
+  /* v15.1 : 스테이지를 돌파했으면 연속 실패 횟수를 리셋 (방치 중 저절로 파밍 전환 금지) */
+  try{ const _ds=dieState(); _ds.n=0; _ds.autoFarm=false; }catch(e){}
   const farmMode=!!ui().farm;
   if(!farmMode) S.stage=Math.min(MAX_STAGE, S.stage+1);
   S.waveKills=0;
@@ -4908,7 +4978,11 @@ function dieState(){
 function playerDown(){
   const D=dieState();
   const st=S.stage;
-  if(D.stage===st) D.n=(D.n||0)+1; else { D.stage=st; D.n=1; }
+  const _now=nowMs();
+  /* v15.1 : 연속 실패만 인정 — 같은 스테이지에서 짧은 시간 안에 다시 쓰러져야 한다 */
+  if(D.stage===st && _now-(D.at||0)<=120000) D.n=(D.n||0)+1;
+  else { D.stage=st; D.n=1; }
+  D.at=_now;
   const psOn=!!(typeof PS!=='undefined' && PS.on);
   R.deadT=2.6;
   R.monsters=[]; R.bossM=null; S.boss=false; R.spawnT=99; S.waveKills=0;
@@ -4917,10 +4991,12 @@ function playerDown(){
   R.combo=0;
   /* 되살아날 때 전 스테이지로 내려간다 (파밍 중이면 그대로) */
   D.retreat = (!ui().farm && st>1) ? (st-1) : 0;
-  /* 전투력 부족으로 같은 곳에서 두 번 쓰러졌거나, 절전 중 두 번 쓰러지면 무한 반복 파밍 */
-  D.autoFarm = (!ui().farm) && D.n>=2 && (D.stage===st || psOn);
+  /* v15.1 : 화면을 보고 있을 때 같은 스테이지에서 두 번 쓰러졌을 때만 반복 파밍.
+     절전/방치 중에는 자동으로 모드를 바꾸지 않는다. */
+  D.autoFarm = (!ui().farm) && !psOn && D.n>=2 && D.stage===st;
   dieNextFarm = !!D.autoFarm;
-  toast(D.autoFarm ? '전사가 쓰러졌다… 파밍으로 전환한다' : '전사가 쓰러졌다… 다시 일어난다!');
+  if(D.autoFarm) toast('전사가 쓰러졌다… 파밍으로 전환한다');
+  else toast(D.n>=2 ? '전사가 쓰러졌다… 다시 일어난다!' : '전사가 쓰러졌다… 다시 일어난다!');
   shakeIt(10); flashIt(.45);
   sfx('fail');
   save();
@@ -4944,10 +5020,10 @@ function refreshFarmBar(){
   const fb=$('farmBar');
   if(!fb) return;
   const on=!!ui().farm;
-  if(fb.hidden===on) fb.hidden=!on;
+  if(fb.hidden===on){ fb.hidden=!on; try{ resize(); }catch(e){} }
   if(!on) return;
   const sub=$('farmSub');
-  if(sub) sub.textContent='스테이지 '+S.stage+' · '+stageName(S.stage)+' 무한 사냥';
+  if(sub) sub.textContent='스테이지 '+S.stage+' · '+stageName(S.stage)+' 반복 사냥';
   const b=$('btnChallenge');
   if(b){
     const D=dieState();
@@ -5083,13 +5159,15 @@ function startFever(){
   R.feverT=FEVER.dur;
   R.feverG=FEVER.need;
   S.st.fevers=(S.st.fevers||0)+1;
-  toast('🔥 FEVER TIME!!');
   sfx('fever');
   shakeIt(10); flashIt(.38);
   ring(V.PX, V.GY-60*V.S, '#FF8A3D');
   ring(V.PX, V.GY-60*V.S, '#FFD24A');
-  const tag=$('feverTag');
-  if(tag){ tag.classList.remove('on'); void tag.offsetWidth; tag.classList.add('on'); }
+  /* v15.1 : 중앙 배너는 한 번에 하나만 (BOSS WARNING · LEVEL UP 과 겹치지 않게) */
+  bannerQueue(function(){
+    const tag=$('feverTag');
+    if(tag){ tag.classList.remove('on'); void tag.offsetWidth; tag.classList.add('on'); }
+  }, 3600);
   const fx=$('feverFx'); if(fx) fx.classList.add('on');
 }
 function endFever(){
@@ -6142,29 +6220,29 @@ function offlineReward(){
 /* ---------------- 던전 ---------------- */
 const DUN={
   mammoth:{id:'mammoth', name:'황금 맘모스', emo:'🐘', cls:'',
-    short:'30초 동안 황금 맘모스를 마음껏 때려 코인·보석 파밍',
-    desc:'반격 없는 황금 맘모스가 30초간 버틴다. 입힌 피해만큼 🦴코인과 💎보석을 받는다.'},
+    short:'30초간 황금 맘모스 공격 · 코인·보석 획득',
+    desc:'반격이 없는 황금 맘모스가 30초간 버입니다. 입힌 피해에 비례해 🦴 코인과 💎 보석을 획득합니다.'},
   tower:{id:'tower', name:'시련의 탑', emo:'🗼', cls:'t2',
-    short:'1층부터 끝없이 오르는 도전 탑 · 층마다 영구 보너스',
-    desc:'층마다 보스가 기다린다. 클리어하면 💎보석과 <b>영구 공격력 보너스</b>를 얻고 다음 층이 열린다. 열쇠 없이 무한 도전!'},
+    short:'층마다 보스 · 영구 공격력 보너스',
+    desc:'층마다 보스가 기다립니다. 클리어하면 💎 보석과 <b>영구 공격력 보너스</b>를 얻고 다음 층이 열립니다. 열쇠 없이 도전할 수 있습니다.'},
   raid:{id:'raid', name:'보스 토벌전', emo:'👹', cls:'t3',
-    short:'단계별 거대 보스 1:1 격파 → 대량 보석·유물',
-    desc:'거대 보스와 1:1로 맞붙는다. 제한 시간 안에 쓰러뜨리면 💎보석과 <b>영구 공격력 유물</b>을 획득한다. 단계가 높을수록 보상이 커진다.'},
+    short:'단계별 거대 보스 1:1 · 대량 보석·유물',
+    desc:'거대 보스와 1:1로 대결합니다. 제한 시간 안에 처치하면 💎 보석과 <b>영구 공격력 유물</b>을 획득합니다. 단계가 높을수록 보상이 커집니다.'},
   world:{id:'world', name:'월드 보스 레이드', emo:'🌋', cls:'t3',
-    short:'60초 극딜 · 누적 피해 25/50/75/100%마다 보상',
-    desc:'거대한 월드 보스가 60초간 버틴다. 누적 피해 <b>25/50/75/100%</b>를 달성할 때마다 💎보석과 🦴코인을 받는다. 보스도 약하게 반격한다.'},
+    short:'60초 집중 공격 · 누적 피해 25/50/75/100% 보상',
+    desc:'거대한 월드 보스가 60초간 버팁니다. 누적 피해 <b>25/50/75/100%</b>를 달성할 때마다 💎 보석과 🦴 코인을 획득합니다. 보스도 약하게 반격합니다.'},
   trial:{id:'trial', name:'끝없는 시련의 탑', emo:'⏳', cls:'t2',
-    short:'30초 동안 층을 끝없이 올라가는 무한 도전',
-    desc:'시간이 끝날 때까지 보스를 쓰러뜨리면 <b>즉시 다음 층</b>이 열린다. 층마다 보상을 바로 받고, 최고 층 기록이 남는다. 열쇠 없이 도전!'},
+    short:'30초간 연속 층 도전',
+    desc:'시간이 끝날 때까지 보스를 처치하면 <b>즉시 다음 층</b>이 열립니다. 층마다 보상을 바로 받고 최고 층 기록이 남습니다. 열쇠 없이 도전할 수 있습니다.'},
   treasure:{id:'treasure', name:'보물 탐험', emo:'💎', cls:'t3',
-    short:'상자를 부술 때마다 즉시 보물이 쏟아진다',
-    desc:'25초 동안 황금 상자를 부순다. 체력 1/3마다 상자가 열려 💎보석·🦴코인이 즉시 들어온다. 세 상자를 다 열면 추가 보상!'},
+    short:'상자를 파괴할 때마다 보상 획득',
+    desc:'25초 동안 황금 상자를 공격합니다. 체력 1/3마다 상자가 열려 💎 보석·🦴 코인을 즉시 획득합니다. 세 상자를 모두 열면 추가 보상이 지급됩니다.'},
   gold:{id:'gold', name:'골드 던전', emo:'🪙', cls:'t3',
-    short:'28초 동안 황금 보스를 부수면 🦴코인 폭탄',
-    desc:'황금 보스를 28초간 때린다. 부순 만큼 🦴코인이 쏟아지고, 단계가 높을수록 보상이 커진다.'},
+    short:'28초간 황금 보스 공략 · 🦴 코인 획득',
+    desc:'황금 보스를 28초간 공격합니다. 입힌 피해에 비례해 🦴 코인을 획득하며, 단계가 높을수록 보상이 커집니다.'},
   exp:{id:'exp', name:'경험치 던전', emo:'📘', cls:'t2',
-    short:'25초 동안 경험치 결정을 부수면 전사 EXP 폭발',
-    desc:'경험치 결정을 25초간 때린다. 부순 만큼 전사 EXP를 받고, 단계가 높을수록 레벨업이 빨라진다.'}
+    short:'25초간 경험치 결정 공략 · 전사 EXP 획득',
+    desc:'경험치 결정을 25초간 공격합니다. 입힌 피해에 비례해 전사 EXP를 획득하며, 단계가 높을수록 효율이 높아집니다.'}
 };
 const D={on:false, mode:'mammoth', t:0, limit:30, dmg:0, maxHp:0, hp:0, floor:1, tier:1,
   trialFloor:1, chests:0, loot:{gems:0,coins:0,meat:0}, milestones:[], phases:0,
@@ -6696,7 +6774,7 @@ const cv=$('cv');
 let ctx=cv?cv.getContext('2d'):null;
 const cvD=$('cvD');
 const ctxD=cvD?cvD.getContext('2d'):null;
-let lastW=0, lastH=0;
+let lastW=0, lastH=0, lastSig='';
 /* 히어로/몬스터 크기 : 화면 비율과 무관하게 폭 34% · 높이 36% 를 넘지 않게 (보스 2배도 잘리지 않게) */
 function viewScale(w,h){
   let vs=clamp(h/320,.62,4);
@@ -6718,19 +6796,39 @@ function resize(){
   const dprMax=wide ? ((w>=1000 || area>=900000) ? 1.0 : 1.15) : 2;
   DPR=Math.min(dprMax, (window.devicePixelRatio||1));
   try{ document.body.classList.toggle('perf-lite', wide); }catch(e){}
-  const vs=viewScale(w,h);
+  /* v15.1 : 상단 스테이지 카드와 하단 스킬바·보스바 사이의 '실제 보이는 밴드' */
+  const band=arenaBand();
+  const bandH=Math.max(56, band.bottom-band.top);
+  const vs=Math.min(viewScale(w,h), bandH/150*.98);
   const vsChanged=Math.abs(vs-(V.S||vs))>.005;
-  if(Math.abs(w-lastW)<.5 && Math.abs(h-lastH)<.5 && cv.width && !vsChanged) return;
-  lastW=w; lastH=h;
+  const sig=Math.round(band.top)+'|'+Math.round(band.bottom)+'|'+Math.round(V.GY||0);
+  if(Math.abs(w-lastW)<.5 && Math.abs(h-lastH)<.5 && cv.width && !vsChanged && sig===lastSig) return;
+  lastW=w; lastH=h; lastSig=sig;
   cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR);
   V.W=w; V.H=h; V.S=vs;
-  V.GY=h*.855;
+  V.GY=band.bottom;
+  V.BT=band.top;
   try{ sprRebuildTex(); }catch(e){}
   try{ _vigCv=null; }catch(e){}
   V.PX=clamp(w*.27,70,250);
   V.READY=true;
   try{ refreshHudTargets(); }catch(e){}
   try{ setTimeout(refreshHudTargets,120); }catch(e){}
+}
+/* 전투 화면에서 캐릭터가 UI에 가리지 않는 세로 구간 (캔버스 좌표) */
+function arenaBand(){
+  const ar=cv?cv.getBoundingClientRect():{top:0,height:V.H||280};
+  let top=6, bottom=Math.max(80,(ar.height||V.H||280)-6);
+  const sb=document.querySelector('.stageBox');
+  if(sb){ const r=sb.getBoundingClientRect(); if(r.height>0) top=Math.max(top, r.bottom-ar.top+2); }
+  const sk=$('skillBar');
+  if(sk){ const r=sk.getBoundingClientRect(); if(r.height>0 && r.top-ar.top>top+40) bottom=Math.min(bottom, r.top-ar.top-4); }
+  const bw=$('bossWrap');
+  if(bw && !bw.hidden){ const r=bw.getBoundingClientRect(); if(r.height>0 && r.top-ar.top>top+50) bottom=Math.min(bottom, r.top-ar.top-5); }
+  const fb=$('farmBar');
+  if(fb && !fb.hidden){ const r=fb.getBoundingClientRect(); if(r.height>0 && r.top-ar.top>top+50) bottom=Math.min(bottom, r.top-ar.top-5); }
+  if(bottom-top<56) bottom=Math.min((ar.height||V.H||280)-6, top+56);
+  return {top:top, bottom:bottom};
 }
 function resizeDun(){
   if(!cvD || !ctxD) return;
@@ -10639,6 +10737,10 @@ function drawMonster(m,t){
     const _bw=sdef0?(sdef0.h*sdef0.asp*sc):(120*sc);
     const _maxB=V.W*0.54;
     if(_bw>_maxB) sc*=_maxB/_bw;
+    /* v15.1 : 밴드 높이를 넘으면 아무리 커도 다 보이게 줄인다 (머리·다리 잘림 방지) */
+    const _bandH=Math.max(60,(V.GY||0)-(V.BT||0));
+    const _hgt=(sdef0?sdef0.h:120)*sc;
+    if(_hgt>_bandH*.97) sc*=_bandH*.97/_hgt;
     m._fitS=sc;
   }
   const sl=(m.slot||0)%3;
@@ -11497,7 +11599,11 @@ function updateHUD(){
   setTxt('lvTxt','Lv.'+_L.n);
   const _lf=$('lvFill');
   if(_lf) _lf.style.width=(lvPct()*100).toFixed(1)+'%';
-  setTxt('lvPct', Math.floor(lvPct()*100)+'%');
+  /* v15.1 : 현재 EXP / 필요 EXP + 초당 획득량 */
+  const _need=Math.max(1,lvNeed(_L.n));
+  const _ep=Math.floor(clamp(_L.exp/_need,0,1)*100);
+  const _rate=expPerSec();
+  setTxt('lvPct', fmt(Math.floor(_L.exp))+' / '+fmt(_need)+' ('+_ep+'%)'+(_rate>0?('  +'+fmtS(_rate)+'/s'):''));
   const sb=$('stageBtn');
   if(sb && sb.classList.contains('farming')!==!!ui().farm) sb.classList.toggle('farming',!!ui().farm);
   refreshFarmBar();
@@ -11527,7 +11633,7 @@ function updateHUD(){
   }
   setTxt('feverTxt', R.feverT>0? ('FEVER '+Math.ceil(R.feverT)+'s') : ((R.feverG||0)>=FEVER.need?'FEVER READY!':'FEVER'));
   const bw=$('bossWrap');
-  if(bw) bw.hidden=!S.boss;
+  if(bw){ const _hid=!S.boss; if(bw.hidden!==_hid){ bw.hidden=_hid; try{ resize(); }catch(e){} } }
   if(S.boss && R.bossM){
     setTxt('bossName','👑 '+bossName(S.stage));
     const bf=$('bossFill');
@@ -12032,8 +12138,9 @@ function wcardHTML(w){
   const sel=(ui().selW||S.weapon.eq)===w.id;
   const eq=S.weapon.eq===w.id;
   const p=Math.min(1,Math.min(cnt,WMERGE)/WMERGE);
-  return '<button class="wcard '+(sel?'sel':'')+' '+(cnt?'':'lock')+' '+(eq?'eqc':'')+(gi>=5?' hi':'')+(gi>=7?' hi2':'')+'" style="--gc:'+g.c+'" data-act="wsel" data-id="'+w.id+'">'+
-    '<span class="grBadge">'+g.n+'</span>'+
+  const lockedUp=(w.tier>maxSummonTier() && cnt===0);
+  return '<button class="wcard '+(sel?'sel':'')+' '+(cnt?'':'lock')+' '+(eq?'eqc':'')+(gi>=5?' hi':'')+(gi>=7?' hi2':'')+'" style="--gc:'+g.c+'" data-act="'+(lockedUp?'unlockbox':'wsel')+'" data-id="'+w.id+'">'+
+    '<span class="grBadge">'+(lockedUp?'🔒':g.n)+'</span>'+
     '<span class="rom">'+romOf(w.tier)+'</span>'+
     '<span class="wi">'+wIconHTML(w)+'</span>'+
     '<span class="wn">'+w.name+'</span>'+
@@ -12165,11 +12272,27 @@ function gearRelic(){
   h+='<div class="hint">유물은 <b>중복 획득 시 자동 레벨업</b>되고, 레벨마다 효과가 25%씩 강해져요. 공격·체력·치명타 유물과 <b>코인· 다이아 획득</b> 유물이 있어요.</div>';
   return h;
 }
-/* ── 🔨 초월 해금 박스 ── */
-function unlockBoxHTML(){
+/* ── 🔨 초월 해금 박스 (v15.1 : 장비 탭에서는 작은 필 → 누르면 콤팩트 창) ── */
+function unlockPillHTML(){
+  const open=crystalOpen();
+  const cry=crystalCount();
+  const u=nextGearUnlock();
+  return '<button class="uwPill'+(open?'':' lock')+'" data-act="unlockbox">'+
+    '<span class="ulp">'+(open?'🔨 초월 해금':'🔒 초월 해금')+'</span>'+
+    '<em>'+(open?('🧿 '+fmt(cry)+(u?(' · 다음 '+gradeInfo(u.g).n):'')):('스테이지 '+CRYSTAL_STAGE+' 도달 시 개방'))+'</em>'+
+    '<i class="arr">›</i></button>';
+}
+function unlockBoxHTML(bare){
   const u=nextGearUnlock();
   let h='<div class="uwBox">';
-  h+='<div class="uwHead"><span class="uwIc">🔨</span><b>초월 해금</b><em>초월 · 태초 · 창세</em></div>';
+  if(!bare) h+='<div class="uwHead"><span class="uwIc">🔨</span><b>초월 해금</b><em>성좌 · 창세 · 종언</em></div>';
+  if(!crystalOpen()){
+    h+='<div class="uwCur">🔒 아직 열리지 않았어요</div>';
+    h+='<div class="uwGo no" style="text-align:center;line-height:30px">스테이지 '+CRYSTAL_STAGE+' 도달 시 개방</div>';
+    h+='<div class="hint" style="margin:6px 1px 0">지금은 소환으로 <b>시조(T40)</b>까지 모두 나와요. 최상위 3등급은 🧿 고대 결정과 중복 장비로 열어요. 고대 결정은 스테이지 '+CRYSTAL_STAGE+' 이후 보스 처치·시련의 탑·월드 보스·승급전에서 모여요.</div>';
+    h+='</div>';
+    return h;
+  }
   if(!u){
     h+='<div class="uwCur">모든 등급 해금 완료 · <b>종언</b>까지 열렸어요</div>';
     h+='<div class="uwGo no" style="text-align:center;line-height:30px">🏆 최종 등급 달성</div></div>';
@@ -12193,6 +12316,9 @@ function unlockBoxHTML(){
   h+='</div>';
   return h;
 }
+function openUnlockBox(){
+  openSheet('🔨 초월 해금', unlockBoxHTML(true));
+}
 function panelGear(){
   const sub=ui().sub||'weapon';
   let h='<div class="subTabs">'+
@@ -12207,7 +12333,7 @@ function panelGear(){
     h+='<div class="bulkRow"><button class="bulkBtn" data-act="'+(sub==='weapon'?'bestgear':'aautoequip')+'"'+tgt+'>⚡ 최고 등급 자동 장착</button>'+
        '<button class="bulkBtn gray" data-act="'+(sub==='weapon'?'mergemini':'amergeAll')+'"'+tgt+'>🔄 전체 일괄 합성</button></div>';
   }
-  if(sub==='weapon') h+=unlockBoxHTML();
+  if(sub==='weapon') h+=unlockPillHTML();
   if(sub==='neck') h+=gearAcc('neck');
   else if(sub==='ring') h+=gearAcc('ring');
   else if(sub==='relic') h+=gearRelic();
@@ -12289,8 +12415,8 @@ function bannerHTML(kind){
   let title,cls,info,info2='',curIcon;
   if(kind==='weapon'){
     title='⚔️ 무기 소환'; cls='bw'; curIcon='💎';
-    const r=effectiveRates(lv,WEAPONS.length);
-    info='신화 <b>'+rateTxt(r[5])+'%</b> · 초월 <b>'+rateTxt(r[6])+'%</b> · 불멸 <b>'+rateTxt(r[7])+'%</b> · 태초 <b>'+rateTxt(r[8])+'%</b>';
+    const r=effectiveRates(lv,maxSummonTier());
+    info='전설 <b>'+rateTxt(r[4])+'%</b> · 신화 <b>'+rateTxt(r[5])+'%</b> · 태초 <b>'+rateTxt(r[8])+'%</b> · 시조 <b>'+rateTxt(r[9])+'%</b>';
     info2='총 <b>'+WEAPONS.length+'</b>티어 · 현재 최고 <b>'+gradeInfo(gradeOfTier(maxSummonTier())).n+'</b>';
   } else if(kind==='acc'){
     title='📿 장신구 소환'; cls='bc'; curIcon='💎';
@@ -12517,7 +12643,7 @@ function contIco(mode){
 function contentCard(o){
   return '<div class="cCard'+(o.cls?' '+o.cls:'')+'">'+
     '<div class="ci" style="--gcg:'+(CONTONE[o.mode]||'rgba(226,96,58,.28)')+'">'+contIco(o.mode)+'</div>'+
-    '<div class="cm"><div class="cn">'+o.name+(o.badge?'<em>'+o.badge+'</em>':'')+'</div>'+
+    '<div class="cm"><div class="cn">'+o.name+(o.badge?'<em class="'+(o.badgeCls||'')+'">'+o.badge+'</em>':'')+'</div>'+
       '<div class="cd2">'+o.desc+'</div>'+
       (o.rec?'<div class="recLine">'+o.rec+'</div>':'')+
     '</div>'+
@@ -12563,56 +12689,53 @@ function panelContent(){
     '</div>';
   const k=S.dun.keys;
   const dIdx=dayNextIdx();
-  h+='<button class="dayBanner'+(dayClaimable()?' ready':'')+'" data-act="openday">'+
-     '<span class="db1">📅 7일 출석</span>'+
-     '<span class="db2">'+(dayClaimable()?('<b>'+dIdx+'일차</b> 보상이 기다려요 · '+DAY_REWARDS[dIdx-1].t):'오늘 출석 완료 · 내일 또 만나요')+'</span>'+
-     '<span class="db3">'+(dayClaimable()?'받기':'보기')+'</span></button>';
+  /* v15.1 : 7일 출석은 우측 퀵 독(📅 출석)으로 일원화 → 컨텐츠 안의 중복 배너 제거 */
   if(sub==='dun'){
     h+='<div class="tkRow">'+tickChipHTML('g')+tickChipHTML('x')+'</div>';
-    h+=contentCard({emo:'🪙',name:'골드 던전',mode:'gold',badge:'🎫'+tickCount('g'),can:tickCount('g')>0,cls:'hot',
-      desc:'단계별 황금 보스를 28초간 부수고 🦴코인을 왕창 얻어요.',
-      rec:'최고 '+((S.gd.best||0)||'–')+'단계 · 다음 '+((S.gd.best||0)+1)+'단계 도전 가능'});
-    h+=contentCard({emo:'📘',name:'경험치 던전',mode:'exp',badge:'🎫'+tickCount('x'),can:tickCount('x')>0,cls:'hot2',
-      desc:'경험치 결정을 25초간 부수고 전사 <b>EXP</b>를 폭발적으로 얻어요.',
-      rec:'최고 '+((S.xd.best||0)||'–')+'단계 · 지금 Lv.'+lvState().n});
+    h+=contentCard({emo:'🪙',name:'골드 던전',mode:'gold',badge:'🎫 '+tickCount('g'),badgeCls:'tkGold',can:tickCount('g')>0,cls:'hot',
+      desc:'황금 보스를 28초간 공략해 <b>🦴 코인</b>을 획득합니다.',
+      rec:'최고 '+((S.gd.best||0)?(S.gd.best+'단계'):'미클리어')+' · 다음 '+((S.gd.best||0)+1)+'단계 도전 가능'});
+    h+=contentCard({emo:'📘',name:'경험치 던전',mode:'exp',badge:'🎫 '+tickCount('x'),badgeCls:'tkExp',can:tickCount('x')>0,cls:'hot2',
+      desc:'경험치 결정을 25초간 공략해 전사 <b>EXP</b>를 획득합니다.',
+      rec:'최고 '+((S.xd.best||0)?(S.xd.best+'단계'):'미클리어')+' · 지금 Lv.'+lvState().n});
     h+=contentCard({emo:'🐘',name:'황금 맘모스',mode:'mammoth',badge:'🗝️'+k,can:k>0,
-      desc:'30초 동안 반격 없는 황금 맘모스를 마음껏 때려 🦴코인을 파밍해요.',
+      desc:'반격이 없는 황금 맘모스를 30초간 공격해 🦴 코인을 획득합니다.',
       rec:'최고 피해 '+fmt(S.dun.best||0)});
     h+=contentCard({emo:'💎',name:'다이아 동굴',mode:'meat',badge:'🗝️'+k,can:k>0,
-      desc:'30초 동안 동굴을 부수면 💎다이아를 잔뜩 얻어요. 소환·꾸미기 재료!',
+      desc:'동굴을 30초간 파괴해 💎 다이아를 획득합니다. 소환과 꾸미기에 사용합니다.',
       rec:'최고 기록 '+fmt(S.dun.meatBest||0)});
     h+=contentCard({emo:'🗼',name:'시련의 탑',mode:'tower',badge:'무료',can:true,
-      desc:'무한히 오르는 층별 보스. 클리어할 때마다 영구 공격력이 올라요.',
+      desc:'층마다 보스가 기다립니다. 클리어할 때마다 영구 공격력이 상승합니다.',
       rec:'현재 '+(S.tower.floor||1)+'층 · 영구 +'+((S.tower.atk||0)*1.5).toFixed(1)+'%'});
-    h+='<div class="hint">🎫 골드·경험치 티켓은 <b>매일 3장</b>씩 충전되고, 보스 처치와 레벨업에서도 떨어져요. 🗝️ 열쇠는 20분마다 1개(최대 '+KEYMAX+').</div>';
+    h+='<div class="hint">🎫 골드·경험치 티켓은 <b>매일 3장</b> 충전되며, 보스 처치와 레벨업으로도 획득합니다. 🗝️ 열쇠는 20분마다 1개 충전됩니다 (최대 '+KEYMAX+'개).</div>';
   } else if(sub==='end'){
     h+=contentCard({emo:'🌋',name:'월드 보스 레이드',mode:'world',badge:'🗝️'+k,can:k>0,cls:'hot',
-      desc:'60초 극딜. 누적 피해 <b>25/50/75/100%</b>마다 보상을 받아요.',
+      desc:'60초간 최대 피해를 노립니다. 누적 피해 <b>25/50/75/100%</b>마다 보상을 획득합니다.',
       rec:'최고 누적 피해 '+fmt(S.world.best||0)+' · 도전 '+fmt(S.world.runs||0)+'회'});
     h+=contentCard({emo:'⏳',name:'끝없는 시련의 탑',mode:'trial',badge:'무료',can:true,cls:'hot2',
-      desc:'30초 동안 층을 끝없이! 보스를 쓰러뜨리면 <b>즉시 다음 층</b>.',
+      desc:'30초 동안 다음 층으로 계속 도전합니다. 보스를 처치하면 <b>즉시 다음 층</b>이 열립니다.',
       rec:'최고 '+(S.trial.best||0)+'층 · 도전 '+fmt(S.trial.runs||0)+'회'});
     h+=contentCard({emo:'💎',name:'보물 탐험',mode:'treasure',badge:'🗝️'+k,can:k>0,
-      desc:'상자를 부술 때마다 💎·🦴이 <b>즉시</b> 쏟아져요.',
+      desc:'상자를 파괴할 때마다 💎·🦴 보상이 <b>즉시</b> 지급됩니다.',
       rec:'최고 '+(S.treasure.best||0)+'/3 상자 · 도전 '+fmt(S.treasure.runs||0)+'회'});
-    h+='<div class="hint">⚡ <b>바로 결과 보기</b>로 즉시 정산할 수 있어요. 월드 보스·보물 탐험은 🗝️ 열쇠 1개, 시련의 탑은 무료!</div>';
+    h+='<div class="hint">⚡ <b>바로 결과 보기</b>로 즉시 정산할 수 있습니다. 월드 보스·보물 탐험은 🗝️ 1개, 시련의 탑은 무료입니다.</div>';
   } else if(sub==='promo'){
     const t=S.promo.tier||1;
     h+=contentCard({emo:'⚔️',name:'승급전 '+t+'단계',mode:'promo',badge:'영구 버프',can:true,
-      desc:'승급 보스와 1:1 승부. 이기면 승급 단계가 오르고 <b>영구 공격력</b>이 쌓여요.',
+      desc:'승급 보스와 1:1로 대결합니다. 승리하면 승급 단계와 <b>영구 공격력</b>이 상승합니다.',
       rec:'승급 단계 '+t+' · 영구 공격력 +'+((S.promo.atk||0)*2).toFixed(1)+'%'});
-    h+='<div class="hint">승급전은 열쇠를 쓰지 않아요. 단계가 높을수록 보상 보석이 커져요.</div>';
+    h+='<div class="hint">승급전은 열쇠를 사용하지 않습니다. 단계가 높을수록 보상이 커집니다.</div>';
   } else if(sub==='dps'){
     h+=contentCard({emo:'🎯',name:'DPS 측정',mode:'dps',badge:'15초',can:true,
-      desc:'불사 허수아비를 15초간 때려 내 딜량을 재요. 달성도만큼 💎보석 보상!',
+      desc:'불사 허수아비를 15초간 공격해 DPS를 측정합니다. 달성도에 따라 💎 보상을 획득합니다.',
       rec:'최고 DPS '+fmt(S.dpsBest||0)});
-    h+='<div class="hint">DPS 측정은 열쇠를 쓰지 않아요. 장비를 바꾼 뒤 바로 확인해 보세요.</div>';
+    h+='<div class="hint">DPS 측정은 열쇠를 사용하지 않습니다. 장비를 교체한 뒤 바로 확인해 보세요.</div>';
   } else {
     const t=S.raid.tier||1;
     h+=contentCard({emo:'👹',name:'보스 토벌전 '+t+'단계',mode:'raid',badge:'🗝️'+k,can:k>0,
-      desc:'거대 보스와 1:1. 제한 시간 안에 잡으면 💎보석과 <b>영구 유물</b>을 획득해요.',
+      desc:'거대 보스와 1:1로 대결합니다. 제한 시간 안에 처치하면 💎 보상과 <b>영구 유물</b>을 획득합니다.',
       rec:'최고 단계 '+(S.raid.best||0)+' · 영구 공격력 +'+((S.raid.relics||0)*2)+'%'});
-    h+='<div class="hint">열쇠 1개를 사용해요. 실패해도 보석은 조금 받아요.</div>';
+    h+='<div class="hint">열쇠 1개를 사용합니다. 실패해도 일부 보상을 획득합니다.</div>';
   }
   return h;
 }
@@ -12657,6 +12780,8 @@ function setDrawer(on){
   if(app) app.classList.toggle('drawer-open', drawerOpen);
   const tg=$('drawerToggle'); if(tg) tg.hidden=!drawerOpen;
   if(drawerOpen){ syncDrawerScroll(); }
+  /* v15.1 : 서랍을 열고 닫으면 아레나 높이와 캐릭터 배치를 다시 맞춘다 */
+  try{ requestAnimationFrame(function(){ resize(); }); }catch(e){ try{ resize(); }catch(e2){} }
 }
 function toggleDrawer(){ setDrawer(!drawerOpen); sfx('tap'); }
 function syncDrawerScroll(){
@@ -13506,7 +13631,7 @@ function rankLiveHTML(){
      '<div class="wrRank">이번 주 순위 <b>'+(me&&me.rank?comma(me.rank)+'위':'–')+'</b>'+
        (me&&me.rank?('<span class="wrGems">💎'+comma(wGems)+(wTk?(' · 🎫'+wTk):'')+'</span>'):'')+'</div>'+
      weeklyTierHTML(me?me.rank:0)+
-     (claimed?('<button class="no" disabled>✅ 이번 주 보상 수령 · 💎'+comma((S.wkClaim&&S.wkClaim.gems)||0)+((S.wkClaim&&S.wkClaim.tk)?(' · 🎫'+S.wkClaim.tk):'')+'</button>')
+     (claimed?('<button class="no" disabled>✓ 이번 주 보상 수령 완료'+((S.wkClaim&&S.wkClaim.rank)?(' · '+comma(S.wkClaim.rank)+'위'):'')+'</button>')
        :(claimable?('<button data-act="wclaim">주간 보상 받기 · 💎'+comma(wGems)+(wTk?(' · 🎫'+wTk):'')+'</button>')
          :('<button class="no" disabled>'+(NET.ok?'기록을 남기면 받을 수 있어요':'순위 연결 중…')+'</button>')))+
      '<div class="wrNote">보상은 <b>📬 우편함</b>으로 배달돼요.</div>'+
@@ -13609,10 +13734,10 @@ const TUT_STEPS=[
   {t:'강화', s:'🦴 코인으로 공격력·체력·공속·치명타를 올려요. <b>MAX</b>로 한 번에 살 수 있어요.', el:'#tabs .tab[data-tab="up"]'},
   {t:'문명 발전 조건', s:'문명은 <b>스테이지 · 전사 레벨 · 공격/체력 강화 · 포탑 · 캠프 · 코인</b>을 모두 채워야 발전할 수 있어요. 🏛️ 문명에서 체크리스트를 확인하세요.', el:'#hud .icons'},
   {t:'장비 합성', s:'무기·목걸이·반지·유물을 모아 <b>합성</b>으로 한 단계 위 장비를 만들어요.', el:'#tabs .tab[data-tab="gear"]'},
-  {t:'초월 해금', s:'소환은 <b>신화</b> 등급까지! 그 위 초월·태초·창세는 장비 탭의 <b>🔨 초월 해금</b>에서 중복 장비와 🧿 고대 결정으로 열어요.', el:'#tabs .tab[data-tab="gear"]'},
+  {t:'초월 해금', s:'소환은 <b>시조</b>(T40) 등급까지 모두 나와요! 그 위 <b>성좌 · 창세 · 종언</b>은 장비 탭의 <b>🔨 초월 해금</b>에서 중복 장비와 🧿 고대 결정으로 열어요 (스테이지 400 이후).', el:'#tabs .tab[data-tab="gear"]'},
   {t:'티켓 던전', s:'🎫 티켓으로 골드·경험치 던전에 들어가요. 높은 단계일수록 보상이 커요.', el:'#tabs .tab[data-tab="content"]'},
   {t:'우편함 · 패치노트', s:'📬 우편함에서 보상을 받고, 업데이트 우편을 누르면 <b>패치노트</b>로 무엇이 바뀌었는지 볼 수 있어요.', el:'#btnMail'},
-  {t:'이벤트 · 출석', s:'🎁 매주 열리는 이벤트와 📅 7일 출석 보상도 꼭 챙기세요. 설정에서 <b>⭐ 별점 5점 보상</b>도 받을 수 있어요!', el:'#btnEvent'}
+  {t:'이벤트 · 출석', s:'🎁 매주 열리는 이벤트와 📅 7일 출석 보상도 꼭 챙기세요. 설정에서 <b>⭐ 스토어 응원하기</b> 선물도 받을 수 있어요!', el:'#btnEvent'}
 ];
 let tutIdx=0;
 function tutEl(){
@@ -13805,7 +13930,7 @@ function optRowHTML(k, mark, name, sub){
     '<span class="ov'+(on?' on':'')+'">'+(on?'ON':'OFF')+'</span>'+
     '<button class="sw '+(on?'on':'')+'" data-act="opt" data-k="'+k+'" aria-label="'+name+'"></button></div>';
 }
-/* ---------------- ⭐ 별점 5점 인증 보상 ---------------- */
+/* ---------------- ⭐ 스토어 응원하기 ---------------- */
 const REVIEW_REWARD={g:500, crystal:5, tk:3};
 function reviewState(){
   if(!S.review || typeof S.review!=='object') S.review={done:false, at:0, opened:false};
@@ -13815,17 +13940,17 @@ function reviewBoxHTML(){
   const r=reviewState();
   const done=!!r.done;
   let h='<div class="revBox">';
-  h+='<div class="revHead"><span class="rvStar">★★★★★</span><b>별점 5점 인증 보상</b><em>1회</em></div>';
+  h+='<div class="revHead"><span class="rvStar">★</span><b>스토어 응원하기</b><em>1회</em></div>';
   h+='<div class="revD">'+(done
-      ? '별점 5점 인증 완료! 보상을 받았어요. 응원해 주셔서 고맙습니다.'
-      : '스토어에서 <b>별점 5점</b>을 남긴 뒤 인증하면 <b>💎 '+REVIEW_REWARD.g+' · 🧿 '+REVIEW_REWARD.crystal+' · 🎫 '+REVIEW_REWARD.tk+'</b>를 드려요.')+'</div>';
+      ? '응원해 주셔서 고맙습니다. 보상은 이미 지급되었습니다.'
+      : '스토어에서 게임을 한 번 둘러봐 주시면 감사의 마음을 담아 <b>💎 '+REVIEW_REWARD.g+' · 🎫 '+REVIEW_REWARD.tk+'</b>를 드립니다. (계정당 1회)')+'</div>';
   if(done){
-    h+='<button class="revGo done" disabled>✅ 인증 완료 · 보상 지급됨</button>';
+    h+='<button class="revGo done" disabled>✅ 응원 완료 · 보상 지급됨</button>';
   } else if(r.opened){
-    h+='<button class="revGo" data-act="reviewclaim">✅ 별점 5점 남겼어요 · 보상 받기</button>';
-    h+='<div class="revD" style="margin-top:5px">스토어 화면에서 별점을 남기고 돌아오셨다면 위 버튼을 눌러 주세요.</div>';
+    h+='<button class="revGo" data-act="reviewclaim">✅ 스토어 다녀왔어요 · 선물 받기</button>';
+    h+='<div class="revD" style="margin-top:5px">스토어 화면을 보고 돌아오셨다면 위 버튼을 눌러 주세요.</div>';
   } else {
-    h+='<button class="revGo" data-act="review">⭐ 스토어 열고 별점 5점 남기기</button>';
+    h+='<button class="revGo" data-act="review">⭐ 스토어에서 응원하기</button>';
   }
   h+='</div>';
   return h;
@@ -13843,12 +13968,12 @@ function openStoreReview(){
 }
 function claimReviewReward(){
   const r=reviewState();
-  if(r.done){ toast('이미 인증 완료했어요'); return false; }
+  if(r.done){ toast('이미 보상을 받았어요'); return false; }
   r.done=true; r.at=nowMs();
   addGems(REVIEW_REWARD.g); addCrystal(REVIEW_REWARD.crystal);
   tickAdd('g',REVIEW_REWARD.tk); tickAdd('x',REVIEW_REWARD.tk);
   recalc(); save(); sfx('level'); pulseChip('chipGem');
-  toast('⭐ 별점 5점 인증 완료 · 💎'+REVIEW_REWARD.g+' · 🧿'+REVIEW_REWARD.crystal+' · 🎫'+REVIEW_REWARD.tk);
+  toast('⭐ 응원 감사합니다 · 💎'+REVIEW_REWARD.g+' · 🎫'+REVIEW_REWARD.tk);
   renderSettings();
   return true;
 }
@@ -13895,9 +14020,9 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  /* ── ⭐ 별점 5점 인증 보상 ── */
+  /* ── ⭐ 스토어 응원하기 ── */
   h+=reviewBoxHTML();
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v15.0</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v15.1</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -14288,27 +14413,27 @@ function skipDungeon(mode){
 /* ---------------- 던전 안내 ---------------- */
 const DUNINFO={
   mammoth:{emo:'🐘',name:'황금 맘모스',time:'30초',reward:'🦴 코인 + 💎 보석',key:1,
-    desc:'반격 없는 황금 맘모스를 30초간 마음껏 때린다. 입힌 피해만큼 코인과 보석을 받는다.'},
+    desc:'반격이 없는 황금 맘모스를 30초간 공격합니다. 입힌 피해에 비례해 코인과 보석을 획득합니다.'},
   meat:{emo:'💎',name:'다이아 동굴',time:'30초',reward:'💎 다이아',key:1,
-    desc:'동굴 벽을 30초간 부순다. 입힌 피해만큼 다이아를 받는다.'},
+    desc:'동굴 벽을 30초간 공격합니다. 입힌 피해에 비례해 다이아를 획득합니다.'},
   tower:{emo:'🗼',name:'시련의 탑',time:'30초',reward:'💎 보석 + 영구 공격력',key:0,
-    desc:'층마다 보스가 기다린다. 클리어하면 영구 공격력이 오르고 다음 층이 열린다. 열쇠 없이 무한 도전!'},
+    desc:'층마다 보스가 기다립니다. 클리어하면 영구 공격력이 상승하고 다음 층이 열립니다. 열쇠 없이 도전할 수 있습니다.'},
   promo:{emo:'⚔️',name:'승급전',time:'45초',reward:'💎 보석 + 영구 공격력 + 우편',key:0,
-    desc:'승급 보스와 1:1 승부. 체력 65%·30%에서 🛡️ 방어막이 펼쳐지는 3페이즈 전투! 방어막을 깨면 피해가 들어가고, 이기면 승급 단계와 영구 공격력, 기념 우편까지 쌓인다.'},
+    desc:'승급 보스와 1:1로 대결합니다. 체력 65%·30%에서 🛡️ 방어막이 펼쳐지는 3페이즈 전투이며, 방어막을 파괴해야 피해가 들어갑니다. 승리하면 승급 단계와 영구 공격력이 상승하고 기념 우편이 도착합니다.'},
   dps:{emo:'🎯',name:'DPS 측정',time:'15초',reward:'💎 보석',key:0,
-    desc:'불사 허수아비를 15초간 때려 딜량을 잰다. 달성도가 높을수록 보석이 커진다.'},
+    desc:'불사 허수아비를 15초간 공격해 DPS를 측정합니다. 달성도가 높을수록 보상이 커집니다.'},
   raid:{emo:'👹',name:'보스 토벌전',time:'40초',reward:'💎 보석 + 영구 유물',key:1,
-    desc:'거대 보스와 1:1. 보스도 반격한다. 제한 시간 안에 잡으면 영구 유물을 얻는다.'},
+    desc:'거대 보스와 1:1로 대결합니다. 보스도 반격합니다. 제한 시간 안에 처치하면 영구 유물을 획득합니다.'},
   world:{emo:'🌋',name:'월드 보스 레이드',time:'60초',reward:'💎 보석 + 🦴 코인 (누적 피해 보상)',key:1,
-    desc:'60초 동안 월드 보스를 극딜한다. 누적 피해 25/50/75/100%마다 보상이 지급되고, 최고 누적 피해가 기록된다.'},
+    desc:'60초 동안 월드 보스에 집중 공격합니다. 누적 피해 25/50/75/100%마다 보상이 지급되고 최고 누적 피해가 기록됩니다.'},
   trial:{emo:'⏳',name:'끝없는 시련의 탑',time:'30초',reward:'💎 보석 (층마다 즉시)',key:0,
-    desc:'시간이 끝날 때까지 층을 올린다. 보스를 쓰러뜨리면 즉시 다음 층이 열리고 층마다 보상을 받는다.'},
+    desc:'정해진 시간이 끝날 때까지 다음 층으로 올라갑니다. 보스를 처치하면 즉시 다음 층이 열리고 층마다 보상을 획득합니다.'},
   treasure:{emo:'💎',name:'보물 탐험',time:'25초',reward:'💎·🦴 (상자마다 즉시)',key:1,
-    desc:'황금 상자를 부순다. 체력 1/3마다 상자가 열려 보상이 즉시 들어오고, 3개를 다 열면 추가 보상!'},
+    desc:'황금 상자를 공격합니다. 체력 1/3마다 상자가 열려 보상을 즉시 획득하며, 3개를 모두 열면 추가 보상이 지급됩니다.'},
   gold:{emo:'🪙',name:'골드 던전',time:'28초',reward:'🦴 코인 대량',key:0,
-    desc:'단계별 황금 보스를 28초간 때린다. 부순 만큼 🦴코인이 쏟아지고, 단계가 높을수록 보상이 커진다. 🎫 골드 티켓 1장 사용!'},
+    desc:'단계별 황금 보스를 28초간 공격합니다. 입힌 피해에 비례해 🦴 코인을 획득하며, 단계가 높을수록 보상이 커집니다. 🎫 골드 티켓 1장을 사용합니다.'},
   exp:{emo:'📘',name:'경험치 던전',time:'25초',reward:'📘 전사 EXP 대량',key:0,
-    desc:'경험치 결정을 25초간 부순다. 부순 만큼 전사 EXP를 받고, 단계가 높을수록 레벨업이 빨라진다. 🎫 경험치 티켓 1장 사용!'}
+    desc:'경험치 결정을 25초간 공격합니다. 입힌 피해에 비례해 전사 EXP를 획득하며, 단계가 높을수록 효율이 높아집니다. 🎫 경험치 티켓 1장을 사용합니다.'}
 };
 function renderDungeonInfo(mode){
   const d=DUNINFO[mode]||DUNINFO.mammoth;
@@ -14457,6 +14582,7 @@ function bind(){
     else if(act==='lkeq'){ lookEquip(b.getAttribute('data-k'), b.getAttribute('data-id')); }
     else if(act==='lkbuy'){ lookBuy(b.getAttribute('data-k'), b.getAttribute('data-id')); }
     else if(act==='unlock'){ unlockGear(); }
+    else if(act==='unlockbox'){ openUnlockBox(); sfx('tap'); }
     else if(act==='rsel'){ ui().selR=b.getAttribute('data-id'); buildPanel(); }
     else if(act==='auto'){ S.auto=!S.auto; save(); buildPanel(); buildSkills(); }
     else if(act==='build'){ buildState().id=b.getAttribute('data-id'); recalc(); save(); buildPanel(); sfx('tap'); toast(buildDef(buildState().id).mark+' '+buildDef(buildState().id).name+' 세팅!'); }
@@ -14763,8 +14889,7 @@ function bind(){
     } else if(act==='out'){ dRes.hidden=true; closeDungeon(); }
   });
 
-  window.addEventListener('resize', function(){ resize(); if(D.on) resizeDun(); });
-  if(window.ResizeObserver){
+  window.addEventListener('resize', function(){ resize(); if(D.on) resizeDun(); });  if(window.ResizeObserver){
     try{
       new ResizeObserver(function(){ resize(); }).observe($('arena'));
       new ResizeObserver(function(){ if(D.on) resizeDun(); }).observe($('dun'));
@@ -14922,10 +15047,10 @@ function frame(ts){
     PS.acc+=dt;
     if(PS.acc<.05){ if(window.requestAnimationFrame) window.requestAnimationFrame(frame); return; }
     const pdt=PS.acc; PS.acc=0;
-    stepBattle(pdt*(S.speed||1));
+    stepBattle(pdt*(S.speed||1)*PACE);
     psTick(false);
   } else {
-    const gdt=dt*(S.speed||1);
+    const gdt=dt*(S.speed||1)*PACE;
     stepBattle(gdt);
   }
   saveAcc+=dt;
@@ -15407,8 +15532,8 @@ const PATCH_V15={
       '문명 이정표마다 동료가 합류해 전사 옆에서 함께 싸웁니다 (최대 6종).'
     ]},
     {ic:'⚔️', t:'장비 · 소환', items:[
-      '소환은 신화 등급까지만 나옵니다.',
-      '초월 · 태초 · 창세 등급은 [🔨 초월 해금]에서 중복 장비와 🧿 고대 결정으로 한 등급씩 열 수 있습니다.',
+      '소환은 <b>시조</b>(T40) 등급까지 모두 나옵니다.',
+      '최상위 <b>성좌 · 창세 · 종언</b> 등급은 [🔨 초월 해금]에서 중복 장비와 🧿 고대 결정으로 한 등급씩 열 수 있습니다 (스테이지 400 이후).',
       '해금하면 그 등급 전체가 소환과 드롭에 추가됩니다.',
       '유물 탭에서는 적용되지 않던 자동 장착 · 일괄 합성 버튼을 숨겼습니다.',
       '목걸이 · 반지 탭의 자동 장착과 일괄 합성이 해당 부위에 맞게 동작합니다.'
@@ -15420,10 +15545,37 @@ const PATCH_V15={
     {ic:'🏆', t:'랭킹 · 우편', items:[
       '랭킹이 전투력 · 스테이지 · DPS 세 가지로 나뉘었습니다.',
       '우편함의 업데이트 우편을 누르면 이렇게 패치노트를 볼 수 있습니다.',
-      '설정에서 ⭐ 별점 5점 인증 보상을 받을 수 있습니다.'
+      '설정에서 ⭐ 스토어 응원하기 선물을 받을 수 있습니다.'
     ]},
     {ic:'📖', t:'튜토리얼', items:[
       '문명 조건 · 티켓 던전 · 장비 제작/해금 · 우편함 · 이벤트를 안내하는 단계가 추가되었습니다.'
+    ]}
+  ]
+};
+/* v15.1 — 화면 다듬기 · 템포 · 소환 개방 */
+const PATCH_V151={
+  v:'v15.1 업데이트',
+  date:'2026-12-11',
+  sum:'보기 편하게 다듬고, 전투 템포를 차분하게 맞추었습니다.',
+  sections:[
+    {ic:'🖥️', t:'화면 · 편의성', items:[
+      '아래 패널을 열어도 전사와 보스가 UI에 가려지지 않고 온전히 보입니다.',
+      '패널을 좀 더 가볍게(46dvh) 줄이고, 펼치는 손잡이(▼ 접기)를 크고 누르기 쉽게 키웠습니다.',
+      '전투 화면을 가리던 한 줄 퀘스트 바를 없앴습니다. 퀘스트는 상단 📜 퀘스트에서 확인하세요.',
+      '배속 버튼 위에 뜨던 빨간 알림 점을 없앴습니다.'
+    ]},
+    {ic:'⚔️', t:'전투', items:[
+      '기본 전투 속도를 차분하게 낮췄습니다. ×1 은 리드미컬하게, ×2 는 경쥘하게 보입니다.'
+    ]},
+    {ic:'📊', t:'성장 표시', items:[
+      '레벨 바에 현재 EXP / 필요 EXP 와 초당 획득량이 함께 보입니다.',
+      '골드 던전 · 경험치 던전 티켓 색을 금빛 · 청록으로 구분했습니다.',
+      '던전을 아직 깨지 않았을 때 기록이 "-단계"로 보이던 표시를 고쳤습니다.'
+    ]},
+    {ic:'🔨', t:'장비 · 소환', items:[
+      '소환이 <b>시조(T40)</b>까지 열렸습니다. 최상위 3등급만 해금 대상입니다.',
+      '장비 탭을 가리던 큰 초월 해금 카드를 없애고, 작은 🔨 초월 해금 필과 콤펙트 창으로 옮겼습니다.',
+      '🧿 고대 결정은 상단 재화에서 빼고 장비 탭 안에만 표시되며, 스테이지 400 이후부터 모입니다.'
     ]}
   ]
 };
@@ -15436,6 +15588,12 @@ function mailPatchBoot(){
   mailAdd({mark:'📋', kind:'patch', t:'v15.0 업데이트 안내', pn:PATCH_V15,
     m:'더 넓어진 세계와 정리된 화면! 무엇이 바뀌었는지 여기서 확인하세요.',
     rw:{g:150, crystal:3, coin:Math.round(monCoin(st)*220), tk:3}, days:60});
+  if(M.pn2!=='v151'){
+    M.pn2='v151';
+    mailAdd({mark:'🛠️', kind:'patch', t:'v15.1 업데이트 안내', pn:PATCH_V151,
+      m:'보기 편해진 전투 화면 · 차분해진 배속 · 넓어진 소환!',
+      rw:{g:80, coin:Math.round(monCoin(st)*120), tk:2}, days:60});
+  }
   later(.9,function(){ toast('📬 v15 업데이트 우편이 도착했어요!'); });
 }
 
@@ -15700,6 +15858,8 @@ function renderEvent(keep){
     h+='<div class="evShop">';
     for(let i=0;i<EVT_SHOP.length;i++){
       const it=EVT_SHOP[i];
+      /* v15.1 : 고대 결정은 스테이지 400 이후에만 교환 가능 */
+      if(it.id==='cry' && !crystalOpen()) continue;
       const sold=it.id==='skin' && evtShopBought(i);
       const can=!sold && e.p>=it.cost;
       h+='<div class="evCard'+(can?' on':'')+'">'+
@@ -15793,6 +15953,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     SKINS:SKINS, skinNow:skinNow, skinOwn:skinOwn, skinBonus:skinBonus, pickSkin:pickSkin, renderSkins:renderSkins, skinFix:skinFix, addEssence:addEssence,
     questBarPick:questBarPick, refreshQuestBar:refreshQuestBar, questClaim:questClaim, BOSS_TL:BOSS_TL,
     flyLoot:flyLoot, hudTargets:function(){ return HUDT; }, drawOnce:function(){ drawBattle(); },
+    arenaBand:arenaBand, expPerSec:expPerSec, playerDown:playerDown, dieState:dieState,
     themeId:function(){ return themeOf(S.stage).id; },
     perfTest:function(n){
       n=n||60;
@@ -15871,7 +16032,184 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
 
+/* ── ONE store H5 Game SDK 브리지 (스토어 빌드 전용 · 원본 미니앱에는 없음) ── */
+let _sfxBeforePause=null;
+window.TAGO_APP={
+  ready:function(){ return !!(S && document.getElementById('cv')); },
+  isSheetOpen:function(){ return !!sheetOpen; },
+  isDungeon:function(){ return !!D.on; },
+  isPowerSave:function(){ return !!PS.on; },
+  pause:function(){
+    try{ save(); }catch(e){}          /* 앱이 백그라운드로 가기 직전 즉시 저장 */
+    try{ GAME_PAUSED=true; }catch(e){}
+    try{
+      if(_sfxBeforePause===null) _sfxBeforePause=!!SFX.on;
+      SFX.on=false;
+      if(SFX.ac && SFX.ac.state==='running') SFX.ac.suspend();
+    }catch(e){}
+  },
+  resume:function(silent){
+    try{ GAME_PAUSED=false; rafLast=0; }catch(e){}
+    try{
+      const was=(_sfxBeforePause===null) ? !!S.sound : _sfxBeforePause;
+      _sfxBeforePause=null;
+      SFX.on = silent ? false : was;
+      if(SFX.on && SFX.ac && SFX.ac.state==='suspended') SFX.ac.resume();
+    }catch(e){}
+  },
+  saveNow:function(){
+    try{ save(); return true; }catch(e){ return false; }
+  },
+  state:function(){
+    return { paused:!!GAME_PAUSED, sheet:!!sheetOpen, dungeon:!!D.on, powerSave:!!PS.on,
+             sound:!!SFX.on, stage:(S&&S.stage)||1 };
+  },
+  back:function(){
+    try{ if(PS.on){ psExit(); return true; } }catch(e){}
+    try{ if(D.on){ closeDungeon(); return true; } }catch(e){}
+    try{ if(sheetOpen){ closeSheet(); return true; } }catch(e){}
+    try{ save(); }catch(e){}          /* 앱으로 돌아가기(종료) 직전에도 저장 */
+    return false;
+  },
+  exit:function(){
+    try{ save(); return true; }catch(e){ return false; }
+  }
+};
+
 })();
 </script>
+<script type="module">
+/* ──────────────────────────────────────────────────────────────
+   ONE store H5 Game SDK v1.2.0 — AI Game(OS: Web) 생명주기 연동
+   · 스토어 밖(일반 브라우저/로컬 테스트)에서는 조용히 건너뛰고 게임은 그대로 실행된다.
+   · CDN 차단·오프라인·핸드셰이크 지연에도 게임 시작을 막지 않는다(타임아웃).
+   ────────────────────────────────────────────────────────────── */
+const SDK_URL = 'https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js';
+const SDK_TIMEOUT = 12000;   /* CDN 로딩 */
+const CALL_TIMEOUT = 6000;   /* initializeAsync / startGameAsync */
+const app = window.TAGO_APP || null;
+
+function sdkLog() {
+  try { console.info.apply(console, ['[ONE store SDK]'].concat([].slice.call(arguments))); } catch (e) {}
+}
+function withTimeout(promise, ms, fallback) {
+  return Promise.race([
+    promise,
+    new Promise(function (resolve) { setTimeout(function () { resolve(fallback); }, ms); })
+  ]);
+}
+function envInsetTop() {
+  try {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;left:-9px;top:-9px;visibility:hidden;'
+      + 'padding-top:env(safe-area-inset-top,0px)';
+    document.body.appendChild(probe);
+    const v = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    probe.remove();
+    return v;
+  } catch (e) { return 0; }
+}
+function applySafeArea(sa) {
+  try {
+    if (!sa) return;
+    const num = function (v) { return typeof v === 'number' && isFinite(v) ? v : 0; };
+    const top = num(sa.top != null ? sa.top : sa.topInset);
+    const bottom = num(sa.bottom != null ? sa.bottom : sa.bottomInset);
+    const el = document.getElementById('app');
+    if (!el) return;
+    const extraTop = Math.max(0, top - envInsetTop());
+    if (extraTop > 0) el.style.paddingTop = extraTop + 'px';
+    if (bottom > 0) el.style.paddingBottom = bottom + 'px';
+    sdkLog('safeArea applied', JSON.stringify({ top: top, bottom: bottom, extraTop: extraTop }));
+  } catch (e) { sdkLog('safeArea skipped', e && e.message); }
+}
+async function waitForGame(ms) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    if (app && app.ready && app.ready()) return true;
+    await new Promise(function (r) { setTimeout(r, 120); });
+  }
+  return false;
+}
+
+(async function connectOneStore() {
+  let sdk = null;
+  try {
+    const mod = await withTimeout(import(SDK_URL), SDK_TIMEOUT, null);
+    if (mod && typeof mod.createSDK === 'function') sdk = mod.createSDK();
+    else if (window.ONEstoreH5) sdk = window.ONEstoreH5;
+  } catch (e) {
+    sdkLog('SDK import skipped:', e && e.message);
+  }
+  if (!sdk) {
+    sdkLog('standalone mode (SDK unavailable)');
+    return;
+  }
+
+  try {
+    sdk.on('pause', function () {
+      sdkLog('pause');
+      try { app && app.pause(); } catch (e) {}
+    });
+    sdk.on('resume', function (ev) {
+      const silent = !!(ev && ev.ringerSilent);
+      sdkLog('resume', 'ringerSilent=' + silent);
+      try { app && app.resume(silent); } catch (e) {}
+    });
+    sdk.on('exit', function () {
+      sdkLog('exit → save');
+      try { app && app.saveNow(); } catch (e) {}
+    });
+    sdk.onBackPressed(function () {
+      try { return app ? app.back() === true : false; } catch (e) { return false; }
+    });
+  } catch (e) {
+    sdkLog('event registration skipped:', e && e.message);
+  }
+
+  let info = null;
+  try {
+    info = await withTimeout(sdk.initializeAsync(), CALL_TIMEOUT, { err: 'SDK init timeout' });
+  } catch (e) {
+    info = { err: (e && e.message) || 'SDK init failed' };
+  }
+
+  let ok = false;
+  try { ok = !!(info && !info.err && (!sdk.isSupported || sdk.isSupported())); } catch (e) { ok = false; }
+  if (!ok) {
+    sdkLog('running as standalone web game:', (info && info.err) || 'not supported');
+    return;
+  }
+
+  applySafeArea(info.safeArea);
+  if (info.ringerSilent) { try { app && app.resume(true); } catch (e) {} }
+
+  try { await waitForGame(8000); } catch (e) {}
+  try { sdk.setLoadingProgress(100); } catch (e) {}
+  try {
+    const started = await withTimeout(sdk.startGameAsync(), CALL_TIMEOUT, { err: 'startGameAsync timeout' });
+    if (started && started.err) sdkLog('startGameAsync error:', started.err);
+    else sdkLog('game started');
+  } catch (e) {
+    sdkLog('startGameAsync failed:', e && e.message);
+  }
+})();
+</script>
+
+<script>
+/* 오프라인(PWA) 지원 : HTTPS 또는 localhost 에서만 등록한다 */
+(function () {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    var secure = location.protocol === 'https:' || location.hostname === 'localhost'
+      || location.hostname === '127.0.0.1';
+    if (!secure) return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  } catch (e) {}
+})();
+</script>
+
 </body>
 </html>
