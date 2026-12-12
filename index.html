@@ -7334,7 +7334,7 @@ function resize(){
   const bandH=Math.max(56, band.bottom-band.top);
   /* v16.1 : 서랍을 닫아 캔버스가 길어져도 배율이 커지지 않는다.
      폭 기준 고정 배율(가로 시야 일정) → 열었을 때와 닫았을 때 같은 원거리 비율. */
-  const vs=Math.min(viewScale(w,h), Math.max(.58, w*0.00170), 1.5);
+  const vs=Math.min(viewScale(w,h), Math.max(.60, w*0.00180), 1.55);
   const vsChanged=Math.abs(vs-(V.S||vs))>.005;
   const sig=Math.round(band.top)+'|'+Math.round(band.bottom)+'|'+Math.round(V.GY||0);
   if(Math.abs(w-lastW)<.5 && Math.abs(h-lastH)<.5 && cv.width && !vsChanged && sig===lastSig) return;
@@ -11493,7 +11493,7 @@ function mBodyRaw(kind,p,t){
 function drawMonster(m,t){
   const p=palFor(m);
   const crowd=R.monsters.length;
-  const crowdK=m.boss?1:(crowd>4?.70:(crowd>2?.84:1));
+  const crowdK=m.boss?1:(crowd>4?.84:(crowd>2?.92:1));
   const sk0=m.mid||m.kind;
   const sdef0=SPR[sk0]?SPR_DEF[sk0]:null;
   let sc=m.scale*V.S*(m.vs||1)*crowdK;
