@@ -10166,7 +10166,7 @@ function drawTurret(t){
   const lv=S.turret.lv||1;
   const aura=(CIV[Math.min(e,CIV.length-1)]||{}).aura||'#FFC46A';
   /* v16.2 : 포탑도 전사 몸 뒤가 아니라 왼쪽 앞쪽에 뚜렷하게 */
-  const x=Math.max(26, V.PX-100*V.S), y=V.GY-1*V.S;
+  const x=Math.max(56, V.PX-98*V.S), y=V.GY-1*V.S;
   const m=frontMost();
   const tx=m?m.x:x+60, ty=m?V.GY-34*V.S:y-30;
   const aim=Math.atan2(ty-(y-30*V.S), tx-x);
@@ -10270,11 +10270,11 @@ function drawCamp(t){
   const lv=S.camp.lv||1;
   const aura=(CIV[Math.min(e,CIV.length-1)]||{}).aura||'#FFC46A';
   /* v16.2 : 전사 뒤에 가려 보이지 않던 부족 캠프를 왼쪽 배경으로 옮기고 크게 그린다 */
-  const x=Math.max(30, V.PX-100*V.S), y=V.GY-74*V.S;
+  const x=Math.max(22, V.PX-155*V.S), y=V.GY-1*V.S;
   const f=Math.abs(Math.sin(t*6))*3;
   ctx.save(); ctx.translate(x,y); ctx.scale(V.S*.95,V.S*.95);
   el(0,2,17,4.8,0,'rgba(0,0,0,.28)');
-  if(drawFacilityArt('camp',0,0,64)){ ctx.restore(); return; }
+  if(drawFacilityArt('camp',0,0,58)){ ctx.restore(); return; }
 
   if(e<2){
     /* 천막 + 모닥불 */
@@ -16862,7 +16862,7 @@ function mailPatchBoot(){
       m:'챕터 500~2,000 스테이지 · 소환 결과 개편 · 새 전투 연출 · 전체 난이도 상향!',
       rw:{g:120, coin:Math.round(monCoin(st)*160), tk:2}, days:60});
   }
-  later(.9,function(){ toast('📬 v15 업데이트 우편이 도착했어요!'); });
+  later(.9,function(){ toast('📬 v16.2 업데이트 우편이 도착했어요!'); });
 }
 
 function mailClaim(id){
