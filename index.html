@@ -12631,14 +12631,14 @@ function lookSpriteTex(hk){
     const img=g2.getImageData(0,0,W,H), d=img.data;
     const hc=hexRGB(lookItem('hair',L.hair).c), ec=hexRGB(lookItem('eyes',L.eyes).c);
     const hairOn=(L.hair!=='h0'), eyeOn=(L.eyes!=='e0');
-    const eyeY=0.335*H, eyeXL=0.395*W, eyeXR=0.655*W, eyeR=0.075*H;
+    const eyeY=0.285*H, eyeXL=0.405*W, eyeXR=0.625*W, eyeR=0.058*H;
     for(let y=0;y<H;y++){
       for(let x=0;x<W;x++){
         const i=(y*W+x)*4;
         if(d[i+3]<20) continue;
         const r=d[i], gg=d[i+1], b=d[i+2];
         const lum=(0.299*r+0.587*gg+0.114*b)/255;
-        if(hairOn && y>0.02*H && y<0.45*H){
+        if(hairOn && y>0.02*H && y<0.335*H){
           const skin=(r>150 && gg>105 && r>b+38);
           if(!skin && lum<0.47 && b<170){
             const k=Math.min(1.25, lum/0.44);
@@ -12732,22 +12732,22 @@ function drawLookFront(t){
       ctx.save();
       ctx.lineJoin='round'; ctx.lineCap='round';
       if(L.deco==='d1'){
-        ctx.strokeStyle=d.c; ctx.lineWidth=2.4;
-        ctx.beginPath(); ctx.moveTo(-19,-96); ctx.lineTo(-13,-104); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(19,-95); ctx.lineTo(14,-103); ctx.stroke();
+        ctx.strokeStyle=d.c; ctx.lineWidth=2.2;
+        ctx.beginPath(); ctx.moveTo(-15,-99); ctx.lineTo(-10,-106); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(15,-98); ctx.lineTo(11,-105); ctx.stroke();
       } else if(L.deco==='d2'){
         ctx.fillStyle=d.c; ctx.strokeStyle='rgba(30,22,16,.85)'; ctx.lineWidth=1.6;
-        ctx.beginPath(); ctx.ellipse(0,-126,23,5.4,-0.10,0,6.2832); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle='rgba(30,22,16,.35)'; ctx.lineWidth=1.1;
-        ctx.beginPath(); ctx.moveTo(-20,-128); ctx.lineTo(18,-122); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(1,-118,14,4.4,-0.12,0,6.2832); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle='rgba(30,22,16,.35)'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.moveTo(-12,-120); ctx.lineTo(13,-115); ctx.stroke();
       } else if(L.deco==='d3'){
         ctx.fillStyle='rgba(22,26,34,.94)'; ctx.strokeStyle='rgba(160,175,190,.9)'; ctx.lineWidth=1.7;
-        ctx.beginPath(); ctx.ellipse(-9,-100,9.6,7.4,0,0,6.2832); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle='rgba(24,28,36,.9)'; ctx.lineWidth=2.2;
-        ctx.beginPath(); ctx.moveTo(-24,-104); ctx.lineTo(16,-112); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(-5,-107,7.2,5.6,0,0,6.2832); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle='rgba(24,28,36,.9)'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(-17,-112); ctx.lineTo(14,-114); ctx.stroke();
       } else if(L.deco==='d4'){
         ctx.fillStyle=d.c; ctx.strokeStyle='rgba(40,26,10,.85)'; ctx.lineWidth=1.3;
-        ctx.beginPath(); ctx.moveTo(0,-136); ctx.lineTo(5,-127); ctx.lineTo(0,-118); ctx.lineTo(-5,-127); ctx.closePath();
+        ctx.beginPath(); ctx.moveTo(-1,-126); ctx.lineTo(3,-119); ctx.lineTo(-1,-112); ctx.lineTo(-5,-119); ctx.closePath();
         ctx.fill(); ctx.stroke();
       }
       ctx.restore();
