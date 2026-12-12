@@ -4245,7 +4245,7 @@ const SKINS=[
    d:'태고 대축제 한정 · 공격력 +30% · 체력 +25% · 보스 피해 +18%'}
 ];
 function skinById(id){ for(let i=0;i<SKINS.length;i++) if(SKINS[i].id===id) return SKINS[i]; return SKINS[0]; }
-function skinNow(){ try{ return skinById(S.skin&&S.skin.eq); }catch(e){ return SKINS[0]; } }
+function skinNow(){ return SKINS[0]; }   /* v16.1 : 스킨 시스템 제거 — 문명 갑옷만 */
 function skinOwn(id){ return !!(S.skin && S.skin.own && S.skin.own[id]); }
 /* v16 : 전사 스킨 시스템 제거 — 외형은 문명 진화로만 바뀐다 (스킨 보너스 없음) */
 function skinBonus(){ return {atk:0, hp:0, boss:0}; }
@@ -16698,7 +16698,7 @@ const EVT_TRACK=[
   {p:720,  mark:'🦴', n:'대형 코인',     rw:function(){ return {coin:evtCoinK(380)}; }},
   {p:840,  mark:'💍', n:'장신구 상자',   rw:function(){ return {ap:10, g:60}; }},
   {p:920,  mark:'💎', n:'보석 대꾸러미', rw:function(){ return {g:220}; }},
-  {p:1000, mark:'🎭', n:'한정 보상',     rw:function(){ return {g:150, skin:'sk_fest'}; }}
+  {p:1000, mark:'🏺', n:'한정 보상',     rw:function(){ return {g:150, rp:5}; }}
 ];
 function evtState(){
   if(!S.evt || typeof S.evt!=='object') S.evt={wk:'', p:0, c:{}, m:{}, tr:{}};
