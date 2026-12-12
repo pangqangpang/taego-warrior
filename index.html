@@ -4378,6 +4378,8 @@ function load(){
        한 번 등록해 nameLocked 가 true 가 되면 다시는 뜨지 않는다. */
     if(typeof o.rankName!=='string' || !String(o.rankName).trim() || String(o.rankName).trim()==='전사') o.nameLocked=false;
     if(o.nameLocked!==true) o.nameLocked=false;
+    /* v16.3 : 외형 꾸미기 기능을 없애면서 예전 저장값의 look 데이터도 지운다 */
+    if(o.look!==undefined) delete o.look;
     return deepFix(o, newGame());
   }catch(e){ return null; }
 }
