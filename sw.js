@@ -1,5 +1,5 @@
 /* 태고의 전사 키우기 — 최소 오프라인 서비스 워커 */
-const CACHE = 'tago-warrior-v16';
+const CACHE = 'tago-warrior-v161';
 const CORE = ['./', './index.html', './manifest.json', './app-icon-192.png', './app-icon-512.png', './bgm.mp3'];
 
 self.addEventListener('install', (e) => {
