@@ -1,6 +1,6 @@
 /* 태고의 전사 키우기 — 최소 오프라인 서비스 워커 */
-const CACHE = 'tago-warrior-v162';
-const CORE = ['./', './index.html', './manifest.json', './app-icon-192.png', './app-icon-512.png', './bgm.mp3'];
+const CACHE = 'tago-warrior-v164';
+const CORE = ['./', './index.html', './manifest.json', './app-icon-192.png', './app-icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()).catch(() => self.skipWaiting()));
