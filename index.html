@@ -17199,10 +17199,13 @@ function mailPatchBoot(){
     }
     if(has){ if(M[flag]!==key){ M[flag]=key; changed=true; } continue; }
     if(M[flag]===key){
-      /* 이미 받은 소식인데 우편이 지워졌다 → 보상 없이 목록만 복구 */
-      const it=mailAdd({mark:mark, kind:'patch', t:title, pn:patch, pnId:id, m:msg+' (지난 소식 복구)', rw:{}, days:3650});
-      it.claimed=true; it.claimedAt=nowMs(); it.restored=true;
-      changed=true;
+      /* 이미 받은 소식인데 우편이 지워졌다 → 보상 없이 목록만 복구.
+         진행도가 없는 새 계정은 과거 소식을 되살리지 않는다 (초기화 직후 화면 정리). */
+      if((S.bestStage||1)>1 || (S.totalKills||0)>0){
+        const it=mailAdd({mark:mark, kind:'patch', t:title, pn:patch, pnId:id, m:msg, rw:{}, days:3650});
+        it.claimed=true; it.claimedAt=nowMs(); it.restored=true;
+        changed=true;
+      }
     }else{
       M[flag]=key; changed=true;
       mailAdd({mark:mark, kind:'patch', t:title, pn:patch, pnId:id, m:msg, rw:rw, days:3650});
