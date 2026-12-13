@@ -9112,11 +9112,11 @@ function heroPose(sp, t, ARM){
   if(sp===null || sp===undefined) return {ang:REST, hx:RHX, hy:RHY, rest:REST};
   if(sp<.28){
     const k=easeOut(clamp(sp/.28,0,1));
-    return {ang:lerp(REST,-1.36,k), hx:lerp(RHX,RHX-12,k), hy:lerp(RHY,RHY-32,k), rest:REST};
+    return {ang:lerp(REST,-1.75,k), hx:lerp(RHX,RHX+4,k), hy:lerp(RHY,RHY-44,k), rest:REST};
   }
   if(sp<.52){
     const k=Math.pow(clamp((sp-.28)/.24,0,1),1.30);
-    return {ang:lerp(-1.36,1.34,k), hx:lerp(RHX-12,RHX+24,k), hy:lerp(RHY-32,RHY+12,k), rest:REST};
+    return {ang:lerp(-1.75,1.34,k), hx:lerp(RHX+4,RHX+24,k), hy:lerp(RHY-44,RHY+12,k), rest:REST};
   }
   const k=easeOut(clamp((sp-.52)/.48,0,1));
   return {ang:lerp(1.34,REST,k), hx:lerp(RHX+24,RHX,k), hy:lerp(RHY+12,RHY,k), rest:REST};
@@ -9245,7 +9245,7 @@ function drawHeroSprite(t){
   const _ARM=HERO_ARM[hk]||HERO_ARM.hero0;
   const _pose=heroPose(swinging?sp:null, t, _ARM);
   const WARt=weaponOf(S.weapon.eq).art;
-  const wBehind=swinging && sp<.34;
+  const wBehind=swinging && sp<.20;
   const feverK=R.feverT>0?1:0;
   ctx.save();
   ctx.translate(V.PX,V.GY);
