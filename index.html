@@ -14055,8 +14055,20 @@ const MILE=[
     MILE.push({s:s, g:Math.min(900, 500+Math.round(k*22)), t:NM[k%NM.length]});
   }
 })();
+let questTab='daily';
 function renderQuest(){
   let h='';
+  /* v16.4 : 업적을 퀘스트 안으로 — 일일 미션 / 업적 탭 */
+  const _rdy=achReady();
+  h+='<div class="rkTabs qTabs">'+
+     '<button data-act="qtab" data-v="daily" class="'+(questTab!=='ach'?'on':'')+'">📜 일일 미션</button>'+
+     '<button data-act="qtab" data-v="ach" class="'+(questTab==='ach'?'on':'')+'">🏅 업적'+(_rdy.length?('<i class="n">'+_rdy.length+'</i>'):'')+'</button>'+
+     '</div>';
+  if(questTab==='ach'){
+    h+=rankAchHTML(true);
+    openSheet('📜 퀘스트', h);
+    return;
+  }
   h+='<div class="secRow" style="margin-top:0"><span class="secTitle">📜 일일 미션</span><em>매일 자정 갱신</em></div>';
   h+='<div class="mList">';
   for(let i=0;i<MISSIONS.length;i++){
@@ -14555,11 +14567,15 @@ function claimAchOne(id){
   pulseChip('chipGem'); sfx('gem');
   return gem;
 }
+function isQuestOpen(){
+  const t=$('bsTitle');
+  return !!(sheetOpen && t && String(t.textContent||'').indexOf('퀘스트')>=0);
+}
 function doAchClaim(id){
   const g=claimAchOne(id);
   if(!g){ toast('아직 달성하지 못했어요'); return; }
   toast('🏅 '+g+'💎 업적 보상 획득!');
-  renderRank(true);
+  if(isQuestOpen()) renderQuest(); else renderRank(true);
 }
 function doAchClaimAll(){
   const list=achReady();
@@ -14567,7 +14583,7 @@ function doAchClaimAll(){
   let g=0;
   for(let i=0;i<list.length;i++) g+=claimAchOne(list[i].id);
   toast('🏅 업적 보상 💎'+fmt(g)+' 획득!');
-  renderRank(true);
+  if(isQuestOpen()) renderQuest(); else renderRank(true);
 }
 function isRankOpen(){
   const t=$('bsTitle');
@@ -14646,11 +14662,11 @@ function rankLiveHTML(){
   return h;
 }
 /* ── 탭 2 : 업적 · 기록 ── */
-function rankAchHTML(){
+function rankAchHTML(forQuest){
   const done=achClaimedTiers(), total=achTotalTiers();
   const ready=achReady(), readyGems=achReadyGems();
   const mins=Math.floor((S.playSec||0)/60);
-  let h=rankHeadHTML(true);
+  let h=forQuest?'':rankHeadHTML(true);
   if(ready.length){
     h+='<button class="bigBtn small" data-act="achall" style="margin:7px 0 2px">🏅 받을 수 있는 업적 '+ready.length+'개 · 💎'+fmt(readyGems)+' 받기</button>';
   }
@@ -14709,14 +14725,15 @@ function rankAchHTML(){
 }
 function renderRank(keep){
   const prevScroll=(keep && $('bsBody'))? ($('bsBody').scrollTop||0) : 0;
-  const tabs=[['power','⚔️ 전투력'],['stage','🗺️ 스테이지'],['dps','💥 DPS'],['ach','🏅 업적']];
+  /* v16.4 : 업적 탭은 퀘스트로 이사 → 랭킹은 전투력 · 스테이지 · DPS 3탭만 */
+  const tabs=[['power','⚔️ 전투력'],['stage','🗺️ 스테이지'],['dps','💥 DPS']];
+  if(rankTab==='ach') rankTab='power';
   let h='<div class="rkTabs">';
   for(let i=0;i<tabs.length;i++){
     h+='<button data-act="rtab" data-v="'+tabs[i][0]+'" class="'+(rankTab===tabs[i][0]?'on':'')+'">'+tabs[i][1]+'</button>';
   }
   h+='</div>';
-  if(rankTab==='ach'){ h+=rankAchHTML(); }
-  else { h+=rankLiveHTML(); }
+  h+=rankLiveHTML();
   openSheet('🏆 랭킹', h, prevScroll);
 }
 function openRank(){
@@ -15648,7 +15665,7 @@ function bind(){
     'rkrefresh','wclaim','ach','achall','dayclaim','savex','saveload','savesel','logout','acclink','algo','review',
     'reviewclaim','cloudsync','opentitle','openday','netretry','tutorial','again','mergemini','bestgear','gdone','snd',
     'opt','skineq','skinbuy','sleep','speed','autotog','opencodex','cxtab','ml','mldel','mltab','mlall','evm','evtab',
-    'evall','evbuy','evt','openevt','stgjump','stggoto'];
+    'evall','evbuy','evt','openevt','stgjump','stggoto','qtab'];
   const bs=$('bsBody');
   if(bs) bs.addEventListener('click', function(e){
     if(e.__act) return;
@@ -15739,6 +15756,7 @@ function bind(){
       netRefresh().then(function(){ if(isRankOpen()) renderRank(true); });
     }
     else if(act==='wclaim'){ claimWeekly(); }
+    else if(act==='qtab'){ questTab=(b.getAttribute('data-v')==='ach')?'ach':'daily'; renderQuest(); }
     else if(act==='ach'){ doAchClaim(b.getAttribute('data-id')); }
     else if(act==='achall'){ doAchClaimAll(); }
     else if(act==='dayclaim'){ claimDaily(); }
@@ -17231,6 +17249,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
         full:t(function(){ drawBattle(); }) };
     },
     LEGACY:LEGACY, legacyState:legacyState, legacyBuy:legacyBuy, legacyGain:legacyGain, legacyBonus:legacyBonus, legacyLv:legacyLv, legacyPts:legacyPts, renderEvolve:renderEvolve,
+    civCondOf:civCondOf, civCondList:civCondList, civProgInfo:civProgInfo, maxDropTier:maxDropTier, CIV_ALL:function(){ return CIV; },
     MON_KEYS:MON_KEYS, FEVER:FEVER, WMAXLV:WMAXLV, WMERGE:WMERGE,
     get SPR(){ return SPR; }, SPR_DEF:SPR_DEF, sprDraw:sprDraw, sprTint:sprTint,
     WSPR_DEF:WSPR_DEF, WSPR_IMG:WSPR_IMG, drawWeaponSpr:drawWeaponSpr, drawWeaponAny:drawWeaponAny, weaponLen:weaponLen,
