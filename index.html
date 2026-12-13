@@ -3098,16 +3098,16 @@ const ST={
      ⚔️공겨 1.20→1.16 · ❤️체력 1.19→1.15 · 보조 스탯도 2~5%p씩 완화 */
   atk : {name:'공격력',  mark:'⚔️', base:12,  mul:1.088, add:0,   cost:18, cmul:1.16, cap:0},
   hp  : {name:'체력',    mark:'❤️', base:130, mul:1.080, add:0,   cost:24, cmul:1.15, cap:0},
-  /* v16.4.5 : 공속은 레벨당 +0.1%, 치명타는 +0.1%p — 최대 레벨을 크게 늘리고 한 단계 값도 올려 훨씬 어렵게 */
-  spd : {name:'공격속도', mark:'⚡', base:1,   mul:1,     add:.001, cost:2200,  cmul:1.055, cap:400},
-  crit: {name:'치명타',  mark:'🎯', base:5,   mul:1,     add:.1,   cost:2800,  cmul:1.058, cap:400},
+  /* v16.4.5 : 공속은 레벨당 +0.1%, 치명타는 +0.1%p (예전 5%·1.2%p) — 최대 레벨을 크게 늘리고 시작 값도 올려 훨씬 어렵게 */
+  spd : {name:'공격속도', mark:'⚡', base:1,   mul:1,     add:.001, cost:1400,  cmul:1.62, cap:400},
+  crit: {name:'치명타',  mark:'🎯', base:5,   mul:1,     add:.1,   cost:1700,  cmul:1.58, cap:400},
   /* v14 : 코인으로 올리는 특수 스탯 5종 (전투·보상 계산에 직접 반영) */
-  /* v16.4.5 : 5종 모두 최대 레벨을 대폭 늘리고 비용을 올려 MAX 까지 오래 걸리게 */
-  critdmg  : {name:'치명타 피해', mark:'💥', base:0, mul:1, add:0, cost:7000,  cmul:1.150, cap:150, per:5},
-  supercrit: {name:'2배 치명타',  mark:'🌟', base:0, mul:1, add:0, cost:12000, cmul:1.185, cap:120, per:1},
-  skilldmg : {name:'스킬 피해',   mark:'🔥', base:0, mul:1, add:0, cost:6000,  cmul:1.190, cap:120, per:3},
-  bossdmg  : {name:'보스 추가 피해', mark:'👹', base:0, mul:1, add:0, cost:8000,  cmul:1.190, cap:120, per:4},
-  coingain : {name:'골드 획득량', mark:'🪙', base:0, mul:1, add:0, cost:6500,  cmul:1.200, cap:120, per:4}
+  /* v16.4.5 : 5종 모두 최대 레벨을 2배로 늘리고 시작 비용도 올려 MAX 까지 오래 걸리게 */
+  critdmg  : {name:'치명타 피해', mark:'💥', base:0, mul:1, add:0, cost:2200, cmul:1.55, cap:60, per:5},
+  supercrit: {name:'2배 치명타',  mark:'🌟', base:0, mul:1, add:0, cost:4000, cmul:1.60, cap:50, per:1},
+  skilldmg : {name:'스킬 피해',   mark:'🔥', base:0, mul:1, add:0, cost:2000, cmul:1.54, cap:50, per:3},
+  bossdmg  : {name:'보스 추가 피해', mark:'👹', base:0, mul:1, add:0, cost:2800, cmul:1.57, cap:50, per:4},
+  coingain : {name:'골드 획득량', mark:'🪙', base:0, mul:1, add:0, cost:1800, cmul:1.50, cap:50, per:4}
 };
 const STAT_ORDER=['atk','hp','spd','crit','critdmg','supercrit','skilldmg','bossdmg','coingain'];
 const STAT_MAIN=['atk','hp','spd','crit'];
