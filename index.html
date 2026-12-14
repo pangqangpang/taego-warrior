@@ -8493,7 +8493,7 @@ function drawSfx(){
       ctx.save();
       ctx.globalCompositeOperation='lighter';
       const lg=ctx.createLinearGradient(e.x,e.y,e.x,e.y-hgt);
-      lg.addColorStop(0,(e.col||'#FFC46A').replace('rgb','rgba').replace(')',',.92)'));
+      lg.addColorStop(0,hexA(e.col||'#FFC46A',.92*(fade||1)));
       lg.addColorStop(.45,'rgba(255,180,90,'+(.52*fade).toFixed(3)+')');
       lg.addColorStop(1,'rgba(255,150,70,0)');
       ctx.fillStyle=lg;
