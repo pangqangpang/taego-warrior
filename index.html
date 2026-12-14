@@ -7866,8 +7866,9 @@ function endDungeon(){
     else if(mode==='gold'||mode==='exp'){
       const tk=mode==='gold'?tickCount('g'):tickCount('x');
       const best=mode==='gold'?(S.gd.best||0):(S.xd.best||0);
-      if(best>=(D.tier||1)) h+='<button class="bigBtn gray small" data-d="sweep">⚡ '+D.tier+'단계 소탕 (🎫 '+tk+')</button>';
-      h+='<button class="bigBtn" data-d="again">한 번 더 (🎫 '+tk+')</button>';
+      const tic=tickIcon(mode==='gold'?'g':'x');
+      if(best>=(D.tier||1)) h+='<button class="bigBtn gray small" data-d="sweep">⚡ '+D.tier+'단계 소탕 ('+tic+' '+tk+')</button>';
+      h+='<button class="bigBtn" data-d="again">한 번 더 ('+tic+' '+tk+')</button>';
     }
     else h+='<button class="bigBtn" data-d="again">한 번 더 (🗝️ '+keyCount()+')</button>';
     h+='<button class="bigBtn gray" data-d="out">나가기</button>';
@@ -9742,6 +9743,10 @@ const WSPR_DEF={}, WSPR_IMG={};
 })();
 /* 등급별 무기 길이 (유닛) */
 const WLEN=[0,34,38,42,46,50,55,60,66];
+/* v16.4.8 : 무기 52종마다 '손잡이를 쥐는 점'의 위치 (그림 크기에 대한 비율).
+   원본 그림에서 손잡이 기둥의 픽셀을 직접 재서 넣었다 — 무기 손잡이가 주먹 정중앙에 오도록.
+   (그림은 모두 손잡이가 아래·머리가 위로 그려져 있다) */
+const WGRIP={1:[0.2024,0.8021],2:[0.2222,0.8021],3:[0.1818,0.8021],4:[0.2222,0.8021],5:[0.1905,0.8021],6:[0.1975,0.8021],7:[0.2051,0.8021],8:[0.1772,0.6771],9:[0.2195,0.8021],10:[0.1744,0.8021],11:[0.1687,0.8021],12:[0.2346,0.8021],13:[0.2022,0.8021],14:[0.1889,0.8021],15:[0.2360,0.8021],16:[0.1771,0.7957],17:[0.2469,0.7500],18:[0.1954,0.7292],19:[0.1860,0.7188],20:[0.1905,0.7292],21:[0.1848,0.8021],22:[0.2065,0.8021],23:[0.1667,0.8000],24:[0.1979,0.7979],25:[0.1828,0.8021],26:[0.3125,0.7931],27:[0.2069,0.8021],28:[0.2000,0.8021],29:[0.1868,0.8021],30:[0.1923,0.7083],31:[0.1795,0.6979],32:[0.2078,0.7083],33:[0.1910,0.8021],34:[0.1829,0.8021],35:[0.1786,0.8021],36:[0.1765,0.8021],37:[0.2184,0.8021],38:[0.1786,0.8021],39:[0.1899,0.8021],40:[0.1744,0.8021],41:[0.2073,0.8021],42:[0.3086,0.8021],43:[0.1899,0.8021],44:[0.1852,0.8021],45:[0.1951,0.8021],46:[0.1781,0.8021],47:[0.1494,0.8021],48:[0.3690,0.8021],49:[0.1928,0.8021],50:[0.1333,0.7917],51:[0.1905,0.8021],52:[0.1852,0.8021]};
 /* 손잡이를 (x,y)에 쥐고 ang 방향으로 뻗는 무기 스프라이트 */
 function drawWeaponSpr(art, x, y, ang, L){
   let tier=1; try{ tier=tierOf(S.weapon.eq); }catch(e){}
@@ -9750,7 +9755,8 @@ function drawWeaponSpr(art, x, y, ang, L){
   if(!im||!d) return false;
   let w, h;
   if(d.asp<1.15){ h=L; w=h*d.asp; } else { w=L; h=w/d.asp; }
-  const gx=w*0.09, gy=h*(d.gy||0.5);
+  const gp=WGRIP[tier];
+  const gx=w*(gp?gp[0]:0.09), gy=h*(gp?gp[1]:(d.gy||0.5));
   ctx.save();
   ctx.translate(x,y);
   ctx.rotate(ang);
@@ -9773,30 +9779,77 @@ const HERO_GRIP_ATK={x:56, y:-80};
 /* v16.4 : 스프라이트마다 '무기를 쥐는 손'과 '어깨' 위치가 다르다.
    장착 무기를 진짜 손에 쥐여 주기 위한 좌표 (로컬 단위, 발밑 원점). */
 const HERO_ARM={
-  /* v16.4.7 : 일러스트에서 실제로 잘라 낸 '무기를 쥐는 앞팔'의 어깨 회전축(piv)과 주먹 중심(hand).
-     R = 어깨~주먹 길이, a0 = 그림 그대로일 때의 팔 각도(라디안, 아래쪽이 +y).
-     팔은 이 축을 중심으로만 돌아가고, 무기는 항상 이 주먹 위치에 쥐어진다. */
-  hero0:{piv:[20.73,-72.50], hand:[24.48,-48.75], R:24.04, a0:1.4142},
-  hero1:{piv:[16.09,-76.88], hand:[26.09,-51.25], R:27.50, a0:1.1987},
-  hero2:{piv:[22.31,-73.75], hand:[28.56,-50.00], R:24.56, a0:1.3135},
-  hero3:{piv:[42.10,-83.82], hand:[50.96,-49.41], R:35.52, a0:1.3198},
-  hero4:{piv:[19.32,-70.27], hand:[23.43,-43.97], R:26.62, a0:1.4158},
-  hero5:{piv:[22.73,-65.86], hand:[27.41,-40.37], R:25.92, a0:1.3895}
+  /* v16.4.8 : 좌표를 '잘라 낸 팔 그림(heroN_arm)의 원본 픽셀'로 그대로 적는다.
+     im   = 원본 그림 크기(px)
+     piv  = 팔이 돌아가는 축(팔꿈치)의 픽셀 좌표 — 팔 그림 위쪽 둥근 끝의 중심
+     hand = 주먹(손) 정중앙의 픽셀 좌표 — 무기 손잡이가 정확히 이 점에 쥐어진다 */
+  hero0:{im:[111,240], piv:[88,139], hand:[91,164]},
+  hero1:{im:[102,240], piv:[82,131], hand:[86,157]},
+  hero2:{im:[124,240], piv:[99,133], hand:[101,161]},
+  hero3:{im:[277,340], piv:[234,150], hand:[251,239]},
+  hero4:{im:[258,365], piv:[176,194], hand:[180,264]},
+  hero5:{im:[239,353], piv:[173,198], hand:[180,266]}
 };
-/* v16.4.7 : 몸통/팔 레이어를 현재 자세로 그린다. 팔은 어깨 피벗 기준으로 회전. */
-function armPosePaint(which){
+/* 팔 그림 픽셀 → 그리기 좌표(발밑 원점, 높이 150) 변환.
+   P = 회전축, F = 주먹 중심, R = 축~주먹 거리, A0 = 그림 그대로일 때의 팔 각도 */
+function armXf(hk){
+  const A=HERO_ARM[hk]||HERO_ARM.hero0;
+  const d=SPR_DEF[hk+'_arm']||{h:150};
+  const im=A.im;
+  const h=d.h||150, w=(d.asp?h*d.asp:h*im[0]/im[1]);
+  const sx=w/im[0], sy=h/im[1];
+  const P=[-w/2+A.piv[0]*sx, -h+A.piv[1]*sy];
+  const F=[-w/2+A.hand[0]*sx, -h+A.hand[1]*sy];
+  const dx=F[0]-P[0], dy=F[1]-P[1];
+  return {P:P, F:F, R:Math.hypot(dx,dy), A0:Math.atan2(dy,dx), w:w, h:h};
+}
+/* 레이어 그림을 단색으로 덮은 사본 (몸통/팔에 같은 시대 색을 입히기 위해) */
+const _layerTint={};
+function layerTintTex(im, key, color){
+  const nw=im.naturalWidth||im.width, nh=im.naturalHeight||im.height;
+  const k=key+'|'+color;
+  let c=_layerTint[k];
+  if(!c || c._nw!==nw || c._nh!==nh){
+    try{
+      c=document.createElement('canvas'); c.width=nw; c.height=nh;
+      const g=c.getContext('2d'); g.drawImage(im,0,0,nw,nh);
+      g.globalCompositeOperation='source-atop'; g.fillStyle=color; g.fillRect(0,0,nw,nh);
+      c._nw=nw; c._nh=nh;
+    }catch(e){ return null; }
+    _layerTint[k]=c;
+  }
+  return c;
+}
+/* v16.4.8 : 몸통/팔 레이어를 현재 자세로 그린다.
+   팔은 팔꿈치(P) 를 축으로 회전하고, 어깨가 잘린 단면(원)이 늘 그 자리에 있도록 그림을 놓는다. */
+function armPosePaint(which, tints){
   which=which||'body';
-  const hk=heroArtKey(), ARM=HERO_ARM[hk]||HERO_ARM.hero0;
+  const hk=heroArtKey();
   const pk=hk+'_'+which, sp=curHeroSplit();
   if(sp<=0) { if(which==='body') { if(!sprDraw(ctx,hk,0,0,1)) heroFallbackBody(0,S.reborn.n||0); } return; }
   const im=SPR[pk], d=SPR_DEF[pk];
   if(!im||!d){ if(which==='body'){ if(!sprDraw(ctx,hk,0,0,1)) heroFallbackBody(0,S.reborn.n||0);} return; }
-  const h=d.h, w=h*d.asp;
-  const th=(which==='arm')?curHeroArmTh:0;
-  const piv=ARM.piv;
   ctx.save();
-  if(which==='arm'){ ctx.translate(piv[0],piv[1]); ctx.rotate(th); ctx.drawImage(im,-w/2-piv[0],-h-piv[1],w,h); }
-  else ctx.drawImage(im,-w/2,-h,w,h);
+  let ox, oy, w, h;
+  if(which==='arm'){
+    const A=armXf(hk), th=curHeroArmTh;
+    ctx.translate(A.P[0],A.P[1]);
+    if(th) ctx.rotate(th);
+    w=A.w; h=A.h;
+    ox=-A.P[0]-w/2; oy=-A.P[1]-h;      /* 팔꿈치 픽셀이 정확히 회전축(0,0) 에 온다 */
+  }else{
+    w=d.h*d.asp; h=d.h; ox=-w/2; oy=-h;
+  }
+  ctx.drawImage(im,ox,oy,w,h);
+  if(tints){
+    for(let i=0;i<tints.length;i++){
+      const T=tints[i]; if(!T||!T.c||!T.a) continue;
+      const tex=layerTintTex(im,pk,T.c);
+      if(!tex) continue;
+      ctx.globalAlpha=T.a; if(T.m) ctx.globalCompositeOperation=T.m;
+      ctx.drawImage(tex,ox,oy,w,h);
+    }
+  }
   ctx.restore();
 }
 /* 분리 아트가 준비됐는지 (없으면 예전처럼 통짜 스프라이트) */
@@ -9805,39 +9858,48 @@ function curHeroSplit(){
   return (SPR[hk+'_body'] && SPR[hk+'_arm'] && SPR_DEF[hk+'_body'] && SPR_DEF[hk+'_arm']) ? 1 : 0;
 }
 let curHeroArmTh=0;
-/* v16.4.7 : 스윙 시 팔이 어깨를 축으로 도는 각도(rad). +는 뒤(몸쪽), -는 앞(적 쪽). */
-const HA_WIND=-.78, HA_HIT=.06;
-const HA_ANG_W=-1.32, HA_ANG_H=1.18;   /* 무기 각도 : 위로 치켜듦 → 내려베기 */
+/* v16.4.8 : 팔(팔꿈치) 회전 각도(rad). 0 = 그림 그대로, -는 앞·위로 들림, +는 뒤·아래로 내려감.
+   -0.96rad(-55°) 로 들렸다가 +0.52rad(+30°) 로 내려찍는다. */
+const HA_WIND=-1.05, HA_HIT=.62;
+/* 무기 각도(rad) : 0 = 똑바로 위, - = 뒤(왼쪽)로 젖힘, + = 앞(오른쪽)으로 내려감.
+   손목이 함께 돌아 무기는 팔보다 훨씬 큰 호를 그린다. */
+const HA_ANG_W=-.95, HA_ANG_H=1.30;
 /* v16.4.4 : 스윙 전체 길이(초). 이 시간 동안 준비 → 내려베기 → 팔로스루가 이어진다. */
 const SWING_T=.38;
 /* v16.4 : 전사 무기 자세 — sp(0~1) 가 null 이면 평소 자세.
    준비(뒤로 젖힘) → 내려찍기(큰 호) → 팔로스루. 몸통은 고정. */
-function heroPose(sp, t, ARM){
-  ARM=ARM||HERO_ARM.hero0;
+function heroPose(sp, t, hk){
+  hk=hk||heroArtKey();
+  const A=armXf(hk);
+  const P=A.P, R=A.R, A0=A.A0;
   const REST=-.42;                            /* 평소 무기 각도 */
-  const PX=ARM.piv[0], PY=ARM.piv[1], R=ARM.R, A0=ARM.a0;
-  /* 손 = 어깨 + R*(cos A, sin A) : 팔 길이는 그대로, 각도만 돈다 */
-  const at=function(th){ const a=A0+th; return {x:PX+Math.cos(a)*R, y:PY+Math.sin(a)*R, th:th}; };
+  const GRIP=REST-A0;                         /* 손목 : 팔에 대한 무기 각도(고정) — 팔과 무기가 한 몸 */
+  /* 주먹 = 팔꿈치 + R*(cos A, sin A) : 팔 길이는 그대로, 각도만 돈다.
+     무기 손잡이는 언제나 이 주먹 정중앙에 쥐어지고, 팔과 같은 각도로 함께 돈다. */
+  const at=function(th, ang){
+    const a=A0+th;
+    return {x:P[0]+Math.cos(a)*R, y:P[1]+Math.sin(a)*R, th:th, ang:(ang===undefined?REST:ang)};
+  };
   if(sp===null || sp===undefined){
     /* 휴식 : 몸 옆에서 아주 미세하게 숨 쉰다 (발·몸통은 고정) */
-    const b=Math.sin(t*1.55)*.024+Math.sin(t*.73+1.1)*.010;
-    const p=at(b);
-    return {ang:REST+b*.5, hx:p.x, hy:p.y, th:b, rest:REST};
+    const b=Math.sin(t*1.55)*.022+Math.sin(t*.73+1.1)*.009;
+    const p=at(b, REST+b*.6);
+    return {ang:p.ang, hx:p.x, hy:p.y, th:b, rest:REST};
   }
   const q=clamp(sp,0,1);
-  if(q<.30){                                  /* ① 준비 : 팔과 검이 뒤·위로 젖혀진다 */
-    const k=easeOut(q/.30);
-    const p=at(ha_lerp(0,HA_WIND,k));
-    return {ang:ha_lerp(REST,HA_ANG_W,k), hx:p.x, hy:p.y, th:p.th, wind:k, rest:REST};
+  if(q<.28){                                  /* ① 준비 : 팔이 앞·위로 들리고 무기가 머리 뒤로 */
+    const k=easeOut(q/.28);
+    const p=at(ha_lerp(0,HA_WIND,k), ha_lerp(REST,HA_ANG_W,k));
+    return {ang:p.ang, hx:p.x, hy:p.y, th:p.th, wind:k, rest:REST};
   }
-  if(q<.58){                                  /* ② 내려베기 : 팔과 검이 한 몸으로 큰 호를 그린다 */
-    const k=Math.pow(clamp((q-.30)/.28,0,1),1.10);
-    const p=at(ha_lerp(HA_WIND,HA_HIT,k));
-    return {ang:ha_lerp(HA_ANG_W,HA_ANG_H,k), hx:p.x, hy:p.y, th:p.th, swing:k, rest:REST};
+  if(q<.56){                                  /* ② 내려찍기 : 팔과 무기가 큰 호를 그리며 내려온다 */
+    const k=Math.pow(clamp((q-.28)/.28,0,1),1.08);
+    const p=at(ha_lerp(HA_WIND,HA_HIT,k), ha_lerp(HA_ANG_W,HA_ANG_H,k));
+    return {ang:p.ang, hx:p.x, hy:p.y, th:p.th, swing:k, rest:REST};
   }
-  const k=easeOut(clamp((q-.58)/.42,0,1));    /* ③ 복귀 */
-  const p=at(ha_lerp(HA_HIT,0,k));
-  return {ang:ha_lerp(HA_ANG_H,REST,k), hx:p.x, hy:p.y, th:p.th, back:k, rest:REST};
+  const k=easeOut(clamp((q-.56)/.44,0,1));    /* ③ 복귀 */
+  const p=at(ha_lerp(HA_HIT,0,k), ha_lerp(HA_ANG_H,REST,k));
+  return {ang:p.ang, hx:p.x, hy:p.y, th:p.th, back:k, rest:REST};
 }
 function ha_lerp(a,b,k){ return a+(b-a)*k; }
 
@@ -9988,11 +10050,9 @@ function drawHeroSprite(t){
      숨쉬기 bob · 걸음 상하 바운스 · 피버/스핀 몸통 흔들림을 모두 없앴다 (발이 1px도 뜨지 않는다). */
   const bob=0;
   /* v16.4 : 무기 자세를 몸보다 먼저 계산한다 — 준비 동작에서는 무기가 몸 뒤로 간다 */
-  const _ARM=HERO_ARM[hk]||HERO_ARM.hero0;
-  const _pose=heroPose(swinging?sp:null, t, _ARM);
+  const _pose=heroPose(swinging?sp:null, t, hk);
   curHeroArmTh=_pose.th||0;
   const WARt=weaponOf(S.weapon.eq).art;
-  const wBehind=swinging && sp<.22;
   ctx.save();
   ctx.translate(V.PX,V.GY);
   ctx.scale(V.S,V.S);
@@ -10075,14 +10135,12 @@ function drawHeroSprite(t){
   /* ── 문명 시대별 갑주 색 (시대 금속색으로 물들인다) ── */
   const ERA_TINT=[null,'#C98B4B','#9FB3C6','#F0C24A','#C89A5A','#8AC0D8','#6FE8FF','#C08BFF',
     '#00E5C8','#8FE3FF','#A98BFF','#FF7AD9','#FFD37A','#FFFFFF','#FFE9A0'];
-  if(n>=1 && SPR[hk] && ERA_TINT[Math.min(n,ERA_TINT.length-1)]){
+  if(n>=1 && SPR[curHeroSplit()?hk+'_body':hk] && ERA_TINT[Math.min(n,ERA_TINT.length-1)]){
     const _ec=ERA_TINT[Math.min(n,ERA_TINT.length-1)];
-    sprTint(ctx,hk,_ec,Math.min(.40,(n>=6?.24:.18)+(n>=8?.06:0)),'lighter',0,0);
-    sprTint(ctx,hk,_ec,Math.min(.22,.10+(n>=11?.08:0)),'source-atop',0,0);
+    sprTint(ctx,curHeroSplit()?hk+'_body':hk,_ec,Math.min(.40,(n>=6?.24:.18)+(n>=8?.06:0)),'lighter',0,0);
+    sprTint(ctx,curHeroSplit()?hk+'_body':hk,_ec,Math.min(.22,.10+(n>=11?.08:0)),'source-atop',0,0);
   }
   /* ── 전사 본체 : 평소 / 공격 모션 ── */
-  /* v16.4 : 준비 동작에서는 장착 무기가 몸 뒤로 넘어가도록 먼저 그린다 */
-  if(wBehind) drawWeaponAny(WARt, _pose.hx, _pose.hy, _pose.ang);
   const useAtk=false;   /* v13 : 스프라이트 교체 대신 한 장 + 관절 스윙으로 자연스럽게 */
   if(useAtk){
     const k=easeOut(clamp((sp-.24)/.22,0,1));
@@ -10093,16 +10151,26 @@ function drawHeroSprite(t){
     sprDraw(ctx,'hero_atk',0,0,1);
     ctx.restore();
   }else{
-    /* v16.4.7 : 실제 팔을 먼저(몸 뒤에) 그리고 그 위에 몸통을 그린다 —
-       어깨 소켓이 팔의 잘린 단면을 덮어 이음새가 보이지 않는다. */
-    armPosePaint('arm');
+    /* v16.4.8 : 몸통을 먼저 그리고, 팔은 몸통 '앞'에 그린다 (무기 → 팔 순서는 아래).
+       팔이 몸에 가려지지 않아 어깨 회전이 그대로 보인다. */
     armPosePaint('body');
   }
+  /* v16.4.8 : 팔 레이어에도 몸통과 같은 시대·스킨 색을 입힌다 (색이 어긋나지 않게) */
+  const _armTints=[];
+  try{
+    const _etc=ERA_TINT[Math.min(n,ERA_TINT.length-1)];
+    if(n>=1 && _etc){
+      _armTints.push({c:_etc, a:Math.min(.40,(n>=6?.24:.18)+(n>=8?.06:0)), m:'lighter'});
+      _armTints.push({c:_etc, a:Math.min(.22,.10+(n>=11?.08:0)), m:'source-atop'});
+    }
+    const _sk2=skinNow();
+    if(_sk2.id!=='sk_default') _armTints.push({c:_sk2.c, a:.30, m:'lighter'}, {c:_sk2.c, a:.10, m:'lighter'});
+  }catch(e){}
   /* ── 스킨 색조 + 오라 (코스튬) ── */
   try{
     const _skn=skinNow();
     if(_skn.id!=='sk_default'){
-      const kk=hk;
+      const kk=curHeroSplit()?hk+'_body':hk;
       sprTint(ctx, kk, _skn.c, .30, 'lighter', 0, 0);
       sprTint(ctx, kk, _skn.c, .10, 'lighter', 0, 0);
       ctx.save();
@@ -10170,8 +10238,6 @@ function drawHeroSprite(t){
     }
   }
   /* ── 팔 · 장착 무기 자세 (자세 계산은 위 heroPose 로 끝났다) ── */
-  const ARM=HERO_ARM[hk]||HERO_ARM.hero0;
-  const SHX=ARM.sx, SHY=ARM.sy, RHX=ARM.hx, RHY=ARM.hy;
   const ang=_pose.ang, hx=_pose.hx, hy=_pose.hy;
   /* v16.4.6 : 스프라이트 위에 갈색 팔(막대기)을 덧그리지 않는다.
      전사 일러스트의 팔이 직접 무기를 쥐고 휘두르도록, 몸 전체를 발을 축으로 기울여 스윙한다 (아래 _lean). */
@@ -10194,7 +10260,6 @@ function drawHeroSprite(t){
   ctx.fillStyle=tg2; ctx.beginPath(); ctx.arc(tipx,tipy,10,0,6.2832); ctx.fill();
   ctx.restore();
   /* 휘두를 때 잔상 : 뒤로 갈수록 옅게, 3겹 */
-  if(!wBehind){
   if(swinging){
     ctx.save();
     ctx.globalCompositeOperation='lighter';
@@ -10206,7 +10271,11 @@ function drawHeroSprite(t){
     ctx.restore();
     ctx.globalAlpha=1;
   }
+  /* v16.4.8 : 무기를 먼저 그리고 그 위에 회전한 팔을 그린다 —
+     주먹이 손잡이를 감싸 쥔 모양이 되고, 무기는 몸통 앞에서 팔과 함께 돈다. */
   drawWeaponAny(WARt, hx, hy, ang);
+  if(curHeroSplit()){
+    armPosePaint('arm', _armTints);
   }
   /* ── 참격 궤적 : 손을 축으로 무기 끝이 그린 초승달 (v16.4 강화) ── */
   if(swinging && sp>.30){
@@ -16272,9 +16341,9 @@ const DUNINFO={
   treasure:{emo:'💎',name:'보물 탐험',time:'25초',reward:'💎·🦴 (상자마다 즉시)',key:1,
     desc:'황금 상자를 공격합니다. 체력 1/3마다 상자가 열려 보상을 즉시 획득하며, 3개를 모두 열면 추가 보상이 지급됩니다.'},
   gold:{emo:'🪙',name:'골드 던전',time:'28초',reward:'🦴 코인 대량',key:0,
-    desc:'단계별 황금 보스를 28초간 공격합니다. 입힌 피해에 비례해 🦴 코인을 획득하며, 단계가 높을수록 보상이 커집니다. 🎫 골드 티켓 1장을 사용합니다.'},
+    desc:'단계별 황금 보스를 28초간 공격합니다. 입힌 피해에 비례해 🦴 코인을 획득하며, 단계가 높을수록 보상이 커집니다. 🪙 골드 티켓 1장을 사용합니다.'},
   exp:{emo:'📘',name:'경험치 던전',time:'25초',reward:'📘 전사 EXP 대량',key:0,
-    desc:'경험치 결정을 25초간 공격합니다. 입힌 피해에 비례해 전사 EXP를 획득하며, 단계가 높을수록 효율이 높아집니다. 🎫 경험치 티켓 1장을 사용합니다.'},
+    desc:'경험치 결정을 25초간 공격합니다. 입힌 피해에 비례해 전사 EXP를 획득하며, 단계가 높을수록 효율이 높아집니다. 📘 경험치 티켓 1장을 사용합니다.'},
   /* v16.4.4 : 🧿 고대 결정 던전 — 스테이지 400 달성 시 개방 */
   crystal:{emo:'🧿',name:'고대 결정 던전',time:'30초',reward:'🧿 고대 결정 3~25개',key:1,
     desc:'고대 결정 수호자를 30초간 공격합니다. 입힌 피해와 현재 스테이지에 비례해 🧿 고대 결정을 획득합니다. 스테이지 4000 달성 시 개방되며, 획득한 결정은 장비 탭의 🔨 초월 해금에 쓰입니다.'}
@@ -16329,7 +16398,7 @@ function sweepDungeon(mode,tier){
   const T=clamp(tier|0,1,mode==='gold'?GOLD_TIER_MAX:EXP_TIER_MAX);
   const best=mode==='gold'?(S.gd.best||0):(S.xd.best||0);
   if(best<T){ toast('먼저 '+T+'단계를 클리어해야 소탕할 수 있어요'); return false; }
-  if(!tickUse(mode==='gold'?'g':'x',1)){ toast('🎫 티켓이 없어요!'); return false; }
+  if(!tickUse(mode==='gold'?'g':'x',1)){ toast(tickIcon(mode==='gold'?'g':'x')+' '+tickLabel(mode==='gold'?'g':'x')+'이 없어요!'); return false; }
   S.dun.runs=(S.dun.runs||0)+1;
   prog('dun',1);
   if(mode==='gold'){
@@ -16820,7 +16889,7 @@ function bind(){
       if(mode==='tower'||mode==='promo'||mode==='dps'||mode==='trial'){ startDungeon(mode); }
       else if(mode==='gold'||mode==='exp'){
         if(tickCount(mode==='gold'?'g':'x')>0) startDungeon(mode);
-        else { toast('🎫 티켓이 없어요'); }
+        else { toast(tickIcon(mode==='gold'?'g':'x')+' '+tickLabel(mode==='gold'?'g':'x')+'이 없어요'); }
       }
       else if(keyCount()>0){ startDungeon(mode); }
       else { dRes.hidden=true; closeDungeon(); }
@@ -18436,6 +18505,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     addWeapon:addWeapon, mergeOnce:mergeOnce, mergeBatch:mergeBatch, mergeReadyCount:mergeReadyCount,
     /* v16.4.7 : 검증용 */ accDef:accDef, accMergeOnce:accMergeOnce, accOwnBonus:accOwnBonus,
     wcardHTML:wcardHTML, tickChipHTML:tickChipHTML, curHeroSplit:curHeroSplit, holdRefreshRow:holdRefreshRow, HOLD:HOLD,
+    armXf:armXf, HERO_ARM:HERO_ARM, WGRIP:WGRIP, tickIcon:tickIcon, tickLabel:tickLabel, sweepDungeon:sweepDungeon, closeDungeon:closeDungeon, tickState:tickState, tickUse:tickUse,
     weaponCP:weaponCP, weaponOwnBonus:weaponOwnBonus, weaponMulOf:weaponMulOf, weaponOf:weaponOf, tierOf:tierOf,
     pullWeapon:pullWeapon, pullAcc:pullAcc, pullRelic:pullRelic, summonWeapons:summonWeapons, summonAcc:summonAcc, summonRelics:summonRelics,
     summonExpGain:summonExpGain, cpOf:cpOf, gearAcc:gearAcc, panelGear:panelGear, panelSummon:panelSummon,
