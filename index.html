@@ -13119,14 +13119,36 @@ function drawBossTelegraph(b){
     ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0+Math.cos(ang-.28)*len, y0+Math.sin(ang-.28)*len); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x0+Math.cos(ang+.28)*len, y0+Math.sin(ang+.28)*len); ctx.stroke();
   } else {
+    /* v16.4.11 : 네모 박스(사각 채움) 대신 끝이 둥글게 흐려지는 **돌진 경로 띠**.
+       화면에 각진 사각형이 얹혀 몰입이 깨지던 것을 없앤다. */
     const y0=V.GY-2*V.S, w2=Math.max(20,b.x-V.PX);
-    ctx.globalAlpha=.14*pulse; ctx.fillStyle='rgba(255,60,40,1)';
-    ctx.fillRect(V.PX-26*V.S, y0-15*V.S, w2+26*V.S, 30*V.S);
-    ctx.globalAlpha=.55*pulse; ctx.strokeStyle='rgba(255,150,90,1)'; ctx.lineWidth=2;
+    const x1=V.PX-26*V.S, x2=V.PX+w2+26*V.S, hh=15*V.S;
+    const g=ctx.createLinearGradient(x1,0,x2,0);
+    g.addColorStop(0,'rgba(255,60,40,0)');
+    g.addColorStop(.35,'rgba(255,70,40,'+(.16*pulse).toFixed(3)+')');
+    g.addColorStop(1,'rgba(255,120,60,'+(.20*pulse).toFixed(3)+')');
+    ctx.globalAlpha=1; ctx.fillStyle=g;
+    ctx.beginPath();
+    ctx.moveTo(x1,y0);
+    ctx.quadraticCurveTo(x1+(x2-x1)*.10,y0-hh, x1+(x2-x1)*.28,y0-hh);
+    ctx.lineTo(x2-hh*.6,y0-hh*.75);
+    ctx.quadraticCurveTo(x2,y0-hh*.35, x2,y0);
+    ctx.quadraticCurveTo(x2,y0+hh*.35, x2-hh*.6,y0+hh*.75);
+    ctx.lineTo(x1+(x2-x1)*.28,y0+hh);
+    ctx.quadraticCurveTo(x1+(x2-x1)*.10,y0+hh, x1,y0);
+    ctx.closePath(); ctx.fill();
+    /* 위·아래 점선 테두리 */
+    ctx.globalAlpha=.40*pulse; ctx.strokeStyle='rgba(255,150,90,1)'; ctx.lineWidth=1.4;
+    ctx.setLineDash([5*V.S,4*V.S]);
+    ctx.beginPath(); ctx.moveTo(x1+(x2-x1)*.30,y0-hh*.86); ctx.lineTo(x2-hh*.5,y0-hh*.62); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1+(x2-x1)*.30,y0+hh*.86); ctx.lineTo(x2-hh*.5,y0+hh*.62); ctx.stroke();
+    ctx.setLineDash([]);
+    /* 흐르는 화살촉 */
+    ctx.globalAlpha=.62*pulse; ctx.strokeStyle='rgba(255,170,110,1)'; ctx.lineWidth=2;
     for(let i=0;i<4;i++){
       const cx=V.PX+ (w2+20*V.S)*(i/4) + (P.t*220)%((w2+20*V.S)/4);
       ctx.beginPath();
-      ctx.moveTo(cx-9*V.S, y0-9*V.S); ctx.lineTo(cx, y0); ctx.lineTo(cx-9*V.S, y0+9*V.S);
+      ctx.moveTo(cx-9*V.S, y0-8*V.S); ctx.lineTo(cx, y0); ctx.lineTo(cx-9*V.S, y0+8*V.S);
       ctx.stroke();
     }
   }
