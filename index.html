@@ -18936,6 +18936,11 @@ async function waitForGame(ms) {
     var secure = location.protocol === 'https:' || location.hostname === 'localhost'
       || location.hostname === '127.0.0.1';
     if (!secure) return;
+    /* sw.js 가 함께 배포되는 곳(GitHub Pages · 로컬 테스트)에서만 등록한다.
+       피클 미니앱처럼 sw.js 가 없는 호스트에서는 404 콘솔 오류를 남기지 않는다. */
+    var hasSW = /(^|\.)github\.io$/.test(location.hostname)
+      || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!hasSW) return;
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('sw.js').catch(function () {});
     });
