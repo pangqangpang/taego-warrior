@@ -10764,25 +10764,39 @@ function armPosePaint(which, tints){
   }
   ctx.restore();
 }
-/* 분리 아트가 준비됐는지 (없으면 예전처럼 통짜 스프라이트) */
-function curHeroSplit(){
-  const hk=heroArtKey();
-  return (SPR[hk+'_body'] && SPR[hk+'_arm'] && SPR_DEF[hk+'_body'] && SPR_DEF[hk+'_arm']) ? 1 : 0;
+/* v16.5.2 : 통짜 전사 전용 주먹 레이어.
+   몸통 그림에는 팔·주먹이 이미 들어 있어서, 무기를 그린 뒤 같은 자리에 주먹을 한 번 더
+   얹으면 손가락이 손잡이를 감싸 쥔 모양이 남는다 (손은 몸에서 떨어지지 않는다). */
+function handGripPaint(tints){
+  const hk=heroArtKey(), pk=hk+'_hand';
+  const im=SPR[pk], d=SPR_DEF[pk];
+  if(!im||!d) return false;
+  const w=d.h*d.asp, h=d.h, ox=-w/2, oy=-h;
+  ctx.drawImage(im,ox,oy,w,h);
+  if(tints){
+    for(let i=0;i<tints.length;i++){
+      const T=tints[i]; if(!T||!T.c||!T.a) continue;
+      const tex=layerTintTex(im,pk,T.c);
+      if(!tex) continue;
+      ctx.save();
+      ctx.globalAlpha=T.a; if(T.m) ctx.globalCompositeOperation=T.m;
+      ctx.drawImage(tex,ox,oy,w,h);
+      ctx.restore();
+    }
+  }
+  return true;
 }
+/* v16.5.2 : 통짜 전사 — 잘라 낸 arm/shld 분리 레이어 렌더링을 끈다.
+   팔이 몸에서 떨어져 가늘게 꺾여 보이던 원인이라, 몸통·팔이 한 장으로 붙은 완성형
+   스프라이트(hero0~5)만 그린다. (분리 아트 자체는 지우지 않고 남겨 둔다) */
+function curHeroSplit(){ return 0; }
 let curHeroArmTh=0;
-/* v16.4.8 : 팔(팔꿈치) 회전 각도(rad). 0 = 그림 그대로, -는 앞·위로 들림, +는 뒤·아래로 내려감.
-   -0.96rad(-55°) 로 들렸다가 +0.52rad(+30°) 로 내려찍는다. */
-const HA_WIND=-1.05, HA_HIT=.62;
-/* 무기 각도(rad) : 0 = 똑바로 위, - = 뒤(왼쪽)로 젖힘, + = 앞(오른쪽)으로 내려감.
-   손목이 함께 돌아 무기는 팔보다 훨씬 큰 호를 그린다. */
-const HA_ANG_W=-.95, HA_ANG_H=1.30;
+/* v16.5.2 : 대기 각도 — 큰 무기가 전사 얼굴을 가리지 않게 바깥으로 세운다 (v16.5.1 값 유지) */
+const HA_REST=.20;
 /* v16.4.4 : 스윙 전체 길이(초). 이 시간 동안 준비 → 내려베기 → 팔로스루가 이어진다. */
 const SWING_T=.38;
-/* v16.4 : 전사 무기 자세 — sp(0~1) 가 null 이면 평소 자세.
-   준비(뒤로 젖힘) → 내려찍기(큰 호) → 팔로스루. 몸통은 고정. */
-/* v16.4.9 : 스윙 곡선 — 어깨 회전각과 손목(무기) 각도를 **하나의 연속 곡선**으로 잇는다.
-   구간 경계에서 각속도가 끊기지 않도록 큐빅 에르미트(값·기울기 연속)로 보간한다.
-     keys = [[진행도, 값, d값/d진행도], ...] */
+/* v16.4.9 : 스윙 곡선 — 값과 기울기가 모두 이어지도록 큐빅 에르미트로 보간한다.
+   keys = [[진행도, 값, d값/d진행도], ...] */
 function hsw(keys, q){
   const n=keys.length;
   if(q<=keys[0][0]) return keys[0][1];
@@ -10797,32 +10811,42 @@ function hsw(keys, q){
   }
   return keys[n-1][1];
 }
-/* 팔(어깨) 회전 : 0=그림 그대로(아래) → 준비 -1.55rad(팔을 들어 올림) → 내려찍기 +0.50rad */
-const SW_ARM=[[0,0,0],[.26,-1.18,.20],[.50,-.55,.90],[.60,-.20,1.35],[.74,.06,0],[1,0,0]];
-/* 무기(손목) 각도 : 준비에서 머리 뒤로 젖혔다가 크게 내려온다 (팔보다 한 박자 늦게 휘어짐) */
-const SW_ANG=[[0,.20,0],[.28,-1.00,0],[.50,.35,2.00],[.60,1.30,1.55],[.74,.70,0],[1,.20,0]];
+/* 스윙 박자 : ① 준비(뒤로 젖힘) → ② 타격(앞으로 실림) → ③ 팔로스루 → ④ 복귀.
+   모든 값은 큐빅 에르미트(hsw)로 이어 붙여 구간 경계에서도 각속도가 끊기지 않는다. */
+/* 몸통 기울기(rad) : 발끝을 축으로 뒤 -12.3° → 앞 +20.6° (스윙 내내 발은 지면 그대로) */
+const SW_LEAN=[[0,0,0],[.26,-.215,-.05],[.52,.330,3.10],[.62,.360,0],[.80,.100,-.60],[1,0,0]];
+/* 앞으로 실리는 거리(로컬 단위) : 뒤로 3.6 → 앞으로 9.4 (몸무게가 앞으로 넘어가는 느낌) */
+const SW_TX  =[[0,0,0],[.26,-3.60,0],[.52,8.40,2.00],[.62,9.40,0],[.80,1.90,0],[1,0,0]];
+/* Squash & Stretch : 준비에 세로로 늘고, 타격에 가로로 눌린다 */
+const SW_SQ  =[[0,0,0],[.26,-.68,0],[.52,1.05,2.20],[.64,.55,0],[.80,.06,0],[1,0,0]];
+/* 무기 각도(rad) : 0=똑바로 위, +는 앞(오른쪽)으로 내려감. 0.20 → 1.78 → 복귀 */
+const SW_ANG=[[0,HA_REST,0],[.26,-.020,-.55],[.52,1.620,3.60],[.64,1.780,0],[.80,.720,-.30],[1,HA_REST,0]];
+/* v16.5.2 : 통짜 전사 스프라이트에서 실측한 '무기를 쥐는 주먹' 좌표 (발밑 원점, 높이 150).
+   손 레이어의 알파 무게중심을 재서 넣었다 — 무기 손잡이가 주먹 한가운데 쥐어진다. */
+const HERO_HAND={
+  hero0:{x:22.6,y:-46.3},
+  hero1:{x:21.4,y:-52.2},
+  hero2:{x:24.8,y:-50.9},
+  hero3:{x:50.3,y:-45.0},
+  hero4:{x:23.8,y:-39.9},
+  hero5:{x:27.8,y:-36.1}
+};
 function heroPose(sp, t, hk){
   hk=hk||heroArtKey();
-  const A=armXf(hk);
-  const P=A.P, R=A.R, A0=A.A0;
-  /* v16.5.1 : 대기 자세의 무기를 바깥(오른쪽)으로 세워, 큰 도끼 날이 얼굴을 가리지 않게 */
-  const REST=.20;                             /* 평소 무기 각도 */
-  /* 주먹 = 어깨 + R*(cos A, sin A) : 팔 길이는 그대로, 각도만 돈다.
-     무기 손잡이는 언제나 이 주먹 정중앙에 쥐어지고, 팔과 함께 움직인다. */
-  const at=function(th, ang){
-    const a=A0+th;
-    return {x:P[0]+Math.cos(a)*R, y:P[1]+Math.sin(a)*R, th:th, ang:(ang===undefined?REST:ang)};
-  };
+  const G=HERO_HAND[hk]||HERO_HAND.hero0;
+  /* v16.5.2 : 팔이 그림에 붙어 있으므로 손은 몸에서 떨어지지 않는다.
+     몸이 기울고 실리는 만큼 손·무기도 같은 변환 안에서 함께 움직인다. */
   if(sp===null || sp===undefined){
-    /* v16.4.10 : 대기 중에도 전사가 위아래로 흔들리지 않도록 완전 정지 자세.
-       (숨쉬기 bob 이 팔·무기를 미세하게 흔들어 '계속 움직인다'로 보이던 원인) */
-    const p=at(0, REST);
-    return {ang:p.ang, hx:p.x, hy:p.y, th:0, rest:REST};
+    return {ang:HA_REST, hx:G.x, hy:G.y, lean:0, tx:0, sq:0, sx:1, sy:1, rest:HA_REST, th:0};
   }
   const q=clamp(sp,0,1);
-  const th=hsw(SW_ARM,q), ang=hsw(SW_ANG,q);
-  const p=at(th,ang);
-  return {ang:p.ang, hx:p.x, hy:p.y, th:p.th, rest:REST};
+  const sq=hsw(SW_SQ,q);
+  return {
+    ang:hsw(SW_ANG,q), hx:G.x, hy:G.y,
+    lean:hsw(SW_LEAN,q), tx:hsw(SW_TX,q),
+    sq:sq, sx:1+.032*sq, sy:1-.026*sq,
+    rest:HA_REST, th:0
+  };
 }
 /* v16.4.9 : 얇은 슬래시 호 — 꼬리는 가늘고 머리로 갈수록 살짝 두꺼워지는 반투명 호 */
 function drawSlashArc(cx,cy,L,ang,span,k){
@@ -11087,6 +11111,12 @@ function drawHeroSprite(t){
   }
   /* ── 문명 시대별 추가 연출 : 날개·궤도·차원 고리 (전사 뒤) ── */
   try{ eraBackFx(t,n); }catch(e){}
+  /* ── v16.5.2 : 몸통 변환 — 발끝(4,0)을 축으로 기울고(lean), 세로로 늘었다 줄고(squash),
+     앞으로 실린다(tx). 몸통·주먹·무기가 이 변환 안에서 함께 그려져 무기가 손에서 떨어지지 않는다. ── */
+  ctx.save();
+  if(_pose.tx) ctx.translate(_pose.tx,0);
+  if(_pose.lean){ ctx.translate(4,0); ctx.rotate(_pose.lean); ctx.translate(-4,0); }
+  if(_pose.sx!==1 || _pose.sy!==1) ctx.scale(_pose.sx,_pose.sy);
   /* ── 문명 시대별 갑주 색 (시대 금속색으로 물들인다) ── */
   const ERA_TINT=[null,'#C98B4B','#9FB3C6','#F0C24A','#C89A5A','#8AC0D8','#6FE8FF','#C08BFF',
     '#00E5C8','#8FE3FF','#A98BFF','#FF7AD9','#FFD37A','#FFFFFF','#FFE9A0'];
@@ -11158,12 +11188,10 @@ function drawHeroSprite(t){
   /* v16.4.9 : 몸통 → (어깨 축으로 회전한) 팔 → 어깨 덮개 → 무기 → 주먹.
      어깨 덮개가 회전축 자리에 그대로 남아 팔이 어깨 밑에서 나온 것처럼 이어지고,
      마지막에 그린 주먹이 무기 손잡이를 감싸 쥔다. */
-  if(curHeroSplit()){
-    armPosePaint('arm', _armTints);
-    armPosePaint('shld', _armTints);
-  }
+  /* v16.5.2 : 팔·어깨 분리 레이어는 그리지 않는다 (몸통 그림에 팔이 그대로 붙어 있다).
+     무기를 먼저 그리고 같은 자리에 주먹을 얹어 손가락이 손잡이를 감싸 쥔 모양을 남긴다. */
   drawWeaponAny(WARt, hx, hy, ang);
-  if(curHeroSplit()) armPosePaint('hand', _armTints);
+  handGripPaint(_armTints);
   /* ── v16.4.9 : 참격 궤적 — 손을 축으로 얇고 반투명한 슬래시 호 하나 ── */
   if(swinging && sp>.22){
     const L=weaponLen(WARt)*.92;
@@ -11174,6 +11202,7 @@ function drawHeroSprite(t){
   }
   /* ── 문명 시대별 추가 연출 : 룬·빛의 파편 (전사 앞) ── */
   try{ eraFrontFx(t,n); }catch(e){}
+  ctx.restore();          /* v16.5.2 : 몸통 변환 닫기 */
   ctx.restore();
   }finally{ AOC=_oA; OSC=_oO; }
 }
@@ -13263,103 +13292,9 @@ function mBodyRaw(kind,p,t){
     default: return bodyRaptor(p,t);
   }
 }
-/* v16.3 : 피격 표정 — 몬스터 스프라이트마다 실측한 눈 좌표(SPR_DEF[].eye)에
-   몬스터 변형(스케일 · 호흡 · 밀림 · 경직) 안에서 직접 그린다. 그래서 ×눈·눈물이
-   허공에 뜨지 않고 실제 눈 위에 정확히 얹힌다. */
-function drawMonHitFace(m,sk0){
-  const d=SPR_DEF[sk0];
-  if(!d || !d.eye || !d.eye.length) return;
-  const a=Math.min(1,(m.faceT||0)*4.5);
-  if(a<=0.02) return;
-  const h=d.h, w=h*(d.asp||1);
-  const cry=(m.face==='cry');
-  CTX.save();
-  CTX.globalAlpha*=a;
-  CTX.lineCap='round'; CTX.lineJoin='round';
-  /* v16.5.1 : 대추 X → 찌푸린 눈꺼풀(＞＜).
-     · 눈 좌표는 스프라이트 실측값(SPR_DEF.eye) 그대로 → 보스 2.0~2.3배에서도 눈 위에 놓인다
-     · 두꺼운 다크 외곽선 → 속옷 색 → 흰 하이라이트 3중 획으로 세포 셰이딩 그림에 맞춘다
-     · 눈이 짝이면 안쪽(중심)으로 ＞＜ 모양, 한짝이면 ＞
-     · 눈물 · 땀방울 · 눈가 잔금을 함께 그린다 */
-  const DK='rgba(40,22,12,.92)';
-  const IN='rgba(255,247,232,.97)';
-  const WET='rgba(170,226,255,.95)';
-  function lidPath(x,y,rx,ry,dir){
-    const tipx=x+rx*.80*dir;
-    const bx=x-rx*.66*dir;
-    CTX.beginPath();
-    CTX.moveTo(bx, y-ry);
-    CTX.quadraticCurveTo(x+rx*.06*dir, y-ry*.62, tipx, y);
-    CTX.quadraticCurveTo(x+rx*.06*dir, y+ry*.62, bx, y+ry);
-    CTX.quadraticCurveTo(x-rx*.34*dir, y, bx, y-ry);
-    CTX.closePath();
-  }
-  function lidShape(x,y,r,dir,sz){
-    /* dir=+1 : ＞(꼬리가 왼쪽) / -1 : ＜ */
-    const rx=r*1.24, ry=r*.94*sz;
-    /* ① 다크 외곽선 (조금 크게) */
-    CTX.fillStyle=DK;
-    lidPath(x,y,rx*1.14,ry*1.22,dir); CTX.fill();
-    /* ② 안쪽 흰 살 (눈꺼풀 결) */
-    CTX.fillStyle=IN;
-    lidPath(x,y,rx*.82,ry*.76,dir); CTX.fill();
-    /* ③ 눈가 그림자 : 끝쪽에 얇은 그늘 */
-    CTX.save();
-    CTX.globalAlpha*=.35; CTX.fillStyle='#5B3A22';
-    lidPath(x+rx*.16*dir, y, rx*.42, ry*.52, dir); CTX.fill();
-    CTX.restore();
-    /* ④ 속눈썹 : 바깥 꼬리에서 뻗는 짧은 획 */
-    CTX.strokeStyle=DK; CTX.lineWidth=Math.max(.5,r*.20);
-    CTX.beginPath();
-    CTX.moveTo(x-rx*.62*dir, y-ry*.72);
-    CTX.lineTo(x-rx*1.02*dir, y-ry*1.05);
-    CTX.moveTo(x-rx*.62*dir, y+ry*.72);
-    CTX.lineTo(x-rx*1.02*dir, y+ry*1.05);
-    CTX.stroke();
-    /* ⑤ 반짝임 */
-    CTX.fillStyle='rgba(255,255,255,.95)';
-    CTX.beginPath(); CTX.ellipse(x+rx*.10*dir, y-ry*.34, Math.max(.5,r*.11), Math.max(.5,r*.17), 0,0,6.2832); CTX.fill();
-  }
-  function tear(x,y,r,dir){
-    CTX.fillStyle=WET;
-    CTX.strokeStyle='rgba(26,52,80,.65)';
-    CTX.lineWidth=Math.max(.35,r*.10);
-    CTX.beginPath();
-    CTX.moveTo(x+dir*r*.10, y-r*.10);
-    CTX.quadraticCurveTo(x+dir*r*.34, y+r*.42, x+dir*r*.06, y+r*.46);
-    CTX.quadraticCurveTo(x-dir*r*.26, y+r*.40, x+dir*r*.10, y-r*.10);
-    CTX.closePath(); CTX.fill(); CTX.stroke();
-  }
-  function wrinkle(x,y,r,dir){
-    CTX.strokeStyle='rgba(48,26,14,.55)';
-    CTX.lineWidth=Math.max(.4,r*.11);
-    for(let i=0;i<2;i++){
-      CTX.beginPath();
-      CTX.moveTo(x+dir*r*(1.10+i*.22), y-r*.42+i*r*.30);
-      CTX.lineTo(x+dir*r*(1.52+i*.22), y-r*.24+i*r*.30);
-      CTX.stroke();
-    }
-  }
-  const mid=0;   /* 스프라이트 로컬 중심 x=0 */
-  for(let i=0;i<d.eye.length;i++){
-    const e=d.eye[i];
-    const x=-w/2+e[0]*w, y=-h+e[1]*h, r=Math.max(2.0,e[2]*h*1.02);
-    const dir=(d.eye.length>1) ? (x<mid?1:-1) : 1;
-    if(cry){
-      /* 울기 : 눈꺼풀을 감고 눈물이 흐름 */
-      lidShape(x,y,r,dir,.52);
-      tear(x+dir*r*.18, y+r*.95, r*1.15, dir);
-      tear(x-dir*r*.30, y+r*1.45, r*.85, dir);
-    }else{
-      /* 피격 : 찌푸린 ＞＜ */
-      const pulse=1+.10*Math.sin((m.faceT||0)*34+i*1.7);
-      lidShape(x,y,r,dir,pulse);
-      wrinkle(x+dir*r*1.05, y, r, dir);
-      if(i===0) tear(x+dir*r*.05, y+r*1.10, r*.95, dir);
-    }
-  }
-  CTX.restore();
-}
+/* v16.5.2 : 몬스터 피격 눈 오버레이(drawMonHitFace)를 완전히 걷어냈다.
+   얼굴 위에 흰 세모/× 눈이 덧그려져 2D 일러스트가 훼손되던 원인이었다.
+   피격 연출은 원래의 깔끔한 화이트 플래시 + 살짝 찌그러짐/밀림만 남긴다. */
 function drawMonster(m,t){
   const p=palFor(m);
   const crowd=R.monsters.length;
@@ -13421,9 +13356,6 @@ function drawMonster(m,t){
       mBody(m.kind,mWhitePal(),t);
       CTX.restore();
     }
-  }
-  if(hasSpr && m.faceT>0 && !m.dead){
-    try{ drawMonHitFace(m,sk0); }catch(e){}
   }
   /* v16.4 : 보호막 페이즈 — 보스 몸을 감싼 육각 보호막 */
   if(m.boss && m.shield>0 && !m.dead){
@@ -16859,7 +16791,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.5.1</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.5.2</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -18869,6 +18801,27 @@ const PATCH_V1651={
     ]}
   ]
 };
+/* v16.5.2 — 통짜 전사 · 깔끔한 피격 연출 복구 */
+const PATCH_V1652={
+  v:'v16.5.2 업데이트',
+  date:'2026-12-15',
+  sum:'전사를 잘라 붙이지 않은 통짜 일러스트로 되돌리고, 몬스터 얼굴 위에 덧그려지던 흰 눈을 걷어냈습니다.',
+  sections:[
+    {ic:'🗿', t:'통짜 전사', items:[
+      '팔을 잘라 어깨에서 돌리던 방식을 걷어내고, <b>몸통과 팔이 한 장으로 붙은 완성형 전사</b>를 그립니다. 팔이 가늘게 떨어져 꺾여 보이던 현상이 사라집니다.',
+      '6문명 전사 모두 그대로이고, 목·얼굴·갑옷은 v16.5.1 그대로입니다.'
+    ]},
+    {ic:'🪓', t:'자연스러운 휘두르기', items:[
+      '발은 땅에 붙인 채 <b>몸이 뒤로 젖혀졌다가 앞으로 실리며</b> 무기를 휘두릅니다. 준비 → 타격 → 팔로스루 → 복귀가 한 호흡으로 이어집니다.',
+      '무기 손잡이는 그림 속 <b>주먹 한가운데</b>에 쥐어져 손에서 떨어지지 않고, 휘두를 때 얇은 참격 호가 함께 그려집니다.',
+      '가만히 있을 때는 큰 무기가 <b>얼굴을 가리지 않게</b> 바깥으로 세워 둡니다.'
+    ]},
+    {ic:'👀', t:'몬스터 피격', items:[
+      '몬스터 얼굴 위에 흰 세모·× 눈을 덧그리던 연출을 <b>완전히 제거</b>했습니다. 해골 거미 여왕·티라노 같은 보스도 원래 일러스트 그대로 보입니다.',
+      '피격 순간에는 <b>깔끔한 흰 섬광과 살짝 밀리는 움찔거림</b>만 남깁니다.'
+    ]}
+  ]
+};
 const PATCH_V164={
   v:'v16.4 업데이트',
   date:'2026-12-13',
@@ -19225,6 +19178,18 @@ function mailPatchBoot(){
         m:'보스전 발 뜸 · 목/어깨 이음새 · 손에 쥰 무기 · 몬스터 피격 눈 · 스킬 연출 · 소환 1회 버튼!',
         rw:{crystal:12, tk:2}, days:3650});
       later(.9,function(){ toast('📬 v16.5.1 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.5.2 : 이번 버전 소식 */
+  if(M.pn16!=='v1652'){
+    M.pn16='v1652';
+    const has52=M.items.some(function(it){ return it.pnId==='v1652'; });
+    if(!has52){
+      mailAdd({mark:'🗿', kind:'patch', t:'v16.5.2 업데이트 안내', pn:PATCH_V1652, pnId:'v1652',
+        m:'통짜 전사 복귀 · 몸으로 휘두르는 스윙 · 몬스터 얼굴 위 흰 눈 제거!',
+        rw:{crystal:12, tk:2}, days:3650});
+      later(.9,function(){ toast('📬 v16.5.2 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -19724,7 +19689,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     startPromoPhase:startPromoPhase, promoPhaseCheck:promoPhaseCheck, dungeonHit:dungeonHit, dungeonSkill:dungeonSkill,
     critX:critX, statNow:statNow, statNext:statNext, ST:ST, STAT_ORDER:STAT_ORDER, STAT_MAIN:STAT_MAIN,
     drawDungeonHero:drawDungeonHero, dOrb:dOrb, dSlash:dSlash, eraBackFx:eraBackFx, eraFrontFx:eraFrontFx,
-    drawTurret:drawTurret, drawCamp:drawCamp, drawMonster:drawMonster, drawMonHitFace:drawMonHitFace, renderCodex:renderCodex, codexTabsHTML:codexTabsHTML,
+    drawTurret:drawTurret, drawCamp:drawCamp, drawMonster:drawMonster, renderCodex:renderCodex, codexTabsHTML:codexTabsHTML,
     monHp:monHp, monHpCurve:monHpCurve, bossHp:bossHp, monDmg:monDmg, monCoin:monCoin, monTtk:monTtk, stageKills:stageKills,
     killNeed:killNeed, chapterOf:chapterOf, CHAPS:CHAPS, chapStart:chapStart, chapEnd:chapEnd, MAX_STAGE:MAX_STAGE,
     startDungeon:startDungeon, skipDungeon:skipDungeon, endDungeon:endDungeon, dungeonMaxHp:dungeonMaxHp, D:D,
