@@ -6456,7 +6456,7 @@ function killBoss(m){
   if(Math.random()<.78){
     /* v16.5.3 : 항상 최고 근처 등급만 나오던 드랍 → 아래 등급이 흔하고 위 등급은 드물게 */
     const _maxW=maxDropTier();
-    const _baseW=clamp(1+Math.floor(st/26),1,_maxW);
+    const _baseW=clamp(1+Math.floor(st/38),1,_maxW);
     const _rw=Math.random();
     let dt=clamp(_baseW-(_rw<0.42?2:(_rw<0.72?1:0)),1,_maxW);
     if(Math.random()<0.07) dt=clamp(_baseW+1,1,_maxW);
@@ -6472,7 +6472,7 @@ function killBoss(m){
     /* v16.4.5 : 보스가 목걸이 · 반지도 가끔 떨어뜨린다 (무기보다 낮은 확률) */
     const ty=Math.random()<.5?'neck':'ring';
     const _maxA=Math.min(ACC_TIER_MAX, accTierCap());
-    const _baseA=clamp(1+Math.floor(st/26),1,_maxA);
+    const _baseA=clamp(1+Math.floor(st/38),1,_maxA);
     const _ra=Math.random();
     const at=clamp(_baseA-(_ra<0.42?2:(_ra<0.72?1:0))+((Math.random()<0.07)?1:0),1,_maxA);
     const it=accDef(ty).items[at-1];
@@ -8420,8 +8420,10 @@ function endDungeon(){
     const dpsv=Math.round(D.dmg/Math.max(1,D.time||15));
     /* v16.5.3 : DPS 19조인데 보석 +8 이던 보상을 화력(DPS)에 비례해 키운다 */
     const _dl=Math.log10(Math.max(10,dpsv));
-    gems=Math.round(3+Math.min(27,_dl*2)+(pct>=0.999?3:0));
-    if(dpsv>(S.dpsBest||0)){ S.dpsBest=dpsv; extra='🎯 최고 DPS 갱신!'; }
+    const _full=Math.round(3+Math.min(27,_dl*2)+(pct>=0.999?3:0));
+    const _newRec=dpsv>(S.dpsBest||0);
+    gems=_newRec?_full:Math.min(8,Math.round(_full*0.25));
+    if(_newRec){ S.dpsBest=dpsv; extra='🎯 최고 DPS 갱신! 보상 ×1'; }
     else extra=(S.dpsBest>0?('최고 DPS '+fmt(S.dpsBest)):'첫 DPS 기록!');
   } else if(mode==='promo'){
     if(cleared){
@@ -8526,7 +8528,7 @@ function endDungeon(){
       const _nx=Math.max(1,S.promo.tier||1);
       mailAdd({mark:'⚔️', kind:'promo', t:'승급전 '+pt+'단계 돌파!',
         m:'승급전 '+pt+'단계를 돌파했어요. 보상으로 받은 <b>영구 공격력 +2%</b>는 계속 쌓입니다. 다음은 <b>'+_nx+'단계</b>입니다.',
-        rw:{g:Math.min(60,6+pt*3), meat:1+Math.floor(pt/6)}, days:10});
+        rw:{g:Math.min(70,10+pt*3)}, days:10});
       toast('📬 승급 기념 우편이 도착했어요!');
     }catch(e){}
   }
@@ -18504,7 +18506,7 @@ function rwText(r){
   if(r.tkx) o.push('📘'+r.tkx+' (경험치 던전)');
   if(r.ess) o.push('🔮'+r.ess);
   if(r.coin) o.push('🦴'+fmt(r.coin));
-  if(r.meat) o.push('💎'+fmt(Math.max(1,Math.round(r.meat/10))));
+  if(r.meat) o.push('💠 다이아 '+fmt(Math.max(1,Math.round(r.meat/10))));
   if(r.xp) o.push('EXP +'+fmt(r.xp));
   if(r.wp) o.push('⚔️ 무기 '+r.wp+'회');
   if(r.ap) o.push('💍 장신구 '+r.ap+'회');
