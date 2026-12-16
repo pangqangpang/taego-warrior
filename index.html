@@ -1726,6 +1726,8 @@ body.tago-fs{ --satMin:20px; }
 .tkChip.gold .tv{color:#FFD37A}
 .tkChip.exp{border-color:rgba(96,226,200,.45);background:linear-gradient(180deg,rgba(96,226,200,.13),var(--card))}
 .tkChip.exp .tv{color:#8FE6D0}
+.tkChip.cry{border-color:rgba(120,190,255,.5);background:linear-gradient(180deg,rgba(90,170,255,.15),var(--card))}
+.tkChip.cry .tv{color:#9EE8FF}
 .supBanner{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:12px;margin-bottom:7px;
   background:linear-gradient(120deg,rgba(126,232,255,.12),rgba(240,180,62,.10)),var(--card);
   border:1px solid rgba(255,208,138,.30);text-align:left}
@@ -2292,6 +2294,7 @@ body.tago-store #hud{padding-top:calc(var(--satMin) + var(--sat))}
 /* 소환·던전 티켓 뱃지 색 구분 (골드 vs 경험치) */
 .tkGold{color:#FFD37A!important;background:rgba(240,180,62,.16)!important;border-color:rgba(255,214,130,.55)!important}
 .tkExp{color:#8FE6FF!important;background:rgba(70,190,240,.16)!important;border-color:rgba(140,225,255,.55)!important}
+.tkCry{color:#9EE8FF!important;background:rgba(90,170,255,.16)!important;border-color:rgba(140,225,255,.55)!important}
 .uwBox{border-radius:13px;padding:10px 11px;margin-bottom:9px;
   background:linear-gradient(135deg,#241C33,#131A24 70%);border:1px solid rgba(180,134,240,.38)}
 .uwHead{display:flex;align-items:center;gap:7px}
@@ -4784,18 +4787,23 @@ function lvBonusCrit(){ return Math.min(20,.16*(lvState().n-1)); }
 /* ---------------- 던전 티켓 (골드 · 경험치) ---------------- */
 const TICKMAX=30;   /* v16.5.6 : 폐지(한도 없음). 예전 코드 호환용으로 값만 남겨 둔다 */
 const TICKDAILY=6;   /* v16.1 : 하루 6장 */
+const TICKDAILY_C=3; /* v16.6.1 : 🧿 고대 결정 티켓 하루 3장 */
 function tickState(){
-  if(!S.tick || typeof S.tick!=='object') S.tick={g:TICKDAILY,x:TICKDAILY,day:todayKey()};
+  if(!S.tick || typeof S.tick!=='object') S.tick={g:TICKDAILY,x:TICKDAILY,c:TICKDAILY_C,day:todayKey()};
+  /* v16.6.1 : 기존 세이브에 🧿 고대 결정 티켓이 숫자로 없으면 3장으로 채운다 */
+  if(typeof S.tick.c!=='number') S.tick.c=TICKDAILY_C;
   const t=todayKey();
   if(S.tick.day!==t){
     S.tick.day=t;
     S.tick.g=Math.max(S.tick.g|0,TICKDAILY);
     S.tick.x=Math.max(S.tick.x|0,TICKDAILY);
+    S.tick.c=Math.max(S.tick.c|0,TICKDAILY_C);
     save();
   }
   /* v16.5.6 : 보유 한도(30장) 폐지 — 티켓은 제한 없이 쌓인다 */
   S.tick.g=Math.max(0,S.tick.g|0);
   S.tick.x=Math.max(0,S.tick.x|0);
+  S.tick.c=Math.max(0,S.tick.c|0);
   return S.tick;
 }
 function tickCount(k){ return tickState()[k]|0; }
@@ -8264,7 +8272,10 @@ function startDungeon(mode){
   if(mode==='trial' && trialDoneToday()){ toast('⏳ 오늘의 시련은 이미 완료했어요 · 다음 도전까지 '+trialLeftTxt()); return false; }
   const FREE=(mode==='tower'||mode==='trial'||mode==='promo'||mode==='dps');
   if(!FREE){
-    if(mode==='gold' || mode==='exp'){
+    if(mode==='crystal'){
+      /* v16.6.1 : 🧿 고대 결정 던전은 전용 티켓(c) 1장을 사용한다 (열쇠 X) */
+      if(!tickUse('c',1)){ toast('🧿 고대 결정 티켓이 없어요!'); return false; }
+    } else if(mode==='gold' || mode==='exp'){
       if(!tickUse(mode==='gold'?'g':'x',1)){ toast(tickIcon(mode==='gold'?'g':'x')+' '+(mode==='gold'?'골드':'경험치')+' 던전 티켓이 없어요!'); return false; }
     } else {
       if(S.dun.keys<=0){ toast('🗝️ 열쇠가 없어요!'); return false; }
@@ -9061,6 +9072,12 @@ function endDungeon(){
     else if(mode==='raid'){
       const _rt=Math.max(1,S.raid.tier||1);
       h+='<button class="bigBtn" data-d="again">'+(cleared?('다음 단계 도전 ('+_rt+'단계)'):('다시 도전 ('+_rt+'단계)'))+'</button>';
+    }
+    else if(mode==='crystal'){
+      /* v16.6.1 : 🧿 고대 결정 던전은 열쇠 대신 전용 티켓(c) */
+      const _ctk=tickCount('c');
+      if(crystalSweepReady()) h+='<button class="bigBtn gray small" data-d="sweep">⚡ 소탕하기 ('+tickIcon('c')+' 1)</button>';
+      h+='<button class="bigBtn" data-d="again">'+(cleared?'한 번 더':'다시 도전')+' ('+tickIcon('c')+' '+_ctk+')</button>';
     }
     else h+='<button class="bigBtn" data-d="again">한 번 더 (🗝️ '+keyCount()+')</button>';
     h+='<button class="bigBtn gray" data-d="out">나가기</button>';
@@ -16201,11 +16218,11 @@ function supplyBannerHTML(){
     '<span class="sx">'+(rd?'받기':'완료')+'</span></button>';
 }
 /* v16.4.7 : 골드 티켓(금색 🪙)과 경험치 티켓(청록 📘)을 한눈에 구분한다 */
-function tickIcon(k){ return k==='g'?'🪙':'📘'; }
-function tickLabel(k){ return k==='g'?'골드 티켓':'경험치 티켓'; }
+function tickIcon(k){ return k==='c'?'🧿':(k==='g'?'🪙':'📘'); }
+function tickLabel(k){ return k==='c'?'고대 결정 티켓':(k==='g'?'골드 티켓':'경험치 티켓'); }
 function tickChipHTML(k){
   const n=tickCount(k);
-  return '<div class="tkChip '+(k==='g'?'gold':'exp')+'">'+
+  return '<div class="tkChip '+(k==='c'?'cry':(k==='g'?'gold':'exp'))+'">'+
     '<span class="ti">'+tickIcon(k)+'</span><span class="tm"><span class="tt">'+tickLabel(k)+'</span><span class="tv">'+n+'장</span></span></div>';
 }
 function claimSupply(){
@@ -16236,7 +16253,7 @@ function panelContent(){
   const dIdx=dayNextIdx();
   /* v15.1 : 7일 출석은 우측 퀵 독(📅 출석)으로 일원화 → 컨텐츠 안의 중복 배너 제거 */
   if(sub==='dun'){
-    h+='<div class="tkRow">'+tickChipHTML('g')+tickChipHTML('x')+'</div>';
+    h+='<div class="tkRow">'+tickChipHTML('g')+tickChipHTML('x')+(crystalOpen()?tickChipHTML('c'):'')+'</div>';
     h+=contentCard({emo:'🪙',name:'골드 던전',mode:'gold',badge:'🪙 '+tickCount('g'),badgeCls:'tkGold',can:tickCount('g')>0,cls:'hot',
       desc:'황금 보스를 28초간 공략해 <b>🦴 코인</b>을 획득합니다. 🪙 <b>황금 고블린</b>을 탭하면 코인 보너스!',
       rec:'최고 '+((S.gd.best||0)?(S.gd.best+'단계'):'미클리어')+' · 다음 '+((S.gd.best||0)+1)+'단계 도전 가능'});
@@ -16246,15 +16263,16 @@ function panelContent(){
     /* v16.4.5 : 시련의 탑은 '시련' 탭으로 이동 (던전 탭에서는 뺐다) */
     /* v16.4.4 : 🧿 고대 결정 던전 (스테이지 400 개방) */
     if(crystalOpen()){
-      h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🗝️ '+k,can:k>0,cls:'hot2',
-        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다. 🧿 <b>맥동 방어막</b>을 깨면 과부하 폭발!',
+      const _tc=tickCount('c');
+      h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🧿 '+_tc+'장',badgeCls:'tkCry',can:_tc>0,cls:'hot2',
+        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다. 🧿 <b>맥동 방어막</b>을 깨면 과부하 폭발!<br>🧿 <b>하루 3장 충전</b> · 입장/소탕 🧿 1장',
         rec:'최고 🧿 '+(S.dun.cryBest||0)+'개 · 도전 '+fmt(S.dun.cryRuns||0)+'회 · 보유 🧿 '+fmtS(crystalCount())});
     } else {
       h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🔒 스테이지 '+CRYSTAL_STAGE,can:false,cls:'lock',
-        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다.',
+        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다. 🧿 <b>하루 3장 충전</b> · 입장/소탕 🧿 1장',
         rec:'스테이지 <b>'+CRYSTAL_STAGE+'</b> 달성 시 개방 · 현재 <b>'+(S.bestStage||1)+'</b>'});
     }
-    h+='<div class="hint">🎫 골드·경험치 티켓은 <b>매일 6장</b>씩 충전됩니다. 🗝️ 열쇠는 20분마다 1개 충전됩니다 (최대 '+KEYMAX+'개).</div>';
+    h+='<div class="hint">🎫 골드·경험치 티켓은 <b>매일 6장</b>, 🧿 고대 결정 티켓은 <b>매일 3장</b>씩 충전됩니다. 🗝️ 열쇠는 20분마다 1개 충전됩니다 (최대 '+KEYMAX+'개).</div>';
   } else if(sub==='end'){
     /* v16.4.5 : 시련 탭 — 🗼 시련의 탑 + ⏳ 일일 시련의 탑 (월드 보스·보물 탐험은 뺐다) */
     h+=contentCard({emo:'🗼',name:'시련의 탑',mode:'tower',badge:'무료',can:true,cls:'hot',
@@ -17717,7 +17735,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.6.0</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.6.1</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -18165,16 +18183,18 @@ const DUNINFO={
     desc:'경험치 결정을 25초간 공격합니다. 입힌 피해에 비례해 전사 EXP를 획득하며, 단계가 높을수록 효율이 높아집니다. 주기적으로 생기는 <b>📘 경험치 수정</b>을 탭(또는 스킬)으로 깨면 <b>EXP +15% · 공격 속도 +30%</b> 버프를 얻습니다. 📘 경험치 티켓 1장을 사용합니다.'},
   /* v16.4.4 : 🧿 고대 결정 던전 — 스테이지 400 달성 시 개방 */
   crystal:{emo:'🧿',name:'고대 결정 던전',time:'30초',reward:'🧿 고대 결정 3~25개',key:1,
-    desc:'고대 결정 수호자를 30초간 공격합니다. 입힌 피해와 현재 스테이지에 비례해 🧿 고대 결정을 획득합니다. 수호자가 <b>맥동 방어막</b>을 펼칠 때 탭(또는 스킬)으로 깨면 <b>과부하 폭발</b>로 큰 피해와 추가 고대 결정을 얻습니다. 스테이지 4000 달성 시 개방되며, 획득한 결정은 장비 탭의 🔨 초월 해금에 쓰입니다.'}
+    desc:'고대 결정 수호자를 30초간 공격합니다. 입힌 피해와 현재 스테이지에 비례해 🧿 고대 결정을 획득합니다. 수호자가 <b>맥동 방어막</b>을 펼칠 때 탭(또는 스킬)으로 깨면 <b>과부하 폭발</b>로 큰 피해와 추가 고대 결정을 얻습니다. 스테이지 4000 달성 시 개방되며, 획득한 결정은 장비 탭의 🔨 초월 해금에 쓰입니다. 🧿 고대 결정 티켓 1장을 사용합니다 (매일 3장 충전).'}
 };
 function renderDungeonInfo(mode){
   const d=DUNINFO[mode]||DUNINFO.mammoth;
   recalc();
   const k=keyCount();
   const isTier=(mode==='gold'||mode==='exp');
+  const isCry=(mode==='crystal');   /* v16.6.1 : 🧿 고대 결정 던전은 전용 티켓(c)을 쓴다 */
+  const tkK= isCry?'c':(mode==='gold'?'g':'x');
   const dT= mode==='gold'?(S.gd.tier||1):(mode==='exp'?(S.xd.tier||1):0);
   const best= mode==='gold'?(S.gd.best||0):(mode==='exp'?(S.xd.best||0):0);
-  const tk= mode==='gold'?tickCount('g'):(mode==='exp'?tickCount('x'):0);
+  const tk= mode==='gold'?tickCount('g'):(mode==='exp'?tickCount('x'):(isCry?tickCount('c'):0));
   let rec='';
   if(mode==='mammoth') rec='최고 피해 <b>'+fmt(S.dun.best||0)+'</b>';
   else if(mode==='meat') rec='최고 기록 <b>'+fmt(S.dun.meatBest||0)+'</b>';
@@ -18201,27 +18221,27 @@ function renderDungeonInfo(mode){
   }
   h+='<div class="dl"><b>제한 시간</b><span>'+d.time+'</span><b>보상</b><span>'+d.reward+'</span>'+
      '<b>기록</b><span>'+rec+'</span>'+
-     '<b>'+(isTier?(tickIcon(mode==='gold'?'g':'x')+' '+tickLabel(mode==='gold'?'g':'x')):'열쇠')+'</b><span>'+(isTier?(tk+'장'):(d.key?(k+' / '+KEYMAX+(k<KEYMAX?' ('+dur(nextKeyMs()/1000)+' 후 +1)':'')):'필요 없음'))+'</span></div>';
+     '<b>'+((isTier||isCry)?(tickIcon(tkK)+' '+tickLabel(tkK)):'열쇠')+'</b><span>'+((isTier||isCry)?(tk+'장'+(isCry?' · 하루 3장 충전':'')):(d.key?(k+' / '+KEYMAX+(k<KEYMAX?' ('+dur(nextKeyMs()/1000)+' 후 +1)':'')):'필요 없음'))+'</span></div>';
   const locked=(mode==='crystal' && !crystalOpen());
   const trialDone=(mode==='trial' && trialDoneToday());
   const trialStart=(mode==='trial')?trialStartFloor():0;
-  const can=locked?false:(trialDone?false:(isTier?tk>0:(d.key?k>0:true)));
+  const can=locked?false:(trialDone?false:((isTier||isCry)?tk>0:(d.key?k>0:true)));
   h+='<button class="bigBtn" data-act="dstart" data-m="'+mode+'" '+(can?'':'disabled')+'>'+
      (locked?('🔒 스테이지 '+CRYSTAL_STAGE+' 달성 후 개방')
        :(trialDone?('⏳ 오늘 도전 완료 · 다음 도전까지 '+trialLeftTxt())
-       :(can?(isTier?('입장하기 ('+tickIcon(mode==='gold'?'g':'x')+' 1)'):(d.key?'입장하기 (🗝️ 1)':(mode==='trial'?('입장하기 · '+trialStart+'층 시작'):'입장하기')))
-       :(isTier?(tickIcon(mode==='gold'?'g':'x')+' '+tickLabel(mode==='gold'?'g':'x')+'이 없어요'):'🗝️ 열쇠가 없어요'))))+ '</button>';
+       :(can?((isTier||isCry)?('입장하기 ('+tickIcon(tkK)+' 1)'):(d.key?'입장하기 (🗝️ 1)':(mode==='trial'?('입장하기 · '+trialStart+'층 시작'):'입장하기')))
+       :((isTier||isCry)?(tickIcon(tkK)+' '+tickLabel(tkK)+'이 없어요'):'🗝️ 열쇠가 없어요'))))+ '</button>';
   if(mode==='trial') h+='<div class="hint" style="text-align:center">⏳ 하루 1회 도전 · 층마다 제한 시간 <b>12초</b> · 첫 도전 1층, 다음 날은 최고 기록 -5층 근처에서 시작합니다.<br>도전이 끝나면 돌파한 층만큼 보상을 <b>한꺼번에 정산</b>합니다.</div>';
   /* v16.5.9 : 예전 '결과 보기' 버튼을 없애고 그 자리에 '⚡ 소탕하기'를 둔다
      · 골드·경험치 : 이미 깬 단계를 티켓 1장으로 즉시 정산 (도전 단계가 최고 단계보다 높으면 최고 단계로)
-     · 고대 결정 : 한 번이라도 수호자를 격파한 기록이 있으면 열쇠 1개로 즉시 정산 */
+     · 고대 결정 : 한 번이라도 수호자를 격파한 기록이 있으면 🧿 고대 결정 티켓 1장으로 즉시 정산 */
   if(isTier){
     if(best>=1){
       const sw=Math.min(dT,best);
       h+='<button class="bigBtn gray small" data-act="dsweep" data-m="'+mode+'" data-t="'+sw+'">⚡ '+sw+'단계 소탕 ('+tickIcon(mode==='gold'?'g':'x')+' 1)</button>';
     }
   } else if(mode==='crystal' && !locked && crystalSweepReady()){
-    h+='<button class="bigBtn gray small" data-act="dsweep" data-m="crystal">⚡ 소탕하기 (🗝️ 1)</button>';
+    h+='<button class="bigBtn gray small" data-act="dsweep" data-m="crystal">⚡ 소탕하기 ('+tickIcon('c')+' 1)</button>';
   }
   if(mode==='raid' && (S.raid.tier||1)>1){
     h+='<button class="bigBtn gray small" data-act="tierdown">단계 낮추기 ('+((S.raid.tier||1)-1)+'단계)</button>';
@@ -18231,20 +18251,18 @@ function renderDungeonInfo(mode){
 }
 /* ---------------- 던전 소탕 (클리어한 단계 즉시 정산) ---------------- */
 function sweepDungeon(mode,tier){
-  /* v16.5.9 : 🧿 고대 결정 던전도 소탕 대상에 넣는다 (열쇠 1개) */
+  /* v16.6.1 : 🧿 고대 결정 던전 소탕은 전용 티켓(c) 1장을 쓴다 (열쇠 X) */
   if(mode==='crystal'){
-    regenKeys();
     if(!crystalOpen()){ toast('🧿 스테이지 '+CRYSTAL_STAGE+' 달성 후 개방돼요'); return false; }
     if(!crystalSweepReady()){ toast('먼저 고대 결정 수호자를 한 번 격파해야 소탕할 수 있어요'); return false; }
-    if((S.dun.keys|0)<=0){ toast('🗝️ 열쇠가 없어요!'); return false; }
-    S.dun.keys--;
-    if(S.dun.keyAt===0) S.dun.keyAt=nowMs();
+    if(!tickUse('c',1)){ toast('🧿 고대 결정 티켓이 없어요!'); return false; }
     S.dun.runs=(S.dun.runs||0)+1;
     S.dun.cryRuns=(S.dun.cryRuns||0)+1;
     prog('dun',1);
     /* 클리어와 같은 기준(피해 100% + 스테이지 보정)으로 정산한다 */
     const stBonus=Math.min(6,Math.floor(Math.max(0,(S.bestStage||1)-CRYSTAL_STAGE)/300));
-    const got=clamp(3+16+stBonus,3,25);
+    /* v16.6.1 : endDungeon(pct=1·cleared=true·과부하 0)의 기본 보상과 같은 식 */
+    const got=clamp(Math.round(3+16*1+stBonus)+0,3,25);
     const cry=addCrystal(got);
     const gems=addGems(3);
     if(got>(S.dun.cryBest||0)) S.dun.cryBest=got;
@@ -18261,12 +18279,14 @@ function sweepDungeon(mode,tier){
   S.dun.runs=(S.dun.runs||0)+1;
   prog('dun',1);
   if(mode==='gold'){
-    const coins=addCoins(Math.round(monCoin(S.stage)*(55+45*T)*1.35));
+    /* v16.6.1 : 실제 클리어 기본 보상(endDungeon pct=1·cleared·고블린 0)과 같은 식 */
+    const coins=addCoins(Math.round(monCoin(S.stage)*(9+5*T)*1.35));
     const gems=addGems(Math.round(2+T*.6));
     save(); sfx('coin');
     toast('⚡ 소탕 완료 · 🦴 '+fmt(coins)+' · 💎'+gems);
   } else {
-    const ex=addExp(Math.round(lvNeed(lvState().n)*.42+84*T));
+    /* v16.6.1 : 실제 클리어 기본 보상(endDungeon pct=1·cleared·공명 0)과 같은 식 */
+    const ex=addExp(Math.round((lvNeed(lvState().n)*.30+60*T)*1.4));
     const gems=addGems(Math.round(2+T*.5));
     save(); sfx('level');
     toast('⚡ 소탕 완료 · EXP +'+fmt(ex)+' · 💎'+gems);
@@ -18759,9 +18779,11 @@ function bind(){
     if(act==='again'){
       const mode=D.mode;
       if(mode==='tower'||mode==='promo'||mode==='dps'||mode==='trial'){ startDungeon(mode); }
-      else if(mode==='gold'||mode==='exp'){
-        if(tickCount(mode==='gold'?'g':'x')>0) startDungeon(mode);
-        else { toast(tickIcon(mode==='gold'?'g':'x')+' '+tickLabel(mode==='gold'?'g':'x')+'이 없어요'); }
+      else if(mode==='gold'||mode==='exp'||mode==='crystal'){
+        const _tk=mode==='gold'?'g':(mode==='exp'?'x':'c');
+        if(tickCount(_tk)>0) startDungeon(mode);
+        else if(mode==='crystal') toast('🧿 고대 결정 티켓이 없어요!');
+        else { toast(tickIcon(_tk)+' '+tickLabel(_tk)+'이 없어요'); }
       }
       else if(keyCount()>0){ startDungeon(mode); }
       else { dRes.hidden=true; closeDungeon(); }
@@ -19415,6 +19437,7 @@ function rwText(r){
   if(r.tk) o.push('🪙'+r.tk+' · 📘'+r.tk);
   if(r.tkg) o.push('🪙'+r.tkg+' (골드 던전)');
   if(r.tkx) o.push('📘'+r.tkx+' (경험치 던전)');
+  if(r.tkc) o.push('🧿'+r.tkc+' (고대 결정 던전)');
   if(r.ess) o.push('🔮'+r.ess);
   if(r.coin) o.push('🦴'+fmt(r.coin));
   if(r.xp) o.push('EXP +'+fmt(r.xp));
@@ -19458,6 +19481,7 @@ function mailGrant(it){
   if(r.tk>0){ tickAdd('g',r.tk); tickAdd('x',r.tk); got.push('🪙'+r.tk+' · 📘'+r.tk); }
   if(r.tkg>0){ tickAdd('g',r.tkg); got.push('🪙'+r.tkg); }
   if(r.tkx>0){ tickAdd('x',r.tkx); got.push('📘'+r.tkx); }
+  if(r.tkc>0){ tickAdd('c',r.tkc); got.push('🧿'+r.tkc); }
   if(r.ess>0){ const e2=addEssence(r.ess); got.push('🔮'+e2); }
   if(r.coin>0){ const c=addCoins(r.coin); got.push('🦴'+fmt(c)); }
   if(r.xp>0){ const x=addExp(r.xp); got.push('EXP +'+fmt(x)); }
@@ -19900,6 +19924,25 @@ const PATCH_V1656={
 };
 /* v16.5.7 — 28문명 턱 얼룩 제거 · 목선 정리 */
 /* v16.5.8 — 29~41문명 전용 옷 · 문명 연구 최대 레벨 상향 */
+/* v16.6.1 — 🧿 고대 결정 던전 전용 티켓 · 소탕 보상 = 실제 클리어 기본 보상 */
+const PATCH_V1661={
+  v:'v16.6.1 업데이트',
+  date:'2026-12-16',
+  sum:'고대 결정 던전이 열쇠 대신 전용 티켓을 쓰고 매일 3장 충전됩니다. 소탕 보상이 실제 클리어 기본 보상과 똑같이 맞춰집니다.',
+  sections:[
+    {ic:'🧿', t:'고대 결정 던전 전용 티켓', items:[
+      '이제 고대 결정 던전은 🗝️ 열쇠 대신 <b>🧿 고대 결정 티켓</b>을 1장 사용합니다. 입장과 소탕 모두 🧿 1장입니다.',
+      '🧿 고대 결정 티켓은 <b>매일 3장</b> 충전되며, 보유 상한 없이 쌓입니다.',
+      '컨텐츠 탭 고대 결정 던전 카드와 안내 창에서 보유 티켓(🧿 N장)과 비용(🧿 1)을 바로 확인할 수 있습니다.',
+      '기존 세이브에 없던 🧿 고대 결정 티켓은 자동으로 3장이 채워집니다. 열쇠·골드·경험치 티켓·재화는 그대로입니다.'
+    ]},
+    {ic:'⚡', t:'소탕 보상 통일', items:[
+      '<b>🪙 골드 던전 소탕</b> 코인이 실제 클리어 기본 보상보다 6~9배 많던 계산식을 바로잡아 실제 클리어 기본 보상과 100% 똑같이 맞췄습니다.',
+      '<b>📘 경험치 던전 · 🧿 고대 결정 던전 소탕</b> 보상도 실제 클리어 기본 보상(던전 기믹 보너스 제외)과 같은 식으로 맞췄습니다.',
+      '던전 입장·전투·기믹·시련의 탑 등 다른 내용은 바뀌지 않았습니다.'
+    ]}
+  ]
+};
 /* v16.6.0 — 일일 시련의 탑 · 던전 기믹 · 전투 연출 · 장비 비교/미리보기 */
 const PATCH_V1660={
   v:'v16.6.0 업데이트',
@@ -20469,6 +20512,18 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.6.1 : 이번 버전 소식 — 고대 결정 티켓 · 소탕 보상 통일 */
+  if(M.pn24!=='v1661'){
+    M.pn24='v1661';
+    const has61=M.items.some(function(it){ return it.pnId==='v1661'; });
+    if(!has61){
+      mailAdd({mark:'🧿', kind:'patch', t:'v16.6.1 업데이트 안내', pn:PATCH_V1661, pnId:'v1661',
+        m:'🧿 고대 결정 던전 전용 티켓 · ⚡ 소탕 보상 통일!',
+        rw:{crystal:12, tkc:2}, days:3650});
+      later(.9,function(){ toast('📬 v16.6.1 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.5.2 : 이번 버전 소식 */
   if(M.pn16b!=='v1652'){
     M.pn16b='v1652';   /* v16.5.9 : v16.5.3 과 같은 pn16 키를 쓰고 있어 매 부팅마다 다시 검사되던 것을 분리 */
@@ -20743,6 +20798,7 @@ function evtClaimTier(i){
   if(r.tk>0){ tickAdd('g',r.tk); tickAdd('x',r.tk); got.push('🪙'+r.tk+' · 📘'+r.tk); }
   if(r.tkg>0){ tickAdd('g',r.tkg); got.push('🪙'+r.tkg); }
   if(r.tkx>0){ tickAdd('x',r.tkx); got.push('📘'+r.tkx); }
+  if(r.tkc>0){ tickAdd('c',r.tkc); got.push('🧿'+r.tkc); }
   if(r.ess>0){ got.push('🔮'+addEssence(r.ess)); }
   if(r.coin>0){ got.push('🦴'+fmt(addCoins(r.coin))); }
   if(r.xp>0){ got.push('EXP +'+fmt(addExp(r.xp))); }
@@ -20996,7 +21052,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     dGimTapWorld:dGimTapWorld, dGimSpawnGold:dGimSpawnGold, dGimSpawnExp:dGimSpawnExp, dGimHitActive:dGimHitActive,
     dGimInterrupt:dGimInterrupt, dGimStartPat:dGimStartPat, dGimFirePat:dGimFirePat, dGimCrystalBreak:dGimCrystalBreak,
     tickDGim:tickDGim, weaponCmp:weaponCmp, accCmpOf:accCmpOf, statNextN:statNextN, fmtCmpPct:fmtCmpPct, fmtMul:fmtMul,
-    PATCH_V1660:PATCH_V1660,
+    PATCH_V1660:PATCH_V1660, PATCH_V1661:PATCH_V1661, TICKDAILY_C:TICKDAILY_C,
     dealDamage:dealDamage, killBoss:killBoss, bossBurst:bossBurst, enemyAttack:enemyAttack, addText:addText, drawTexts:drawTexts, shakeIt:shakeIt, fxOn:fxOn, dmgNumOn:dmgNumOn, shakeFxOn:shakeFxOn,
     SKINS:SKINS, skinNow:skinNow, skinOwn:skinOwn, skinBonus:skinBonus, pickSkin:pickSkin, renderSkins:renderSkins, skinFix:skinFix, addEssence:addEssence,
     questBarPick:questBarPick, refreshQuestBar:refreshQuestBar, questClaim:questClaim, BOSS_TL:BOSS_TL,
