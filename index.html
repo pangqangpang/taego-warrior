@@ -3431,6 +3431,24 @@ html body #tabs .tab .tdot{
   html body #tabs .tab i svg.rico{width:21px;height:21px}
 }
 </style>
+<style id="v1691-fixes">
+/* =====================================================================
+   v16.9.1 · 메모 4건 : 합성 가능 표시(빨간 동그라미) — 나머지는 스크립트에서 고쳤다
+   ===================================================================== */
+/* 장비 서브탭(무기·목걸이·반지) 우상단 빨간 점 */
+html body .subTabs button{position:relative}
+html body .subTabs button .sdot{
+  position:absolute;top:3px;right:4px;width:6px;height:6px;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#FFA08E,#E01E14 72%);
+  box-shadow:0 0 0 1px rgba(12,6,4,.9),0 0 6px rgba(255,64,44,.9);
+}
+/* 합성 가능한 장비 카드(.wcard) 우상단 빨간 점 */
+html body .wcard .mrgDot{
+  position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;z-index:3;
+  background:radial-gradient(circle at 34% 30%,#FFB0A0,#DF1D12 72%);
+  box-shadow:0 0 0 1.2px rgba(10,5,4,.9),0 0 7px rgba(255,66,46,.95);
+}
+</style>
 </head>
 <body>
 <svg id="v9defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs><linearGradient id="v9gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4CB"/><stop offset=".33" stop-color="#F1C97C"/><stop offset=".72" stop-color="#C88E36"/><stop offset="1" stop-color="#8B5C1B"/></linearGradient><linearGradient id="v9goldd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7BA66"/><stop offset=".48" stop-color="#B47B2A"/><stop offset="1" stop-color="#77470E"/></linearGradient><linearGradient id="v9goldl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9E2"/><stop offset=".45" stop-color="#FFE3A6"/><stop offset="1" stop-color="#E0A94C"/></linearGradient><linearGradient id="v9paper" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFFCF2"/><stop offset=".58" stop-color="#F1E0BC"/><stop offset="1" stop-color="#CBB284"/></linearGradient><linearGradient id="v9teal" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#96ECCA"/><stop offset=".42" stop-color="#35A98B"/><stop offset="1" stop-color="#0F5347"/></linearGradient><linearGradient id="v9steel" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#F8FDFF"/><stop offset=".38" stop-color="#BDCFDE"/><stop offset=".76" stop-color="#7C8FA1"/><stop offset="1" stop-color="#52606C"/></linearGradient><linearGradient id="v9steeld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9AACBC"/><stop offset=".5" stop-color="#67798A"/><stop offset="1" stop-color="#3B4753"/></linearGradient><linearGradient id="v9bronze" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#F5D39C"/><stop offset=".5" stop-color="#C08B4A"/><stop offset="1" stop-color="#77501F"/></linearGradient><linearGradient id="v9crim" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FFA184"/><stop offset=".45" stop-color="#D53C22"/><stop offset="1" stop-color="#861B0A"/></linearGradient><linearGradient id="v9violet" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#EDD6FF"/><stop offset=".34" stop-color="#B278F2"/><stop offset=".74" stop-color="#7A38C2"/><stop offset="1" stop-color="#461B80"/></linearGradient><linearGradient id="v9cyan" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#F0FCFF"/><stop offset=".38" stop-color="#7FDDFF"/><stop offset="1" stop-color="#1B7BA4"/></linearGradient><linearGradient id="v9wood" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#CD9E66"/><stop offset=".5" stop-color="#95622E"/><stop offset="1" stop-color="#57350F"/></linearGradient><linearGradient id="v9flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF7B8"/><stop offset=".38" stop-color="#FFB13A"/><stop offset=".78" stop-color="#F26312"/><stop offset="1" stop-color="#C22C05"/></linearGradient><linearGradient id="v9emerald" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#D6FFE2"/><stop offset=".5" stop-color="#46C07A"/><stop offset="1" stop-color="#12653A"/></linearGradient><linearGradient id="v9white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCEBFF"/></linearGradient></defs></svg>
@@ -5382,7 +5400,7 @@ function bossName(stage){ return bossDef(stage).name; }
 /* ---------------- 피버 타임 ---------------- */
 const FEVER={need:100, dur:12, hit:.6, kill:6, bossHit:1.1, atk:2, spd:2};
 /* ---------------- 도감 ---------------- */
-const CODEX_REWARD={mon:1, wp:1, acc:1, rl:1};
+const CODEX_REWARD={mon:10, wp:10, acc:10, rl:10};   /* v16.9.1 : 다이아 보상 10배 (1 → 10). 이미 수령한 기록은 건드리지 않는다 */
 const CODEX_BONUS=.0012;
 /* ---------------- 상태 ---------------- */
 function newGame(){
@@ -8452,6 +8470,21 @@ function mergeReadyCount(){
     if((S.weapon.count[WEAPONS[t-1].id]||0)>=WMERGE) n++;
   }
   return n;
+}
+/* v16.9.1 : 카드 한 장이 '지금 합성 가능'한지 — 전체 합성과 똑같은 조건(경계 · 잠긴 등급 제외) */
+function wMergeReady(w){
+  if(!w) return false;
+  if((S.weapon.count[w.id]||0)<WMERGE) return false;
+  if(wBoundary(w.tier)) return false;
+  const dst=WEAPONS[w.tier];
+  return !!dst && !tierLocked(dst.tier);
+}
+function accMergeReadyItem(type,it){
+  if(!it) return false;
+  const a=accState(type);
+  if((a.count[it.id]||0)<WMERGE) return false;
+  if(aBoundary(it.tier)) return false;
+  return (it.tier+1)<=accTierCap(type);
 }
 function mergeBatch(){
   const out=[];
@@ -16714,6 +16747,7 @@ function wcardHTML(w){
     '<span class="cbar"><i style="width:'+(p*100).toFixed(0)+'%"></i></span>'+
     '<span class="cnt">'+cnt+'/'+WMERGE+'</span>'+
     (eq?'<span class="eqTag">장착</span>':'')+
+    (wMergeReady(w)?'<span class="mrgDot" aria-hidden="true"></span>':'')+
     (gi>=5?('<span class="wpass" style="--pc:'+g.c+'">'+WPASS.filter(function(p){ return gi>=p.g; }).slice(-1)[0].m+' 패시브</span>'):'')+
     '</button>';
 }
@@ -16810,6 +16844,7 @@ function gearAcc(type){
       '<span class="cbar"><i style="width:'+(p*100).toFixed(0)+'%"></i></span>'+
       '<span class="cnt">'+c2+'/'+WMERGE+'</span>'+
       (eq2?'<span class="eqTag">장착</span>':'')+
+      (accMergeReadyItem(type,x)?'<span class="mrgDot" aria-hidden="true"></span>':'')+
       '</button>';
   }).join('')+'</div>';
   h+='<div class="hint">'+def.name+'는 <b>장신구 소환</b>에서 얻고, 같은 단계 <b>'+WMERGE+'개</b>를 합성하면 한 단계 위가 돼요. <b>장착한 1개</b>의 착용 효과와, 보유한 모든 '+def.name+'의 <b>공격력 보너스</b>가 함께 적용돼요.</div>';
@@ -16981,12 +17016,14 @@ function craftAccGear(type,idx){
   return true;
 }
 
+/* v16.9.1 : 합성 가능한 서브탭 · 카드에 빨간 동그라미 (유물은 합성이 없어 표시하지 않는다) */
+function gearSubDot(on){ return on?'<span class="sdot" aria-hidden="true"></span>':''; }
 function panelGear(){
   const sub=ui().sub||'weapon';
   let h='<div class="subTabs">'+
-    '<button data-act="sub2" data-v="weapon" class="'+(sub==='weapon'?'on':'')+'">무기</button>'+
-    '<button data-act="sub2" data-v="neck" class="'+(sub==='neck'?'on':'')+'">목걸이</button>'+
-    '<button data-act="sub2" data-v="ring" class="'+(sub==='ring'?'on':'')+'">반지</button>'+
+    '<button data-act="sub2" data-v="weapon" class="'+(sub==='weapon'?'on':'')+'">무기'+gearSubDot(mergeReadyCount()>0)+'</button>'+
+    '<button data-act="sub2" data-v="neck" class="'+(sub==='neck'?'on':'')+'">목걸이'+gearSubDot(accMergeReady('neck')>0)+'</button>'+
+    '<button data-act="sub2" data-v="ring" class="'+(sub==='ring'?'on':'')+'">반지'+gearSubDot(accMergeReady('ring')>0)+'</button>'+
     '<button data-act="sub2" data-v="relic" class="'+(sub==='relic'?'on':'')+'">유물</button>'+
     '</div>';
   /* v15 : 유물은 보유만으로 적용되는 패시브라 장착·합성이 없어 액션 바를 숨긴다 */
@@ -17369,10 +17406,11 @@ function contentCard(o){
 function supplyReady(){ return !(S.sup && S.sup.day===todayKey()); }
 function supplyBannerHTML(){
   const rd=supplyReady();
+  /* v16.9.1 : 예전 🎫 대신 던전 카드 · 상단 티켓 바와 같은 티켓 아이콘(tickIcon : 골드 🪙 · 경험치 📘)을 쓴다 */
   return '<button class="supBanner'+(rd?' ready':'')+'" data-act="claimsup">'+
     '<span class="si">🎁</span>'+
     '<span class="sm"><span class="st">일일 무료 보급</span>'+
-    '<span class="ss">'+(rd?'💎 다이아 · 🎫 티켓 2장':'오늘 보급 완료 · 내일 또 만나요')+'</span></span>'+
+    '<span class="ss">'+(rd?('💎 다이아 · '+tickIcon('g')+' 골드 · '+tickIcon('x')+' 경험치'):'오늘 보급 완료 · 내일 또 만나요')+'</span></span>'+
     '<span class="sx">'+(rd?'받기':'완료')+'</span></button>';
 }
 /* v16.4.7 : 골드 티켓(금색 🪙)과 경험치 티켓(청록 📘)을 한눈에 구분한다 */
@@ -17392,7 +17430,7 @@ function claimSupply(){
   const gems=addGems(300);   /* v16.7.1 : 보급 다이아 상향 */
   const meat=addMeat(6);
   save(); sfx('gem'); pulseChip('chipGem');
-  toast('🎁 보급 완료 · 💎 다이아 +'+(gems+meat)+' · 🎫+2');
+  toast('🎁 보급 완료 · 💎 다이아 +'+(gems+meat)+' · '+tickIcon('g')+'+1 '+tickIcon('x')+'+1');
   buildPanel(); updateHUD();
   return true;
 }
@@ -17477,7 +17515,9 @@ function updateAfford(){
   if(!btns) return;
   for(let i=0;i<btns.length;i++){
     const b=btns[i];
-    const c=parseInt(b.getAttribute('data-cost'),10)||0;
+    /* v16.9.1 : 1e21 이상 비용은 문자열이 '1.4763404133303735e+25' 처럼 지수 표기라
+       parseInt 가 앞자리만 읽어(1) 코인이 모자라도 살 수 있는 것처럼 보였다 → Number 로 읽는다 */
+    const c=Number(b.getAttribute('data-cost'))||0;
     const act=b.getAttribute('data-act');
     let ok=false;
     if(act==='stat'||act==='enh'||act==='turret'||act==='camp'||act==='holdbuy') ok=S.coins>=c;
@@ -17812,7 +17852,7 @@ function renderCodex(){
         return codexCell('rl',it.id,null,it.name,it.id,rr.color);
       }).join('')+'</div>';
   }
-  h+='<div class="hint">등록 1개당 <b>공격력·체력 +'+(CODEX_BONUS*100).toFixed(2)+'%</b> 영구 적용 · 등록한 항목은 💎 보상을 받을 수 있어요.</div>';
+  h+='<div class="hint">등록 1개당 <b>공격력·체력 +'+(CODEX_BONUS*100).toFixed(2)+'%</b> 영구 적용 · 등록한 항목마다 <b>💎 '+(CODEX_REWARD.wp||10)+'</b> 보상을 받을 수 있어요.</div>';
   openSheet('📖 도감', h);
 }
 function doCodexClaim(k,id){
@@ -18894,7 +18934,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.9.0</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.9.1</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -21450,6 +21490,32 @@ const PATCH_V1656={
 /* v16.5.8 — 29~41문명 전용 옷 · 문명 연구 최대 레벨 상향 */
 /* v16.8.1 — ⏪ 버튼·UI 색감 원복 (고급 장신구 그림 · 버그 수정은 유지) */
 /* v16.9.0 — ✨ 상·하단 메뉴 버튼 개편 · ⚡ 스킬 이펙트 14종 전면 교체 */
+/* v16.9.1 — 🔧 보급 티켓 아이콘 · 강화 버튼 색 · 합성 표시 · 도감 다이아 10배 */
+const PATCH_V1691={
+  v:'v16.9.1 업데이트',
+  date:'2026-12-17',
+  sum:'메모로 알려주신 네 가지를 고쳤습니다. 일일 보급의 옛 티켓 아이콘, 코인이 모자란데도 금색으로 켜지던 강화 버튼, 합성할 장비를 찾기 어려웠던 장비 화면, 도감 다이아 보상을 손봤습니다.',
+  sections:[
+    {ic:'🎁', t:'일일 무료 보급 아이콘', items:[
+      '컨텐츠 탭 <b>일일 무료 보급</b>의 옛 🎫 표시를 없애고, 골드 던전·상단 티켓 바와 같은 <b>🪙 골드 티켓 · 📘 경험치 티켓</b> 아이콘으로 바꿨습니다.',
+      '보급을 받은 뒤 뜨는 안내도 <b>🪙+1 📘+1</b>로 같이 맞췄습니다.'
+    ]},
+    {ic:'🦴', t:'강화 버튼 색', items:[
+      '코인이 <b>모자란데도</b> 공격력 같은 강화 버튼이 금색으로 켜져 있던 문제를 고쳤습니다. 1해·1자처럼 <b>아주 큰 숫자</b>에서는 비용을 앞자리만 읽어 버려서 생긴 문제였습니다.',
+      '이제 <b>살 수 있을 때만 금색</b>, 모자라면 어두운 비활성 색으로 나옵니다. 자동 포탑·부족 캠프·무기 강화 버튼도 같이 맞습니다.'
+    ]},
+    {ic:'🔴', t:'합성 가능 표시', items:[
+      '장비 탭의 <b>무기 · 목걸이 · 반지</b> 서브탭과, 지금 <b>5개를 모아 합성할 수 있는 카드</b> 우상단에 <b>빨간 동그라미</b>가 뜹니다.',
+      '초월 경계(고대 결정 제작 구간)나 아직 열리지 않은 등급처럼 <b>합성할 수 없는 것</b>에는 표시하지 않습니다.',
+      '유물은 합성 대신 중복 획득으로 레벨이 올라가서 표시하지 않습니다.'
+    ]},
+    {ic:'📖', t:'도감 다이아 10배', items:[
+      '도감 등록 보상을 <b>1 다이아 → 10 다이아</b>로 정확히 10배 올렸습니다.',
+      '<b>미수령 보상 N개 모두 받기</b>의 합계와 수령 안내도 10배로 함께 계산됩니다.',
+      '이미 받은 보상은 그대로이고, 앞으로 받을 것부터 적용됩니다.'
+    ]}
+  ]
+};
 const PATCH_V1690={
   v:'v16.9.0 업데이트',
   date:'2026-12-17',
@@ -22160,6 +22226,18 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.9.1 : 이번 버전 소식 — 보급 아이콘 · 강화 버튼 색 · 합성 표시 · 도감 다이아 10배 */
+  if(M.pn29!=='v1691'){
+    M.pn29='v1691';
+    const has91=M.items.some(function(it){ return it.pnId==='v1691'; });
+    if(!has91){
+      mailAdd({mark:'🔧', kind:'patch', t:'v16.9.1 업데이트 안내', pn:PATCH_V1691, pnId:'v1691',
+        m:'🔧 보급 티켓 아이콘 · 강화 버튼 색 · 합성 가능 빨간 점 · 도감 다이아 10배!',
+        rw:{g:6000, crystal:12, tk:4}, days:3650});
+      later(.9,function(){ toast('📬 v16.9.1 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.9.0 : 이번 버전 소식 — 상·하단 메뉴 버튼 · 스킬 14종 연출 */
   if(M.pn28!=='v1690'){
     M.pn28='v1690';
@@ -22799,7 +22877,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     tickDGim:tickDGim, weaponCmp:weaponCmp, accCmpOf:accCmpOf, statNextN:statNextN, fmtCmpPct:fmtCmpPct, fmtMul:fmtMul,
     PATCH_V1660:PATCH_V1660, PATCH_V1661:PATCH_V1661, TICKDAILY_C:TICKDAILY_C,
     /* v16.7.0 : 검증용 — 클라우드 충돌 방지 · 비밀번호 보안 */
-    PATCH_V1670:PATCH_V1670, PATCH_V1671:PATCH_V1671, PATCH_V1681:PATCH_V1681, PATCH_V1690:PATCH_V1690, ACC_TIER_MAX52:function(){ return ACC_TIER_MAX; },
+    PATCH_V1670:PATCH_V1670, PATCH_V1671:PATCH_V1671, PATCH_V1681:PATCH_V1681, PATCH_V1690:PATCH_V1690, PATCH_V1691:PATCH_V1691, ACC_TIER_MAX52:function(){ return ACC_TIER_MAX; },
     accCloudSave:accCloudSave, accLink:accLink, accLogin:accLogin, accSignup:accSignup,
     accVerifyPw:accVerifyPw, accHashPBKDF2:accHashPBKDF2, accDeviceId:accDeviceId,
     localRevGet:localRevGet, localRevSet:localRevSet, accSession:accSession,
