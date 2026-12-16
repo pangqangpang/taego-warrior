@@ -3251,7 +3251,7 @@ body{
         <div class="stageLine"><b id="stageTxt">스테이지 1</b><span id="stageName">정글</span><em class="stgArw" id="stgArw">▾</em></div>
         <div class="hpBar"><i id="hpFill"></i><span id="hpTxt">100 / 100</span></div>
         <div class="statLine">
-          <span>⚔️ <b id="vCp">0</b></span><span>💥 <b id="vDps">0</b></span><span>🏆 <b id="vRank">–</b></span>
+          <span>⚔️ <b id="vCp">0</b></span><span>🏆 <b id="vRank">–</b></span>
           <span class="bossPts"><em>보스</em><span class="pips" id="pips"><i></i><i></i><i></i><i></i><i></i></span></span>
         </div>
         <div class="buildLine" id="buildLine"></div>
@@ -3922,6 +3922,11 @@ function rollGradeTier(maxT){
 /* 장신구 뽑기 등급 확률 (8단계 : 일반~태초) — v16.4 : 고등급 하향 */
 const ACC_R_BASE=[56,24,11,5.5,2.4,0.9,0.2,0.001];
 const ACC_R_TOP =[14,20,20,17,14,9,5.5,0.5];
+/* v16.5.9 : 뽑기 확률 8칸 ↔ 실제 장신구 등급 대응표.
+   예전에는 이 대응을 안 해서 rollAccRarity 의 2번(희귀 24%)이 등급 2(고급) 를 찾다가 없어 일반으로 떨어지고,
+   등급 3(희귀)은 영웅으로, 8번은 불멸로 나와 결과·확률표·아이템 등급이 서로 어긋났다.
+   이제 표(renderRates)와 뽑기(summonAcc)가 같은 표를 쓴다. */
+const ACC_RAR_GRADE=[1,3,4,5,6,7,8,9];
 function accRates(lv){
   const t=(clamp(lv||1,1,SLEVEL_MAX)-1)/(SLEVEL_MAX-1);
   const o=[];
@@ -4045,6 +4050,12 @@ const SUMMON_CAP_TIER=36;                 /* v16.4 : 기본 소환은 '태초 �
 /* v15.1 : 🧿 고대 결정은 스테이지 400+ 부터 본격적으로 모인다 */
 const CRYSTAL_STAGE=4000;
 function crystalOpen(){ return (S.bestStage||1)>=CRYSTAL_STAGE; }
+/* v16.5.9 : 🧿 고대 결정 던전 소탕 가능 여부 — 수호자를 한 번이라도 격파한 기록.
+   예전 세이브에는 cryClear 가 없으므로, 클리어에서만 나오는 최고 기록(19개 이상)으로도 인정한다. */
+function crystalSweepReady(){
+  const d=(S&&S.dun)||{};
+  return !!(d.cryClear || (d.cryBest||0)>=19);
+}
 /* ── v16.3 : 초월 해금 — 포세이돈 키우기식 '순차 제작'
    직전 등급을 대표하는 무기(그 등급 Ⅰ)를 여러 개 모아 다음 등급의 첫 무기를 만든다.
    · 재료 이름·필요 개수는 WEAPONS 표의 실제 값만 쓴다 → 없는 무기명/오타가 생길 수 없다.
@@ -7862,8 +7873,10 @@ function summonAcc(n){
   for(let i=0;i<rs.length;i++){
     const type=Math.random()<.5?'neck':'ring';
     const all=accDef(type).items;
-    let pool=all.filter(function(it){ return it.grade===rs[i]; });
-    if(!pool.length) pool=all.filter(function(it){ return it.grade<=rs[i]; });
+    /* v16.5.9 : 뽑기 확률 칸(1~8) → 실제 등급(일반·희귀·영웅·전설·신화·초월·불멸·태초) */
+    const g=ACC_RAR_GRADE[clamp(rs[i],1,ACC_RAR_GRADE.length)-1]||1;
+    let pool=all.filter(function(it){ return it.grade===g; });
+    if(!pool.length) pool=all.filter(function(it){ return it.grade<=g; });
     if(!pool.length) pool=all;
     const it=pick(pool);
     const a=accState(type);
@@ -8127,11 +8140,47 @@ function nextKeyMs(){
 function dungeonLimitSec(mode){
   return mode==='raid'?40:(mode==='promo'?45:(mode==='dps'?15:(mode==='world'?60:(mode==='treasure'?25:(mode==='gold'?28:(mode==='exp'?25:30))))));
 }
+/* v16.5.9 : 🪙 골드 · 📘 경험치 던전은 '단계(T) 계단 곡선'으로 체력을 정한다.
+   예전에는 현재 G.dps 에 비례해서 체력이 정해져 1단계와 4단계가 3%밖에 차이 나지 않았고,
+   강해져도 1단계가 쉬워지지 않았다(체력이 같이 올라가므로).
+   이제는 세이브마다 처음 한 번 기준값(S.dun.hpA)만 잡고, 그 뒤로는 단계마다 1.45배씩 단단해진다.
+   · 기준값은 '지금 최고 단계의 난이도는 그대로'가 되도록 잡는다 → 지금 깨던 단계는 계속 깨진다.
+   · 기준값은 저장된 뒤 다시 계산하지 않는다 → 전사가 강해지면 아래 단계는 점점 더 쉬워진다.
+   · best·티켓·재화는 건드리지 않는다(세이브 호환). */
+const DUN_TIER_STEP=1.45;
+const DUN_TIER_CAP=30;
+function dunTierNow(mode){
+  return clamp(mode==='exp'?(S.xd.tier||1):(S.gd.tier||1),1,DUN_TIER_CAP);
+}
+function dunAnchor(mode){
+  if(!S.dun || typeof S.dun!=='object') S.dun={keys:0,keyAt:0,best:0,runs:0,meatBest:0};
+  if(!S.dun.hpA || typeof S.dun.hpA!=='object') S.dun.hpA={};
+  let a=Number(S.dun.hpA[mode]);
+  if(!(a>0) || !isFinite(a)){
+    /* 기준을 잡는 단계 : 지금 도전 단계와 이미 깬 최고 단계 중 높은 쪽 */
+    const best=clamp(mode==='exp'?(S.xd.best||0):(S.gd.best||0),0,DUN_TIER_CAP);
+    const tCap=clamp(Math.max(dunTierNow(mode),best),1,DUN_TIER_CAP);
+    const dps=Math.max(20,G.dps||0);
+    const lim=dungeonLimitSec(mode);
+    const k=(mode==='exp')?0.64:0.62;
+    a=dps*lim*k/Math.pow(DUN_TIER_STEP,tCap-1);
+    if(!(a>0) || !isFinite(a)) a=800;
+    S.dun.hpA[mode]=a;
+    try{ save(); }catch(e){}
+  }
+  return a;
+}
 function dungeonMaxHp(mode){
+  if(mode==='gold' || mode==='exp'){
+    const t=dunTierNow(mode);
+    const hp=dunAnchor(mode)*Math.pow(DUN_TIER_STEP,t-1);
+    /* v16.5.9 : 하한 120 — 아주 약한 초보 전사도 1단계는 뚫을 수 있게 (예전 800 은 초보가 1단계를 못 깨는 벽이었다) */
+    return Math.max(120, Math.round(isFinite(hp)?hp:1e18));
+  }
   const dps=Math.max(20,G.dps);
   const lim=dungeonLimitSec(mode);
-  const tier=(mode==='gold')?(S.gd.tier||1):(mode==='exp')?(S.xd.tier||1):(mode==='raid')?(S.raid.tier||1):(mode==='promo')?(S.promo.tier||1):1;
-  const tf=1+0.010*Math.max(0,tier-1);            /* 단계가 높으면 조금 더 단단하다 */
+  const tier=(mode==='raid')?(S.raid.tier||1):(mode==='promo')?(S.promo.tier||1):1;
+  const tf=1+0.010*Math.max(0,tier-1);            /* v16.5.9 : 나머지 던전은 예전과 같은 단계 보정 그대로 */
   /* v16.2 : k×제한시간 만큼의 화력이 필요하다 — 1.0 이면 스킬·치명타를 섞어야 클리어 */
   /* v16.2 : 자동 전투만으로도 제한 시간 안에 처치되도록(0.62~0.65) 잡고,
      더 센 빌드는 '남는 피해 %'만큼 보상을 더 받는 구조로 도전감을 준다. */
@@ -8183,7 +8232,7 @@ function startDungeon(mode){
   const hint=$('dHint');
   if(hint) hint.innerHTML = mode==='mammoth' ? '🐘 30초 동안 자동 공격! 최대한 때려부수세요'
     : mode==='meat' ? '💎 30초 동안 자동 공격! 다이아를 최대한 캐세요'
-    : mode==='dps' ? '🎯 15초 동안 전력으로! 허수아비는 쓰러지지 않아요'
+    : mode==='dps' ? '🎯 15초 동안 전력으로 공격!'
     : mode==='promo' ? ('⚔️ 승급전 '+(S.promo.tier||1)+'단계 · 65%·30%에서 방어막! 자동 공격')
     : mode==='tower' ? ('🗼 '+Math.max(1,D.floor|0)+'층 보스 · 제한 시간 안에 격파하세요')
     : mode==='world' ? ('🌋 월드 보스 · 60초 극딜! 누적 피해 25/50/75/100%마다 보상')
@@ -8242,7 +8291,7 @@ function dungeonHit(px,py,dmg,crit){
     if(crit) sfx('crit'); else sfx('hit');
     if(D.shield<=0 && Math.random()<.5) dOrb(px,py);
   }
-  /* v16.4.5 : DPS 허수아비 불사 — 15초가 끝날 때까지 체력이 0이 되지 않는다 */
+  /* v16.5.9 : DPS 허수아비 — 15초가 끝날 때까지 체력이 0이 되지 않는다 */
   D.hit=.16; D.shake=Math.min(14,D.shake+4);
   if(D.mode==='dps'){ if(D.hp<=0) D.hp=1; return; }
   /* v16.5.3 : 끝없는 시련의 탑은 hp 0 = 다음 층이다. 여기서 던전을 끝내 버리면
@@ -8381,10 +8430,10 @@ function tickDungeon(dt){
   if(te) te.textContent=Math.max(0,D.t).toFixed(1);
   const dv=$('dDmgL'); if(dv) dv.textContent=fmt(Math.round(D.dmg));
   const dp=$('dHp');
-  /* v16.5.3 : DPS 허수아비는 불사 → 깎이는 보스 HP 게이지를 보여 주지 않는다 */
+  /* v16.5.9 : DPS 허수아비는 쓰러지지 않는다 → 깎이는 보스 HP 게이지를 보여 주지 않는다 */
   if(dp) dp.style.width=(D.mode==='dps'?100:Math.max(0,(D.hp/Math.max(1,D.maxHp))*100))+'%';
   const dh=$('dHpV');
-  if(dh) dh.textContent=(D.mode==='dps')?'🎯 허수아비 · 무적':('보스 '+Math.max(0,Math.round(D.hp/Math.max(1,D.maxHp)*100))+'%');
+  if(dh) dh.textContent=(D.mode==='dps')?'🎯 허수아비':('보스 '+Math.max(0,Math.round(D.hp/Math.max(1,D.maxHp)*100))+'%');
   const php=$('dPhp');
   if(php) php.textContent = D.mode==='raid' ? ('· 내 체력 '+Math.max(0,Math.round(D.pHp/D.pMax*100))+'%') : '';
 }
@@ -8527,6 +8576,7 @@ function endDungeon(){
     cry=addCrystal(got);
     gems=cleared?3:1;
     S.dun.cryRuns=(S.dun.cryRuns||0)+1;
+    if(cleared) S.dun.cryClear=1;      /* v16.5.9 : 한 번이라도 격파한 기록 → 고대 결정 던전 소탕 해금 */
     if(got>(S.dun.cryBest||0)) S.dun.cryBest=got;
     extra=cleared?'🧿 고대 결정 수호자 격파!':'결정 채굴 '+Math.round(pctC*100)+'%';
   } else if(mode==='raid'){
@@ -8606,7 +8656,7 @@ function endDungeon(){
        (coins>0?'<b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(Math.floor(coins))+'</span>':'')+
        (ess>0?'<b>🔮 태고의 정수</b><span style="color:#CFA6FF">+'+ess+'</span>':'')+
        (exp>0?'<b>📘 전사 EXP</b><span style="color:#9EE8FF">+'+fmt(exp)+'</span>':'')+
-       (D.mode==='dps'?'<b>측정</b><span>15초 · 허수아비 불사</span>':'<b>달성도</b><span>'+Math.round(pctShow*100)+'%</span>')+
+       (D.mode==='dps'?'<b>측정</b><span>15초</span>':'<b>달성도</b><span>'+Math.round(pctShow*100)+'%</span>')+
        (extra?'<b>보너스</b><span>'+extra+'</span>':'')+'</div>';
     /* v16.5.3 : '한 번 더' 대신 실제 다음 단계로 이어지는 문구로 통일
        (골드·경험치·토벌전은 클리어 시 단계가 하나 올라가므로 '다음 단계'가 맞다) */
@@ -14445,7 +14495,7 @@ function updateHUD(){
   const ce=$('chipEss');
   if(ce && !ce.hidden) ce.hidden=true;   /* v13 : 정수 재화 폐지 → HUD 는 코인· 다이아 2종 (+ 숨김 고대 결정) */
   setTxt('vCp', fmtS(G.cp||0));
-  setTxt('vDps', fmtS(G.dps||0));
+  /* v16.5.9 : 상단 HUD 의 💥 초당 피해량(vDps) 표시 제거 — 전투력·업적만 남긴다 */
   setTxt('vRank', achCountTxt());
   setTxt('stageTxt','스테이지 '+S.stage);
   setTxt('stageName', stageName(S.stage)+(ui().farm?' · 파밍':' · '+civ().era));
@@ -15444,7 +15494,7 @@ function panelContent(){
     h+=contentCard({emo:'⏳',name:'끝없는 시련의 탑',mode:'trial',badge:'무료',can:true,cls:'hot2',
       desc:'30초 동안 다음 층으로 계속 도전합니다. 보스를 처치하면 <b>즉시 다음 층</b>이 열립니다.',
       rec:(S.trial.best>0?('최고 '+S.trial.best+'층'):'기록 없음')+' · 도전 '+fmt(S.trial.runs||0)+'회'});
-    h+='<div class="hint">⚡ <b>바로 결과 보기</b>로 즉시 정산할 수 있습니다. 시련의 두 탑은 모두 <b>무료</b>입니다.</div>';
+    h+='<div class="hint">시련의 두 탑은 모두 <b>무료</b>입니다.</div>';
   } else if(sub==='promo'){
     const t=S.promo.tier||1;
     h+=contentCard({emo:'⚔️',name:'승급전 '+t+'단계',mode:'promo',badge:'영구 버프',can:true,
@@ -15453,7 +15503,7 @@ function panelContent(){
     h+='<div class="hint">승급전은 열쇠를 사용하지 않습니다. 단계가 높을수록 보상이 커집니다.</div>';
   } else if(sub==='dps'){
     h+=contentCard({emo:'🎯',name:'DPS 측정',mode:'dps',badge:'15초',can:true,
-      desc:'불사 허수아비를 15초간 공격해 DPS를 측정합니다. 달성도에 따라 💎 보상을 획득합니다.',
+      desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 달성도에 따라 💎 보상을 획득합니다.',
       rec:(S.dpsBest>0?('최고 DPS '+fmt(S.dpsBest)):'DPS 기록 없음')});
     h+='<div class="hint">DPS 측정은 열쇠를 사용하지 않습니다. 장비를 교체한 뒤 바로 확인해 보세요.</div>';
   } else {
@@ -16612,7 +16662,7 @@ const TUT_STEPS=[
   {t:'강화', s:'🦴 코인으로 공격력·체력·공속·치명타를 올려요. <b>MAX</b>로 한 번에 살 수 있어요.', el:'#tabs .tab[data-tab="up"]'},
   {t:'문명 발전 조건', s:'문명은 <b>스테이지 · 전사 레벨 · 공격/체력 강화 · 포탑 · 캠프 · 코인</b>을 모두 채워야 발전할 수 있어요. 🏛️ 문명에서 체크리스트를 확인하세요.', el:'#hud .icons'},
   {t:'장비 합성', s:'무기·목걸이·반지·유물을 모아 <b>합성</b>으로 한 단계 위 장비를 만들어요.', el:'#tabs .tab[data-tab="gear"]'},
-  {t:'초월 해금', s:'소환은 <b>시조</b>(T40) 등급까지 모두 나와요! 그 위 <b>성좌 · 창세 · 종언</b>은 장비 탭의 <b>🔨 초월 해금</b>에서 중복 장비와 🧿 고대 결정으로 열어요 (스테이지 400 이후).', el:'#tabs .tab[data-tab="gear"]'},
+  {t:'초월 해금', s:'소환은 <b>시조</b>(T40) 등급까지 모두 나와요! 그 위 <b>성좌 · 창세 · 종언</b>은 장비 탭의 <b>🔨 초월 해금</b>에서 중복 장비와 🧿 고대 결정으로 열어요 (스테이지 4000 이후).', el:'#tabs .tab[data-tab="gear"]'},
   {t:'티켓 던전', s:'🎫 티켓으로 골드·경험치 던전에 들어가요. 높은 단계일수록 보상이 커요.', el:'#tabs .tab[data-tab="content"]'},
   {t:'우편함 · 패치노트', s:'📬 우편함에서 보상을 받고, 업데이트 우편을 누르면 <b>패치노트</b>로 무엇이 바뀌었는지 볼 수 있어요.', el:'#btnMail'},
   {t:'이벤트 · 출석', s:'🎁 매주 열리는 이벤트와 📅 7일 출석 보상도 꼭 챙기세요.', el:'#btnEvent'}
@@ -16897,7 +16947,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.5.8</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.5.9</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -17050,12 +17100,11 @@ function renderEvolve(){
   for(let i=0;i<CIV.length;i++){
     const c=CIV[i];
     const cls=i===n?'cur':(i<n?'done':'locked');
-    const cc=i===0?0:civCoinCost(i);
     h+='<div class="eraCard '+cls+'">'+
       '<div class="ei">'+(c.mark||'🪨')+'</div>'+
       '<div class="em"><div class="en">'+(i+1)+'. '+c.era+' · '+c.title+(i===n?' <em style="color:var(--gold)">현재</em>':(i<n?' <em>완료</em>':''))+'</div>'+
         '<div class="ed">'+c.desc+'</div>'+
-        '<div class="ed">영구 배율 <b style="color:var(--gold2)">×'+c.mul+'</b>'+(i>0?(' · 스테이지 '+c.req+' + 🦴 '+fmt(cc)):' · 시작 문명')+'</div></div>'+
+        '<div class="ed">영구 배율 <b style="color:var(--gold2)">×'+c.mul+'</b>'+(i>0?(' · 스테이지 '+c.req):' · 시작 문명')+'</div></div>'+
       '</div>';
   }
   openSheet('🏛️ 문명 발전', h);
@@ -17095,7 +17144,7 @@ function renderRates(kind){
     const isAcc=kind==='acc';
     const lv=isAcc?GLEVEL.acc():GLEVEL.relic();
     const cur=isAcc?accRates(lv):relicRates(lv);
-    const glist=isAcc?[1,3,4,5,6,7,8,9]:[1,2,3,4,5];
+    const glist=isAcc?ACC_RAR_GRADE:[1,2,3,4,5];
     h+='<div class="hint" style="text-align:center">현재 <b>Lv.'+lv+'</b> · '+(isAcc?'장신구':'유물')+' '+glist.length+'단계 등급</div>';
     h+='<div class="rateList">';
     for(let i=0;i<glist.length;i++){
@@ -17272,13 +17321,13 @@ function autoEquipBest(){
   recalc(); save(); buildPanel(); sfx('tap');
   toast('🗡️ '+best.name+' 자동 장착!');
 }
-/* ---------------- 던전 즉시 결과 ---------------- */
+/* ---------------- 던전 즉시 결과 (v16.5.9 : UI 버튼 삭제 — 지금은 호출부가 없다. 검증용 export 로만 남긴다) ---------------- */
 function skipDungeon(mode){
   if(!startDungeon(mode)) return;
   const limit=D.limit;
   const eff=mode==='dps'?0.95:0.92;
   let dmg=Math.max(1, G.dps*limit*eff);
-  /* v16 : '바로 결과 보기'는 어떤 모드든 확실히 정산되도록 보스 체력을 기준으로 보정 */
+  /* 어떤 모드든 확실히 정산되도록 보스 체력을 기준으로 보정 (예전 즉시 정산 경로) */
   if(mode==='dps') dmg=Math.max(dmg, D.maxHp*.62);
   else dmg=Math.max(dmg, D.maxHp*1.03);
   D.dmg=dmg;
@@ -17331,7 +17380,7 @@ const DUNINFO={
   promo:{emo:'⚔️',name:'승급전',time:'45초',reward:'💎 다이아 + 영구 공격력 + 우편',key:0,
     desc:'승급 보스와 1:1로 대결합니다. 체력 65%·30%에서 🛡️ 방어막이 펼쳐지는 3페이즈 전투이며, 방어막을 파괴해야 피해가 들어갑니다. 승리하면 승급 단계와 영구 공격력이 상승하고 기념 우편이 도착합니다.'},
   dps:{emo:'🎯',name:'DPS 측정',time:'15초',reward:'💎 다이아',key:0,
-    desc:'불사 허수아비를 15초간 공격해 DPS를 측정합니다. 달성도가 높을수록 보상이 커집니다.'},
+    desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 달성도가 높을수록 보상이 커집니다.'},
   raid:{emo:'👹',name:'보스 토벌전',time:'40초',reward:'💎 다이아 + 영구 유물',key:1,
     desc:'거대 보스와 1:1로 대결합니다. 보스도 반격합니다. 제한 시간 안에 처치하면 영구 유물을 획득합니다.'},
   world:{emo:'🌋',name:'월드 보스 레이드',time:'60초',reward:'💎 다이아 + 🔮 태고의 정수 (누적 피해 보상)',key:1,
@@ -17384,8 +17433,17 @@ function renderDungeonInfo(mode){
   const can=locked?false:(isTier?tk>0:(d.key?k>0:true));
   h+='<button class="bigBtn" data-act="dstart" data-m="'+mode+'" '+(can?'':'disabled')+'>'+
      (locked?('🔒 스테이지 '+CRYSTAL_STAGE+' 달성 후 개방'):(can?(isTier?('입장하기 ('+tickIcon(mode==='gold'?'g':'x')+' 1)'):(d.key?'입장하기 (🗝️ 1)':'입장하기')):(isTier?(tickIcon(mode==='gold'?'g':'x')+' '+tickLabel(mode==='gold'?'g':'x')+'이 없어요'):'🗝️ 열쇠가 없어요')))+'</button>';
-  if(isTier && best>=dT) h+='<button class="bigBtn gray small" data-act="dsweep" data-m="'+mode+'">⚡ '+dT+'단계 소탕 ('+tickIcon(mode==='gold'?'g':'x')+' 1)</button>';
-  if(can) h+='<button class="bigBtn gray small" data-act="dskip" data-m="'+mode+'">⚡ 바로 결과 보기</button>';
+  /* v16.5.9 : 예전 '결과 보기' 버튼을 없애고 그 자리에 '⚡ 소탕하기'를 둔다
+     · 골드·경험치 : 이미 깬 단계를 티켓 1장으로 즉시 정산 (도전 단계가 최고 단계보다 높으면 최고 단계로)
+     · 고대 결정 : 한 번이라도 수호자를 격파한 기록이 있으면 열쇠 1개로 즉시 정산 */
+  if(isTier){
+    if(best>=1){
+      const sw=Math.min(dT,best);
+      h+='<button class="bigBtn gray small" data-act="dsweep" data-m="'+mode+'" data-t="'+sw+'">⚡ '+sw+'단계 소탕 ('+tickIcon(mode==='gold'?'g':'x')+' 1)</button>';
+    }
+  } else if(mode==='crystal' && !locked && crystalSweepReady()){
+    h+='<button class="bigBtn gray small" data-act="dsweep" data-m="crystal">⚡ 소탕하기 (🗝️ 1)</button>';
+  }
   if(mode==='raid' && (S.raid.tier||1)>1){
     h+='<button class="bigBtn gray small" data-act="tierdown">단계 낮추기 ('+((S.raid.tier||1)-1)+'단계)</button>';
   }
@@ -17394,6 +17452,28 @@ function renderDungeonInfo(mode){
 }
 /* ---------------- 던전 소탕 (클리어한 단계 즉시 정산) ---------------- */
 function sweepDungeon(mode,tier){
+  /* v16.5.9 : 🧿 고대 결정 던전도 소탕 대상에 넣는다 (열쇠 1개) */
+  if(mode==='crystal'){
+    regenKeys();
+    if(!crystalOpen()){ toast('🧿 스테이지 '+CRYSTAL_STAGE+' 달성 후 개방돼요'); return false; }
+    if(!crystalSweepReady()){ toast('먼저 고대 결정 수호자를 한 번 격파해야 소탕할 수 있어요'); return false; }
+    if((S.dun.keys|0)<=0){ toast('🗝️ 열쇠가 없어요!'); return false; }
+    S.dun.keys--;
+    if(S.dun.keyAt===0) S.dun.keyAt=nowMs();
+    S.dun.runs=(S.dun.runs||0)+1;
+    S.dun.cryRuns=(S.dun.cryRuns||0)+1;
+    prog('dun',1);
+    /* 클리어와 같은 기준(피해 100% + 스테이지 보정)으로 정산한다 */
+    const stBonus=Math.min(6,Math.floor(Math.max(0,(S.bestStage||1)-CRYSTAL_STAGE)/300));
+    const got=clamp(3+16+stBonus,3,25);
+    const cry=addCrystal(got);
+    const gems=addGems(3);
+    if(got>(S.dun.cryBest||0)) S.dun.cryBest=got;
+    save(); sfx('gem');
+    toast('⚡ 소탕 완료 · 🧿 +'+cry+' · 💎'+gems);
+    refreshDunDot(); buildPanel(); updateHUD();
+    return true;
+  }
   mode=(mode==='exp')?'exp':'gold';
   const T=clamp(tier|0,1,mode==='gold'?GOLD_TIER_MAX:EXP_TIER_MAX);
   const best=mode==='gold'?(S.gd.best||0):(S.xd.best||0);
@@ -17534,7 +17614,7 @@ function bind(){
   document.addEventListener('click', panelActHandler);
   /* 시트(#bsBody)가 직접 처리하는 액션 목록 — 여기 없는 액션은 아래 document 위임이 받는다 */
   const BS_ACTS=['stgj','stgmode','stgtab','chgo','chset','chcur','mileall','stgboss','claim','mile','cx','cxall',
-    'legbuy','patch','pnclose','dstart','dsweep','tierchg','dskip','tierdown','evolve','rate','offline','rtab',
+    'legbuy','patch','pnclose','dstart','dsweep','tierchg','tierdown','evolve','rate','offline','rtab',
     'rkrefresh','wclaim','ach','achall','dayclaim','savex','saveload','savesel','logout','acclink','algo','review',
     'reviewclaim','cloudsync','opentitle','openday','netretry','tutorial','again','mergemini','bestgear','gdone','snd',
     'opt','skineq','skinbuy','sleep','speed','autotog','opencodex','cxtab','ml','mldel','mltab','mlall','evm','evtab',
@@ -17598,8 +17678,10 @@ function bind(){
     else if(act==='dstart'){ const m=b.getAttribute('data-m'); closeSheet(); startDungeon(m); }
     else if(act==='dsweep'){
       const m=b.getAttribute('data-m');
+      const dt=parseInt(b.getAttribute('data-t'),10);
       closeSheet();
-      sweepDungeon(m, m==='gold'?(S.gd.tier||1):(S.xd.tier||1));
+      if(m==='crystal') sweepDungeon('crystal',1);
+      else sweepDungeon(m, isFinite(dt)?dt:(m==='gold'?(S.gd.tier||1):(S.xd.tier||1)));
     }
     else if(act==='tierchg'){
       const m=b.getAttribute('data-m'), dd=parseInt(b.getAttribute('data-d'),10)||0;
@@ -17612,7 +17694,6 @@ function bind(){
       }
       save(); renderDungeonInfo(m); sfx('tap');
     }
-    else if(act==='dskip'){ const m=b.getAttribute('data-m'); closeSheet(); skipDungeon(m); }
     else if(act==='tierdown'){ S.raid.tier=Math.max(1,(S.raid.tier||1)-1); save(); renderDungeonInfo('raid'); }
     else if(act==='evolve'){ doEvolveConfirm(); }
     else if(act==='rate'){ renderRates(b.getAttribute('data-k')); }
@@ -18817,7 +18898,6 @@ const PATCH_V16={
     ]},
     {ic:'⚔️', t:'던전 · 전투', items:[
       '골드 · 경험치 · 승급 · 월드 보스 · 토벌 · 시련 · 보물 · DPS 던전이 제한 시간 안에 실제로 격파됩니다.',
-      '[바로 결과 보기]도 어느 던전이든 확실히 정산됩니다.',
       '승급전 · DPS 측정이 열쇠 없이 입장됩니다.',
       '던전 진행 속도와 화면 크기가 열림/닫힘에 상관없이 같아졌습니다.'
     ]},
@@ -19031,6 +19111,36 @@ const PATCH_V1656={
 };
 /* v16.5.7 — 28문명 턱 얼룩 제거 · 목선 정리 */
 /* v16.5.8 — 29~41문명 전용 옷 · 문명 연구 최대 레벨 상향 */
+/* v16.5.9 — 골드·경험치 던전 단계 계단 난이도 · 소탕하기 · 허수아비 문구 정리 */
+const PATCH_V1659={
+  v:'v16.5.9 업데이트',
+  date:'2026-12-16',
+  sum:'골드·경험치 던전의 단계별 체력을 진짜 계단식으로 바꿔 1단계는 확실히 쉽고 단계가 오를수록 확실히 단단해지게 했습니다. 던전 안내는 소탕하기 버튼으로 정리하고, DPS 허수아비 표기도 짧고 깔끔하게 바꿨습니다.',
+  sections:[
+    {ic:'🪜', t:'골드 · 경험치 던전 단계 난이도', items:[
+      '예전에는 던전 체력이 <b>현재 내 화력</b>에 맞춰 정해져서 1단계와 4단계 차이가 3%밖에 나지 않았고, 전사가 강해져도 1단계가 쉬워지지 않았습니다.',
+      '이제는 <b>단계마다 1.45배씩</b> 단단해지는 계단으로 바꿨습니다. 1단계는 몇 초 만에 정리되고, 4단계·6단계로 올라갈수록 확실히 오래 걸립니다.',
+      '지금까지 깬 최고 단계의 난이도는 그대로라서 <b>지금 도전하던 단계는 계속 클리어</b>됩니다. 최고 단계·티켓·코인·다이아는 하나도 바뀌지 않았습니다.'
+    ]},
+    {ic:'⚡', t:'소탕하기', items:[
+      '던전 안내에서 <b>결과를 바로 보던 버튼</b>을 없애고, 그 자리에 <b>⚡ 소탕하기</b>를 넣었습니다.',
+      '골드·경험치 던전은 클리어한 단계를 티켓 1장으로, 🧿 고대 결정 던전은 수호자를 한 번 격파한 뒤 열쇠 1개로 즉시 정산합니다.'
+    ]},
+    {ic:'🎯', t:'DPS 측정 화면 정리', items:[
+      'DPS 측정 결과창과 전투 중 상단 표시에 붙어 있던 안내 문구를 <b>15초</b>·<b>허수아비</b>처럼 짧고 깔끔한 표기로 정리했습니다.',
+      '던전 안내 문구도 함께 다듬었습니다.'
+    ]},
+    {ic:'📿', t:'장신구 소환 등급 표시', items:[
+      '장신구 소환 확률표의 8칸(일반·희귀·영웅·전설·신화·초월·불멸·태초)과 실제로 뽑히는 등급이 어긋나 있던 것을 맞췄습니다.',
+      '그동안 <b>희귀</b> 확률로 뽑아도 일반 장신구가 나오고, 결과 카드의 등급 이름도 실제 아이템과 다르게 표시됐습니다. 이제 확률표 그대로 나옵니다.'
+    ]},
+    {ic:'💥', t:'상단 표시 정리', items:[
+      '전투력 옆에 숫자만 보이던 <b>💥 초당 피해량</b>을 상단에서 뺐습니다. 이제 <b>⚔️ 전투력 · 🏆 업적</b>만 보입니다.',
+      'DPS 측정 컨텐츠와 랭킹의 DPS 탭은 그대로입니다.',
+      '문명 연대기는 각 문명의 조건을 <b>영구 배율 ×배율 · 스테이지 N</b>으로만 깔끔하게 보여줍니다.'
+    ]}
+  ]
+};
 const PATCH_V1658={
   v:'v16.5.8 업데이트',
   date:'2026-12-16',
@@ -19513,9 +19623,21 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.5.9 : 이번 버전 소식 — 던전 단계 계단 난이도 · 소탕하기 · 허수아비 문구 · 장신구 등급표 */
+  if(M.pn22!=='v1659'){
+    M.pn22='v1659';
+    const has59=M.items.some(function(it){ return it.pnId==='v1659'; });
+    if(!has59){
+      mailAdd({mark:'🪜', kind:'patch', t:'v16.5.9 업데이트 안내', pn:PATCH_V1659, pnId:'v1659',
+        m:'골드·경험치 던전 단계 난이도를 계단식으로 바꾸고, 던전 안내는 소탕하기 버튼으로 정리했습니다!',
+        rw:{crystal:12, tk:2}, days:3650});
+      later(.9,function(){ toast('📬 v16.5.9 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.5.2 : 이번 버전 소식 */
-  if(M.pn16!=='v1652'){
-    M.pn16='v1652';
+  if(M.pn16b!=='v1652'){
+    M.pn16b='v1652';   /* v16.5.9 : v16.5.3 과 같은 pn16 키를 쓰고 있어 매 부팅마다 다시 검사되던 것을 분리 */
     const has52=M.items.some(function(it){ return it.pnId==='v1652'; });
     if(!has52){
       mailAdd({mark:'🗿', kind:'patch', t:'v16.5.2 업데이트 안내', pn:PATCH_V1652, pnId:'v1652',
