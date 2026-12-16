@@ -1409,6 +1409,19 @@ body{
   background:rgba(0,0,0,.3);color:var(--ink);font:500 10.5px var(--mono);box-sizing:border-box;
   user-select:text;-webkit-user-select:text}
 .svIn:focus{outline:none;border-color:rgba(255,163,116,.6)}
+/* ---------- v16.7.0 : ☁️ 클라우드 저장 충돌 · 진행도 선택 시트 ---------- */
+.cfBox{display:flex;flex-direction:column;gap:8px}
+.cfHead b{font:700 13px Pretendard,sans-serif;color:#FFE1B0;display:block}
+.cfSub{font:500 10px/1.45 Pretendard,sans-serif;color:var(--muted);margin-top:3px}
+.cfGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cfCard{border:1px solid var(--line2);border-radius:11px;padding:9px 8px;background:var(--card);min-width:0}
+.cfCard.this{border-color:rgba(240,180,62,.5);background:linear-gradient(180deg,rgba(240,180,62,.10),var(--card))}
+.cfCard.cloud{border-color:rgba(120,190,255,.5);background:linear-gradient(180deg,rgba(90,170,255,.12),var(--card))}
+.cfT{font:700 10.5px Pretendard,sans-serif;color:var(--ink);margin-bottom:6px}
+.cfRow{display:flex;justify-content:space-between;align-items:baseline;gap:4px;font:600 8.5px Pretendard,sans-serif;color:var(--muted);margin-top:5px}
+.cfRow b{color:#fff;font-weight:700;white-space:nowrap;font-size:9.5px}
+.cfBox .bigBtn{margin-top:2px}
+.cfBox .hint{margin-top:2px}
 .svStatus{font:600 9.5px/1.45 Pretendard,sans-serif;margin-top:6px;min-height:0}
 .svStatus.ok{color:var(--green)}
 .svStatus.warn{color:#ffc07a}
@@ -15669,8 +15682,9 @@ function gearWeapon(){
   }
   h+='<div class="mergeBar2"><span>무기 합성 <b>'+WMERGE+'개 → 1단계 위</b> · 합성 가능 <b>'+mergeReadyCount()+'종</b></span></div>';
   if(owned && lv<WMAXLV){
+    /* v16.7.0 : 강화 버튼은 무기명 · 비용만 — 강화 후 수치 미리보기는 위 상세 줄에만 둔다 */
     h+='<button class="buyBtn" data-act="enh" data-id="'+sel.id+'" style="margin-bottom:7px">🔨 '+sel.name+' 강화 +'+(lv+1)+
-       ' <span class="enhPrev">(×'+fmtMul(nxtMul)+' ▲+'+enhPct.toFixed(1)+'%)</span> · 🦴 '+fmt(weaponEnhCost(sel.id))+'</button>';
+       ' · 🦴 '+fmt(weaponEnhCost(sel.id))+'</button>';
   }
   h+='<div class="eqGrid">'+WEAPONS.slice().reverse().map(wcardHTML).join('')+'</div>';
   h+='<div class="hint">무기는 <b>소환</b>과 <b>보스 드랍</b>으로 얻고, 같은 티어 <b>'+WMERGE+'개</b>를 합성하면 한 단계 위가 돼요. 위 전투 화면에서 전사가 <b>장착한 무기</b>를 직접 들고 싸워요.</div>';
@@ -17735,7 +17749,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.6.1</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.7.0</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -18356,7 +18370,7 @@ function bind(){
     else if(act==='autoequip'){ ui().selW=''; autoEquipBest(); }
     else if(act==='enh'){ if(!upgradeWeapon(b.getAttribute('data-id'))) toast('🦴 코인이 부족하거나 최대 강화예요'); }
     else if(act==='mergeAll'){ doMergeAll(); }
-    else if(act==='mergemini'){ doMergeAll(); accMergeBatch('neck'); accMergeBatch('ring'); buildPanel(); }
+    else if(act==='mergemini'){ doMergeAll(); buildPanel(); }   /* v16.7.0 : 무기 탭 전체 일괄 합성은 무기만 */
     else if(act==='bestgear'){
       autoEquipBest();
       const a1=accAutoEquip('neck'), a2=accAutoEquip('ring');
@@ -18415,7 +18429,7 @@ function bind(){
   const BS_ACTS=['stgj','stgmode','stgtab','chgo','chset','chcur','mileall','stgboss','claim','mile','cx','cxall',
     'legbuy','patch','pnclose','dstart','dsweep','tierchg','tierdown','evolve','rate','offline','rtab',
     'rkrefresh','wclaim','ach','achall','dayclaim','savex','saveload','savesel','logout','acclink','algo','review',
-    'reviewclaim','cloudsync','opentitle','openday','netretry','tutorial','again','mergemini','bestgear','gdone','snd',
+    'reviewclaim','cloudsync','cfcowrite','cfload','lccLoad','lccOverwrite','opentitle','openday','netretry','tutorial','again','mergemini','bestgear','gdone','snd',
     'opt','skineq','skinbuy','sleep','speed','autotog','opencodex','cxtab','ml','mldel','mltab','mlall','evm','evtab',
     'evall','evbuy','evt','openevt','stgjump','stggoto','qtab'];
   const bs=$('bsBody');
@@ -18528,18 +18542,30 @@ function bind(){
       accLink(nick,pw,function(ok,txt){
         b.classList.remove('busy');
         if(msg){ msg.className='svStatus '+(ok?'ok':'warn'); msg.textContent=txt||''; }
-        if(ok){ updateHUD(); setTimeout(function(){ renderSettings(); },700); }
+        if(ok && !accPendingLogin){ updateHUD(); setTimeout(function(){ renderSettings(); },700); }
       });
     }
     else if(act==='review'){ openStoreReview(); renderSettings(); }
     else if(act==='reviewclaim'){ claimReviewReward(); }
-    else if(act==='cloudsync'){ accCloudSave(true); toast('☁️ 클라우드에 저장했어요'); }
+    else if(act==='cloudsync'){
+      try{
+        const pr=accCloudSave(true);
+        if(pr && pr.then) pr.then(function(r){
+          if(r) toast('☁️ 클라우드에 저장했어요');
+          else if(!accConflictHold) toast('☁️ 저장하지 못했어요 · 연결을 확인해 주세요');
+        });
+      }catch(e){}
+    }
+    else if(act==='cfcowrite'){ accConflictOverwrite(); }
+    else if(act==='cfload'){ accConflictLoad(); }
+    else if(act==='lccLoad'){ accLoginChoicePick('load'); }
+    else if(act==='lccOverwrite'){ accLoginChoicePick('overwrite'); }
     else if(act==='opentitle'){ closeSheet(); ttShow(); }
     else if(act==='openday'){ renderDaily(); }
     else if(act==='netretry'){ netRefresh(true); setTimeout(function(){ if(isRankOpen()) renderRank(true); }, 900); toast('기록 새로고침 중…'); }
     else if(act==='tutorial'){ closeSheet(); setTimeout(function(){ tutStart(); },220); }
     else if(act==='again'){ const k=b.getAttribute('data-k'); const c=parseInt(b.getAttribute('data-c'),10); const cost=GACHA_COST[k][c]; const have=S.gems; if(have<cost){ toast('재화가 부족해요'); return; } doPull(k,c); }
-    else if(act==='mergemini'){ doMergeAll(); accMergeBatch('neck'); accMergeBatch('ring'); buildPanel(); }
+    else if(act==='mergemini'){ doMergeAll(); buildPanel(); }   /* v16.7.0 : 무기 탭 전체 일괄 합성은 무기만 */
     else if(act==='bestgear'){
       autoEquipBest();
       const a1=accAutoEquip('neck'), a2=accAutoEquip('ring');
@@ -19188,46 +19214,328 @@ function accSession(){ try{ return JSON.parse(localStorage.getItem(ACC_SESSION)|
 function accSetSession(o){ try{ if(o) localStorage.setItem(ACC_SESSION,JSON.stringify(o)); else localStorage.removeItem(ACC_SESSION); }catch(e){} }
 function accNorm(nick){ return String(nick||'').trim().toLowerCase().replace(/\s+/g,''); }
 function accKeyEnc(nick){ return encodeURIComponent(accNorm(nick)); }
+function accHashFallback(pw){
+  const str='tago$'+String(pw);
+  let h1=5381, h2=52711; const e2=new TextEncoder().encode(str);
+  for(let i=0;i<e2.length;i++){ h1=((h1<<5)+h1+e2[i])>>>0; h2=((h2*33)^e2[i])>>>0; }
+  return 'f'+h1.toString(16)+h2.toString(16);
+}
 function accHash(pw){
   const str='tago$'+String(pw);
   try{
     const enc=new TextEncoder().encode(str);
     if(window.crypto && crypto.subtle && crypto.subtle.digest){
       return crypto.subtle.digest('SHA-256',enc).then(function(buf){
-        const b=new Uint8Array(buf); let h='';
-        for(let i=0;i<b.length;i++) h+=(b[i]<16?'0':'')+b[i].toString(16);
-        return 's'+h;
+        return 's'+accHex(buf);
       });
     }
   }catch(e){}
   /* 폴백 (crypto.subtle 없는 구형 WebView) */
-  let h1=5381, h2=52711; const e2=new TextEncoder().encode(str);
-  for(let i=0;i<e2.length;i++){ h1=((h1<<5)+h1+e2[i])>>>0; h2=((h2*33)^e2[i])>>>0; }
-  return Promise.resolve('f'+h1.toString(16)+h2.toString(16));
+  return Promise.resolve(accHashFallback(pw));
 }
+/* ── v16.7.0 : 🔐 PBKDF2 솔트 해시 ── */
+function accHex(buf){
+  const b=(buf instanceof Uint8Array)?buf:new Uint8Array(buf); let h='';
+  for(let i=0;i<b.length;i++) h+=(b[i]<16?'0':'')+b[i].toString(16);
+  return h;
+}
+function accSaltHex(){
+  try{
+    if(window.crypto && crypto.getRandomValues){
+      const r=new Uint8Array(16); crypto.getRandomValues(r); return accHex(r);
+    }
+  }catch(e){}
+  let s=''; for(let i=0;i<32;i++) s+=(Math.floor(Math.random()*16)).toString(16);
+  return s;
+}
+function accPbkdf2Fallback(pw, saltHex){
+  /* WebCrypto 미지원 구형 WebView 폴백 — 같은 솔트면 항상 같은 64자리 hex */
+  const str='tago$'+String(pw)+'$'+String(saltHex);
+  let a=5381, b=52711, c=2166136261, d=374761393;
+  for(let r=0;r<256;r++){
+    for(let i=0;i<str.length;i++){
+      const ch=str.charCodeAt(i)+r;
+      a=((a<<5)+a+ch)>>>0; b=((b*33)^ch)>>>0; c=((c^ch)*16777619)>>>0; d=((d<<7)+d+ch)>>>0;
+    }
+  }
+  const h1=('00000000'+a.toString(16)).slice(-8)+('00000000'+b.toString(16)).slice(-8);
+  const h2=('00000000'+c.toString(16)).slice(-8)+('00000000'+d.toString(16)).slice(-8);
+  return (h1+h2+h2+h1).slice(0,64);
+}
+function accHashPBKDF2(pw, saltHex){
+  const salt=String(saltHex||accSaltHex()).toLowerCase();
+  if(window.crypto && crypto.subtle && crypto.subtle.importKey && crypto.subtle.deriveBits){
+    try{
+      const saltBytes=new Uint8Array(Math.floor(salt.length/2));
+      for(let i=0;i<saltBytes.length;i++) saltBytes[i]=parseInt(salt.substr(i*2,2),16)||0;
+      return crypto.subtle.importKey('raw', new TextEncoder().encode(String(pw)), {name:'PBKDF2'}, false, ['deriveBits'])
+        .then(function(key){
+          return crypto.subtle.deriveBits({name:'PBKDF2',salt:saltBytes,iterations:100000,hash:'SHA-256'}, key, 256);
+        }).then(function(bits){
+          return 'p2$'+salt+'$'+accHex(bits);
+        }).catch(function(){ return 'p2$'+salt+'$'+accPbkdf2Fallback(pw, salt); });
+    }catch(e){}
+  }
+  return Promise.resolve('p2$'+salt+'$'+accPbkdf2Fallback(pw, salt));
+}
+function accConstEq(a, b){
+  a=String(a||''); b=String(b||'');
+  let diff=a.length^b.length;
+  const n=Math.max(a.length, b.length);
+  for(let i=0;i<n;i++) diff|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);
+  return diff===0;
+}
+function accVerifyPw(pw, storedHash){
+  const sh=String(storedHash||'');
+  if(sh.indexOf('p2$')===0){
+    const parts=sh.split('$');
+    const salt=parts[1]||'';
+    if(!salt) return Promise.resolve(false);
+    return accHashPBKDF2(pw, salt).then(function(calc){ return accConstEq(calc, sh); });
+  }
+  /* 구형 's...' / 'f...' 해시는 예전 방식으로 검증 */
+  if(sh.charAt(0)==='f') return Promise.resolve(accConstEq(accHashFallback(pw), sh));
+  return accHash(pw).then(function(h){ return accConstEq(h, sh); });
+}
+/* 구형 해시로 로그인 성공 시 /accounts/{key}/pwHash.json 만 p2$로 자동 업그레이드 */
+function accUpgradePwHash(key, pw){
+  try{
+    return accHashPBKDF2(pw).then(function(h){
+      return fbTry('/accounts/'+encodeURIComponent(key)+'/pwHash.json',
+        {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(h)});
+    }).catch(function(){ return null; });
+  }catch(e){ return Promise.resolve(null); }
+}
+function accLegacyUpgrade(key, storedHash, pw){
+  if(String(storedHash||'').indexOf('p2$')===0) return Promise.resolve();
+  try{ accUpgradePwHash(key, pw); }catch(e){}
+  return Promise.resolve();
+}
+/* ── v16.7.0 : 로그인 실패 쿨다운 (닉네임별 sessionStorage) ── */
+const ACC_FAIL_MAX=5, ACC_COOL_MS=30000;
+function accFailKey(nick){ return 'tago_pwfail_'+accNorm(nick); }
+function accFailState(nick){
+  try{
+    const o=JSON.parse(sessionStorage.getItem(accFailKey(nick))||'null');
+    if(!o || typeof o!=='object') return {n:0, until:0};
+    return {n:Number(o.n)||0, until:Number(o.until)||0};
+  }catch(e){ return {n:0, until:0}; }
+}
+function accFailSet(nick, o){ try{ sessionStorage.setItem(accFailKey(nick), JSON.stringify(o)); }catch(e){} }
+function accCoolMsg(left){ return '비밀번호를 '+ACC_FAIL_MAX+'회 틀렸어요 · '+left+'초 후 다시 시도해 주세요'; }
+function accCoolLeft(nick){
+  const st=accFailState(nick);
+  if(st.until && st.until>Date.now()) return Math.ceil((st.until-Date.now())/1000);
+  if(st.until && st.until<=Date.now()) accFailSet(nick, {n:0, until:0});
+  return 0;
+}
+function accFailReset(nick){ try{ sessionStorage.removeItem(accFailKey(nick)); }catch(e){} }
+function accFailHit(nick){
+  let st=accFailState(nick);
+  if(st.until && st.until<=Date.now()) st={n:0, until:0};
+  st.n=(st.n||0)+1;
+  if(st.n>=ACC_FAIL_MAX){ st.n=0; st.until=Date.now()+ACC_COOL_MS; }
+  accFailSet(nick, st);
+  return st;
+}
+/* ── v16.7.0 : 기기 고유 ID · 저장 리비전 · 충돌 방지 ── */
+function accDeviceId(){
+  try{
+    let id=localStorage.getItem('taego_dev_id');
+    if(!id){
+      id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+      localStorage.setItem('taego_dev_id', id);
+    }
+    return id;
+  }catch(e){
+    if(!window.__tagoDevMemId) window.__tagoDevMemId='mem-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    return window.__tagoDevMemId;
+  }
+}
+function localRevGet(key){
+  try{ const v=parseInt(localStorage.getItem('taego_rev_'+String(key||''))||'0',10); return (isFinite(v)&&v>0)?v:0; }catch(e){ return 0; }
+}
+function localRevSet(key, v){
+  try{ localStorage.setItem('taego_rev_'+String(key||''), String(Math.max(0, parseInt(v,10)||0))); }catch(e){}
+}
+let accConflictHold=false, accPendingConflict=null, accPendingLogin=null;
 function accGet(nick){
   return fbTry('/accounts/'+accKeyEnc(nick)+'.json',{method:'GET',cache:'no-store'});
 }
 function accPut(nick,obj){
   return fbTry('/accounts/'+accKeyEnc(nick)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)});
 }
+function accRemoteRev(key){
+  return fbTry('/accounts/'+encodeURIComponent(key)+'/saveRev.json',{method:'GET',cache:'no-store'})
+    .then(function(v){ return Math.max(0, Number(v)||0); }).catch(function(){ return 0; });
+}
+function accFmtTime(ms){
+  try{
+    const d=new Date(Number(ms)||0), p=function(n){ return (n<10?'0':'')+n; };
+    if(!Number(ms)) return '—';
+    return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  }catch(e){ return '—'; }
+}
+function accConflictCardsHTML(rsv, remoteAt){
+  const rs=(rsv && typeof rsv==='object')?rsv:{};
+  const lBest=Math.max(1, Math.round(Number(S.bestStage)||1));
+  const rBest=Math.max(1, Math.round(Number(rs.bestStage)||1));
+  const lKill=Math.max(0, Math.round(Number(S.totalKills)||0));
+  const rKill=Math.max(0, Math.round(Number(rs.totalKills)||0));
+  const lTime=accFmtTime(Date.now());
+  const rTime=accFmtTime(Number(remoteAt)||Number(rs.updatedAt)||0);
+  let h='<div class="cfGrid">';
+  h+='<div class="cfCard this"><div class="cfT">📱 이 기기 저장</div>'+
+     '<div class="cfRow"><span>최고 스테이지</span><b>'+fmt(lBest)+'</b></div>'+
+     '<div class="cfRow"><span>총 처치 수</span><b>'+fmt(lKill)+'</b></div>'+
+     '<div class="cfRow"><span>현재 시각</span><b>'+esc(lTime)+'</b></div></div>';
+  h+='<div class="cfCard cloud"><div class="cfT">☁️ 클라우드 저장</div>'+
+     '<div class="cfRow"><span>최고 스테이지</span><b>'+fmt(rBest)+'</b></div>'+
+     '<div class="cfRow"><span>총 처치 수</span><b>'+fmt(rKill)+'</b></div>'+
+     '<div class="cfRow"><span>마지막 저장</span><b>'+esc(rTime)+'</b></div></div>';
+  h+='</div>';
+  return h;
+}
+function accConflictSheet(rsv, remoteRev, remoteAt){
+  let h='<div class="cfBox">';
+  h+='<div class="cfHead"><b>⚠️ 다른 기기에서 더 최근에 저장했어요</b>'+
+     '<div class="cfSub">자동 저장을 잠시 멈췄어요. 어떤 진행도를 남길지 골라 주세요.</div></div>';
+  h+=accConflictCardsHTML(rsv, remoteAt);
+  h+='<button class="bigBtn" data-act="cfcowrite">📱 이 기기 저장으로 덮어쓰기</button>';
+  h+='<button class="bigBtn gray" data-act="cfload">☁️ 클라우드 저장 불러오기</button>';
+  h+='<div class="hint">닫아도 자동 덮어쓰기는 멈춰 있어요. 설정의 ☁️ 지금 클라우드에 저장을 누르면 이 선택을 다시 열 수 있어요.</div>';
+  h+='</div>';
+  openSheet('☁️ 클라우드 저장 충돌', h);
+}
+function accLoginChoiceSheet(ex, remoteRev){
+  let h='<div class="cfBox">';
+  h+='<div class="cfHead"><b>⚠️ 이 기기 진행도가 클라우드보다 높아요</b>'+
+     '<div class="cfSub">지금 바로 덮어쓰지 않았어요. 어떤 진행도를 남길지 골라 주세요.</div></div>';
+  h+=accConflictCardsHTML(ex && ex.save, (ex && ex.updatedAt)||0);
+  h+='<button class="bigBtn gray" data-act="lccLoad">☁️ 클라우드 불러오기</button>';
+  h+='<button class="bigBtn" data-act="lccOverwrite">📱 현재 기기 진행도로 클라우드 덮어쓰기</button>';
+  h+='<div class="hint">클라우드 불러오기를 고르면 이 기기의 게스트 진행도는 클라우드 저장으로 바뀝니다.</div>';
+  h+='</div>';
+  openSheet('☁️ 계정 진행도 선택', h);
+}
+function accAfterChoiceEnter(){
+  try{
+    const t=$('title');
+    if(t && !t.hidden){ ttEnter(); }
+    else { updateHUD(); try{ renderSettings(); }catch(e){} }
+  }catch(e){}
+}
+function accConflictOverwriteRev(key, remoteRev){
+  const body=JSON.stringify(S), now=Date.now(), dev=accDeviceId();
+  const nextRev=Math.max(localRevGet(key), remoteRev||0)+1;
+  const base2='/accounts/'+encodeURIComponent(key)+'/';
+  accSyncBusy=true;
+  return Promise.all([
+    fbTry(base2+'save.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:body}),
+    fbTry(base2+'saveRev.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(nextRev)}),
+    fbTry(base2+'updatedAt.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(now)}),
+    fbTry(base2+'deviceId.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(dev)})
+  ]).then(function(){
+    localRevSet(key, nextRev); accSyncLast=body; accSyncBusy=false; accConflictHold=false; return nextRev;
+  }).catch(function(){ accSyncBusy=false; return null; });
+}
+function accConflictOverwrite(){
+  const c=accPendingConflict, a=accSession();
+  if(!c || !a || a.key!==c.key){ return; }
+  accPendingConflict=null; accConflictHold=false;
+  S.acct={key:c.key, nick:a.nick, uid:a.uid};
+  try{ closeSheet(); }catch(e){}
+  accConflictOverwriteRev(c.key, c.remoteRev||0).then(function(r){
+    toast(r?('☁️ 이 기기 저장으로 덮어썼어요 · 스테이지 '+Math.max(1,S.bestStage||1)):'☁️ 저장에 실패했어요 · 연결을 확인해 주세요');
+  });
+}
+function accConflictLoad(){
+  const c=accPendingConflict, a=accSession();
+  if(!c || !a || a.key!==c.key){ return; }
+  const ok=accApplySave(c.remoteSave);
+  if(!ok){ toast('☁️ 클라우드 저장을 불러오지 못했어요'); return; }
+  S.acct={key:c.key, nick:a.nick, uid:a.uid};
+  accPendingConflict=null; accConflictHold=false;
+  localRevSet(c.key, c.remoteRev||0);
+  save();
+  try{ closeSheet(); }catch(e){}
+  toast('☁️ 클라우드 저장을 불러왔어요 · 스테이지 '+Math.max(1,S.bestStage||1));
+  accCloudSave(true);
+}
+function accLoginChoicePick(which){
+  const p=accPendingLogin; if(!p){ try{ closeSheet(); }catch(e){} return; }
+  const ex=p.ex||{}, key=p.key, nick=p.nick||ex.nickname||key;
+  if(which==='load'){
+    const ok=accApplySave(ex.save);
+    if(!ok){ toast('☁️ 클라우드 저장을 불러오지 못했어요'); return; }
+    accPendingLogin=null;
+    S.acct={key:key, nick:ex.nickname||nick, uid:ex.uid};
+    S.rankName=ex.nickname||nick; S.nameLocked=true;
+    accSetSession({key:key, nick:ex.nickname||nick, uid:ex.uid});
+    localRevSet(key, p.remoteRev||0);
+    accConflictHold=false;
+    save(); accSyncLast=JSON.stringify(S);
+    try{ fbMarkDirty(); netSubmit(true); }catch(e){}
+    try{ closeSheet(); }catch(e){}
+    accAfterChoiceEnter();
+    toast('☁️ 클라우드 저장을 불러왔어요 · 스테이지 '+Math.max(1,S.bestStage||1));
+  } else {
+    accPendingLogin=null;
+    S.acct={key:key, nick:ex.nickname||nick, uid:ex.uid};
+    S.rankName=ex.nickname||nick; S.nameLocked=true;
+    accSetSession({key:key, nick:ex.nickname||nick, uid:ex.uid});
+    save();
+    accConflictHold=false;
+    try{ closeSheet(); }catch(e){}
+    accAfterChoiceEnter();
+    accConflictOverwriteRev(key, p.remoteRev||0).then(function(r){
+      toast(r?('☁️ 현재 기기 진행도로 클라우드에 덮어썼어요 · 스테이지 '+Math.max(1,S.bestStage||1)):'☁️ 저장에 실패했어요 · 연결을 확인해 주세요');
+    });
+  }
+}
 let accSyncAt=0, accSyncBusy=false, accSyncLast='';
 function accCloudSave(force){
   const a=accSession();
-  if(!a || !a.key) return;
-  if(accSyncBusy) return;
+  if(!a || !a.key) return Promise.resolve();
+  if(accSyncBusy) return Promise.resolve();
+  if(accConflictHold && !force) return Promise.resolve();
   const now=Date.now();
-  if(!force && now-accSyncAt<25000) return;
-  accSyncAt=now; accSyncBusy=true;
+  if(!force && now-accSyncAt<25000) return Promise.resolve();
   let body='';
-  try{ body=JSON.stringify(S); }catch(e){ accSyncBusy=false; return; }
-  if(body===accSyncLast && !force){ accSyncBusy=false; return; }
-  try{
-    fbTry('/accounts/'+encodeURIComponent(a.key)+'/save.json',
-      {method:'PUT',headers:{'Content-Type':'application/json'},body:body})
-      .then(function(){ accSyncLast=body; accSyncBusy=false; })
-      .catch(function(){ accSyncBusy=false; });
-  }catch(e){ accSyncBusy=false; }
+  try{ body=JSON.stringify(S); }catch(e){ return Promise.resolve(); }
+  if(body===accSyncLast && !force) return Promise.resolve();
+  accSyncAt=now; accSyncBusy=true;
+  const key=a.key, dev=accDeviceId(), lrev=localRevGet(key);
+  const base2='/accounts/'+encodeURIComponent(key)+'/';
+  return Promise.all([
+    fbTry(base2+'saveRev.json',{method:'GET',cache:'no-store'}),
+    fbTry(base2+'deviceId.json',{method:'GET',cache:'no-store'})
+  ]).then(function(r){
+    const remoteRev=Math.max(0, Number(r[0])||0);
+    const remoteDev=String(r[1]||'');
+    if(remoteRev>lrev && remoteDev && remoteDev!==dev){
+      /* 다른 기기가 더 최신 — 절대 덮어쓰지 않고 선택 시트를 띄운다 */
+      accConflictHold=true; accSyncBusy=false; accSyncAt=0;
+      return fbTry(base2+'save.json',{method:'GET',cache:'no-store'}).then(function(rsv){
+        return fbTry(base2+'updatedAt.json',{method:'GET',cache:'no-store'}).catch(function(){ return 0; })
+          .then(function(rat){
+            accConflictHold=true;
+            accPendingConflict={key:key, remoteSave:rsv, remoteRev:remoteRev, remoteAt:Number(rat)||0, remoteDev:remoteDev};
+            accConflictSheet(rsv, remoteRev, Number(rat)||0);
+            return undefined;
+          });
+      }).catch(function(){ return undefined; });
+    }
+    const nextRev=Math.max(lrev, remoteRev)+1;
+    return Promise.all([
+      fbTry(base2+'save.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:body}),
+      fbTry(base2+'saveRev.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(nextRev)}),
+      fbTry(base2+'updatedAt.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(now)}),
+      fbTry(base2+'deviceId.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(dev)})
+    ]).then(function(){
+      localRevSet(key, nextRev); accConflictHold=false; accSyncLast=body; accSyncBusy=false; return nextRev;
+    });
+  }).catch(function(){ accSyncBusy=false; return undefined; });
 }
 function accMsg(t,ok){
   const m=$('ttMsg'); if(!m) return;
@@ -19305,17 +19613,20 @@ function accApplySave(sv){
   }catch(e){ return false; }
 }
 function accSignup(nick,pw,done){
+  accFailReset(nick);
   accGet(nick).then(function(ex){
     if(ex && ex.pwHash) throw new Error('이미 사용 중인 닉네임이에요');
-    return accHash(pw).then(function(h){
+    return accHashPBKDF2(pw).then(function(h){
       const uid='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-      /* 지금 기기의 진행도를 그대로 클라우드 계정으로 옮긴다 */
+      /* 지금 기기의 진행도를 그대로 클라우드 계정으로 옮긴다 (항상 p2$ 해시) */
       S.rankName=String(nick).trim(); S.nameLocked=true;
       S.acct={key:accNorm(nick),nick:String(nick).trim(),uid:uid};
       const obj={nickname:String(nick).trim(),pwHash:h,uid:uid,save:S,updatedAt:Date.now()};
       accSyncLast=JSON.stringify(S);
       return accPut(nick,obj).then(function(){
         accSetSession({key:accNorm(nick),nick:String(nick).trim(),uid:uid});
+        localRevSet(accNorm(nick), 0);
+        accConflictHold=false; accPendingLogin=null;
         save();
         try{ fbMarkDirty(); netSubmit(true); }catch(e){}
         done(true,'가입 완료 · 이 기기의 진행도가 클라우드에 저장됐어요');
@@ -19325,30 +19636,64 @@ function accSignup(nick,pw,done){
     done(false,(e && e.message) || '가입에 실패했어요 · 연결을 확인해 주세요');
   });
 }
+function accLoginSuccessSetup(nick, ex, rrev){
+  const key=accNorm(nick), nm=ex.nickname||String(nick).trim();
+  S.acct={key:key, nick:nm, uid:ex.uid};
+  S.rankName=nm; S.nameLocked=true;
+  accSetSession({key:key, nick:nm, uid:ex.uid});
+  localRevSet(key, rrev||0);
+  accConflictHold=false; accPendingLogin=null;
+}
+function accLoginCheckLocalBetter(ex){
+  const cs=(ex && ex.save && typeof ex.save==='object')?ex.save:{};
+  return ((Number(S.bestStage)||1) > (Number(cs.bestStage)||1)) ||
+         ((Number(S.totalKills)||0) > (Number(cs.totalKills)||0));
+}
 /* v15 : 로그인 · 회원가입 통합 — 없으면 만들고, 있으면 불러온다 */
 function accLink(nick,pw,done){
+  const cool=accCoolLeft(nick);
+  if(cool>0){ done(false, accCoolMsg(cool)); return; }
   accGet(nick).then(function(ex){
     if(ex && ex.pwHash){
-      return accHash(pw).then(function(h){
-        if(h!==ex.pwHash) throw new Error('비밀번호가 맞지 않아요');
-        accApplySave(ex.save);
-        S.acct={key:accNorm(nick),nick:ex.nickname||nick,uid:ex.uid};
-        S.rankName=ex.nickname||nick; S.nameLocked=true;
-        accSetSession({key:accNorm(nick),nick:ex.nickname||nick,uid:ex.uid});
-        save(); accSyncLast=JSON.stringify(S);
-        try{ fbMarkDirty(); netSubmit(true); }catch(e){}
-        done(true,'연동 완료 · 저장된 진행도를 불러왔어요');
+      const key=accNorm(nick);
+      return accVerifyPw(pw, ex.pwHash).then(function(ok){
+        if(!ok){
+          const st=accFailHit(nick);
+          if(st.until && st.until>Date.now()) throw new Error(accCoolMsg(Math.ceil((st.until-Date.now())/1000)));
+          throw new Error('비밀번호가 맞지 않아요');
+        }
+        accFailReset(nick);
+        accLegacyUpgrade(key, ex.pwHash, pw);      /* 구형 해시는 백그라운드로 p2$ 업그레이드 */
+        return accRemoteRev(key).then(function(rrev){
+          if(accLoginCheckLocalBetter(ex)){
+            /* 로컬 진행도가 더 높으면 바로 덮어쓰지 않고 선택 시트를 띄운다 */
+            accPendingLogin={key:key, nick:ex.nickname||String(nick).trim(), ex:ex, remoteRev:rrev||0};
+            accConflictHold=true;
+            accLoginChoiceSheet(ex, rrev||0);
+            done(true, '이 기기와 클라우드 진행도가 달라요 · 남길 진행도를 골라 주세요');
+            return;
+          }
+          if(ex.save && !accApplySave(ex.save)) throw new Error('클라우드 저장을 불러오지 못했어요');
+          accLoginSuccessSetup(nick, ex, rrev);
+          save(); accSyncLast=JSON.stringify(S);
+          try{ fbMarkDirty(); netSubmit(true); }catch(e){}
+          done(true,'연동 완료 · 저장된 진행도를 불러왔어요');
+        });
       });
     }
-    /* 계정이 없으면 지금 기기의 진행도로 새로 만든다 */
-    return accHash(pw).then(function(h){
+    /* 계정이 없으면 지금 기기의 진행도로 새로 만든다 (항상 p2$ 해시) */
+    return accHashPBKDF2(pw).then(function(h){
       const uid='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-      S.rankName=String(nick).trim(); S.nameLocked=true;
-      S.acct={key:accNorm(nick),nick:String(nick).trim(),uid:uid};
-      const obj={nickname:String(nick).trim(),pwHash:h,uid:uid,save:S,updatedAt:Date.now()};
+      const nm=String(nick).trim();
+      S.rankName=nm; S.nameLocked=true;
+      S.acct={key:accNorm(nick),nick:nm,uid:uid};
+      const obj={nickname:nm,pwHash:h,uid:uid,save:S,updatedAt:Date.now()};
       accSyncLast=JSON.stringify(S);
       return accPut(nick,obj).then(function(){
-        accSetSession({key:accNorm(nick),nick:String(nick).trim(),uid:uid});
+        accSetSession({key:accNorm(nick),nick:nm,uid:uid});
+        localRevSet(accNorm(nick), 0);
+        accConflictHold=false; accPendingLogin=null;
+        accFailReset(nick);
         save();
         try{ fbMarkDirty(); netSubmit(true); }catch(e){}
         done(true,'연동 완료 · 지금 진행도가 클라우드에 저장됐어요');
@@ -19359,26 +19704,45 @@ function accLink(nick,pw,done){
   });
 }
 function accLogin(nick,pw,done){
+  const cool=accCoolLeft(nick);
+  if(cool>0){ done(false, accCoolMsg(cool)); return; }
   accGet(nick).then(function(ex){
     if(!ex || !ex.pwHash) throw new Error('등록되지 않은 닉네임이에요');
-    return accHash(pw).then(function(h){
-      if(h!==ex.pwHash) throw new Error('비밀번호가 맞지 않아요');
-      accApplySave(ex.save);
-      S.acct={key:accNorm(nick),nick:ex.nickname||nick,uid:ex.uid};
-      S.rankName=ex.nickname||nick; S.nameLocked=true;
-      accSetSession({key:accNorm(nick),nick:ex.nickname||nick,uid:ex.uid});
-      save();
-      accSyncLast=JSON.stringify(S);
-      done(true,'로그인 완료 · 진행도를 불러왔어요');
+    const key=accNorm(nick);
+    return accVerifyPw(pw, ex.pwHash).then(function(ok){
+      if(!ok){
+        const st=accFailHit(nick);
+        if(st.until && st.until>Date.now()) throw new Error(accCoolMsg(Math.ceil((st.until-Date.now())/1000)));
+        throw new Error('비밀번호가 맞지 않아요');
+      }
+      accFailReset(nick);
+      accLegacyUpgrade(key, ex.pwHash, pw);
+      return accRemoteRev(key).then(function(rrev){
+        if(accLoginCheckLocalBetter(ex)){
+          accPendingLogin={key:key, nick:ex.nickname||String(nick).trim(), ex:ex, remoteRev:rrev||0};
+          accConflictHold=true;
+          accLoginChoiceSheet(ex, rrev||0);
+          done(true, '이 기기와 클라우드 진행도가 달라요 · 남길 진행도를 골라 주세요');
+          return;
+        }
+        if(ex.save && !accApplySave(ex.save)) throw new Error('클라우드 저장을 불러오지 못했어요');
+        accLoginSuccessSetup(nick, ex, rrev);
+        save();
+        accSyncLast=JSON.stringify(S);
+        try{ fbMarkDirty(); netSubmit(true); }catch(e){}
+        done(true,'로그인 완료 · 진행도를 불러왔어요');
+      });
     });
   }).catch(function(e){
     done(false,(e && e.message) || '로그인에 실패했어요 · 연결을 확인해 주세요');
   });
 }
 function accLogout(){
-  accCloudSave(true);
+  /* v16.7.0 : 충돌 보류 중에는 자동 덮어쓰기를 하지 않는다 */
+  if(!accConflictHold){ try{ accCloudSave(true); }catch(e){} }
   setTimeout(function(){
     accSetSession(null);
+    accPendingConflict=null; accPendingLogin=null; accConflictHold=false;
     if(S.acct) delete S.acct;
     save();
     ttShow();
@@ -19404,7 +19768,7 @@ function bindTitle(){
       const done=function(ok,msg){
         b.classList.remove('busy');
         accMsg(msg,ok);
-        if(ok){ setTimeout(function(){ ttEnter(); },520); }
+        if(ok && !accPendingLogin){ setTimeout(function(){ ttEnter(); },520); }
       };
       accLink(nick,pw,done);
     }
@@ -19924,6 +20288,25 @@ const PATCH_V1656={
 };
 /* v16.5.7 — 28문명 턱 얼룩 제거 · 목선 정리 */
 /* v16.5.8 — 29~41문명 전용 옷 · 문명 연구 최대 레벨 상향 */
+/* v16.7.0 — ☁️ 클라우드 저장 충돌 방지 · 🔐 비밀번호 보안 강화 */
+const PATCH_V1670={
+  v:'v16.7.0 업데이트',
+  date:'2026-12-16',
+  sum:'두 기기에서 동시에 켜 둬도 진행도가 서로를 덮어쓰지 않도록 클라우드 저장 충돌을 막고, 비밀번호를 PBKDF2 솔트 해시로 안전하게 바꿉니다.',
+  sections:[
+    {ic:'☁️', t:'클라우드 저장 충돌 방지', items:[
+      '다른 기기에서 더 최근에 저장한 기록이 있으면 <b>자동으로 덮어쓰지 않고</b> 잠시 저장을 멈춥니다.',
+      '이때 <b>☁️ 클라우드 저장 충돌</b> 창이 떠서 <b>이 기기 저장</b>과 <b>클라우드 저장</b>의 최고 스테이지·총 처치 수·시각을 나란히 보여줍니다.',
+      '둘 중 원하는 쪽을 골라 <b>이 기기 저장으로 덮어쓰기</b> 또는 <b>클라우드 저장 불러오기</b>를 누르면 그대로 반영됩니다.',
+      '로그인할 때 이 기기 진행도가 클라우드보다 높아도 바로 덮어쓰지 않고 선택 창을 띄웁니다.'
+    ]},
+    {ic:'🔐', t:'비밀번호 보안 강화', items:[
+      '새 비밀번호는 <b>PBKDF2 솔트 해시</b>로 안전하게 저장합니다. 원래 비밀번호는 서버에 저장되지 않습니다.',
+      '예전 방식으로 저장된 계정도 로그인에 성공하면 <b>자동으로 새 방식으로 업그레이드</b>됩니다.',
+      '비밀번호를 <b>5회 연속</b> 틀리면 <b>30초 동안</b> 로그인을 잠시 막고 남은 시간을 안내합니다.'
+    ]}
+  ]
+};
 /* v16.6.1 — 🧿 고대 결정 던전 전용 티켓 · 소탕 보상 = 실제 클리어 기본 보상 */
 const PATCH_V1661={
   v:'v16.6.1 업데이트',
@@ -20524,6 +20907,18 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.7.0 : 이번 버전 소식 — 클라우드 저장 충돌 방지 · 비밀번호 보안 강화 */
+  if(M.pn25!=='v1670'){
+    M.pn25='v1670';
+    const has70=M.items.some(function(it){ return it.pnId==='v1670'; });
+    if(!has70){
+      mailAdd({mark:'🔐', kind:'patch', t:'v16.7.0 업데이트 안내', pn:PATCH_V1670, pnId:'v1670',
+        m:'☁️ 클라우드 저장 충돌 방지 · 🔐 비밀번호 보안 강화!',
+        rw:{g:30}, days:3650});
+      later(.9,function(){ toast('📬 v16.7.0 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.5.2 : 이번 버전 소식 */
   if(M.pn16b!=='v1652'){
     M.pn16b='v1652';   /* v16.5.9 : v16.5.3 과 같은 pn16 키를 쓰고 있어 매 부팅마다 다시 검사되던 것을 분리 */
@@ -21053,6 +21448,14 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     dGimInterrupt:dGimInterrupt, dGimStartPat:dGimStartPat, dGimFirePat:dGimFirePat, dGimCrystalBreak:dGimCrystalBreak,
     tickDGim:tickDGim, weaponCmp:weaponCmp, accCmpOf:accCmpOf, statNextN:statNextN, fmtCmpPct:fmtCmpPct, fmtMul:fmtMul,
     PATCH_V1660:PATCH_V1660, PATCH_V1661:PATCH_V1661, TICKDAILY_C:TICKDAILY_C,
+    /* v16.7.0 : 검증용 — 클라우드 충돌 방지 · 비밀번호 보안 */
+    PATCH_V1670:PATCH_V1670,
+    accCloudSave:accCloudSave, accLink:accLink, accLogin:accLogin, accSignup:accSignup,
+    accVerifyPw:accVerifyPw, accHashPBKDF2:accHashPBKDF2, accDeviceId:accDeviceId,
+    localRevGet:localRevGet, localRevSet:localRevSet, accSession:accSession,
+    isConflictHold:function(){ return !!accConflictHold; },
+    hasPendingConflict:function(){ return !!accPendingConflict; },
+    hasPendingLogin:function(){ return !!accPendingLogin; },
     dealDamage:dealDamage, killBoss:killBoss, bossBurst:bossBurst, enemyAttack:enemyAttack, addText:addText, drawTexts:drawTexts, shakeIt:shakeIt, fxOn:fxOn, dmgNumOn:dmgNumOn, shakeFxOn:shakeFxOn,
     SKINS:SKINS, skinNow:skinNow, skinOwn:skinOwn, skinBonus:skinBonus, pickSkin:pickSkin, renderSkins:renderSkins, skinFix:skinFix, addEssence:addEssence,
     questBarPick:questBarPick, refreshQuestBar:refreshQuestBar, questClaim:questClaim, BOSS_TL:BOSS_TL,
