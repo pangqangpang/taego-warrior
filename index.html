@@ -8533,9 +8533,9 @@ function dGimInterrupt(){
   dsparks(bx,by,16,'#FFE08A'); dsparks(bx,by,8,'#FFF6D8');
   if(!D.end && D.hp>0){
     const bonus=eAtk()*3.2*dungeonBossMul();
-    D.hp=Math.max(0,D.hp-bonus); D.dmg+=bonus; D.fdmg=(D.fdmg||0)+bonus;
-    dtex(bx+rnd(-12,12),by,fmtS(Math.round(bonus)),true,false);
-    if(D.hp<=0 && !D.dead){ D.dead=true; D.end='win'; setTimeout(function(){ endDungeon(); },520); }
+    /* v16.7.0 : 차단 보너스도 dungeonHit 을 통과시켜 승급전·고대결정 방어막을 정상적으로 깎는다
+       (dungeonHit 은 dGimInterrupt 를 부르지 않으므로 재귀 없음) */
+    dungeonHit(bx+rnd(-12,12), by, bonus, true, false);
   }
   return true;
 }
@@ -8622,7 +8622,8 @@ function dGimTapWorld(px,py){
   if(!D.on || D.end || D.dead) return false;
   /* ⚠️ 보스 예고 패턴 차단 : 보스 위 경고 표식을 탭 */
   if(g.pat && !g.pat.fired){
-    const bx=D.W*.68, by=D.H*.46, rr=Math.max(58, 84*D.S);
+    /* v16.7.0 : 커진 경고 표식에 맞춰 터치 차단 판정 반경도 넉넉하게 */
+    const bx=D.W*.68, by=D.H*.46, rr=Math.max(78, 108*D.S);
     if(Math.hypot(px-bx,py-by)<=rr){ dGimInterrupt(); return true; }
   }
   /* 🧿 결정 방어막 : 보스 부근을 탭해서 방어막 추가 타격 */
@@ -8676,9 +8677,38 @@ function dungeonTap(px,py){
   /* v16.6.0 : 던전 일반 탭 공격은 유지하지 않고, 기믹 대상 탭만 받는다 */
   return dGimTapWorld(px,py);
 }
+/* v16.7.0 : 던전 HUD(#dHp·#dHpV·#dShield·#dDmgL·#dT·#dPhp)를 항상 최신 D 값으로 맞춘다.
+   막타로 D.end='win' 이 된 뒤 결과창이 뜨기 전(520ms)에도 체력바가 0%로 보이도록
+   tickDungeon 의 조기 반환과 endDungeon 진입 시 모두 호출한다. */
+function syncDunHud(){
+  const shW=$('dShield');
+  if(shW){
+    const on=D.shield>0;
+    if(shW.hidden===on) shW.hidden=!on;
+    if(on){
+      const f=$('dShieldFill');
+      if(f) f.style.width=Math.max(0,(D.shield/Math.max(1,D.shieldMax))*100)+'%';
+      const tx2=$('dShieldTxt');
+      if(tx2) tx2.textContent='🛡️ 방어막 '+fmt(Math.max(0,Math.round(D.shield)));
+    }
+  }
+  const te=$('dT');
+  if(te) te.textContent=Math.max(0,D.t).toFixed(1);
+  const dv=$('dDmgL'); if(dv) dv.textContent=fmt(Math.round(D.dmg));
+  const dp=$('dHp');
+  /* v16.5.9 : DPS 허수아비는 쓰러지지 않는다 → 깎이는 보스 HP 게이지를 보여 주지 않는다 */
+  const _hpPct=(D.hp<=0)?0:Math.max(0,Math.min(100,Math.round(D.hp/Math.max(1,D.maxHp)*100)));
+  if(dp) dp.style.width=(D.mode==='dps'?100:Math.max(0,Math.min(100,(D.hp/Math.max(1,D.maxHp))*100)))+'%';
+  const dh=$('dHpV');
+  if(dh) dh.textContent=(D.mode==='dps')?'🎯 허수아비'
+    :(D.mode==='trial'? (Math.max(1,Math.min(D.trialFloor||1,TRIAL_CAP))+'층 보스 '+_hpPct+'%')
+    : ('보스 '+_hpPct+'%'));
+  const php=$('dPhp');
+  if(php) php.textContent = (D.mode==='raid'||D.mode==='promo') ? ('· 내 체력 '+Math.max(0,Math.round(D.pHp/D.pMax*100))+'%') : '';
+}
 function tickDungeon(dt){
   if(!D.on) return;
-  if(D.end){ tickDEffects(dt); return; }
+  if(D.end){ tickDEffects(dt); syncDunHud(); return; }
   D.time+=dt;
   D.t-=dt;
   D.atkT-=dt;
@@ -8715,7 +8745,7 @@ function tickDungeon(dt){
       D.pHp-=D.bossAtk*rnd(.9,1.12);
       D.shake=Math.min(14,D.shake+5);
       sfx('boss');
-      if(D.pHp<=0 && D.mode==='raid'){ D.pHp=0; D.end='lose'; setTimeout(function(){ endDungeon(); },420); return; }
+      if(D.pHp<=0 && D.mode==='raid'){ D.pHp=0; D.end='lose'; syncDunHud(); setTimeout(function(){ endDungeon(); },420); return; }
       if(D.pHp<=0) D.pHp=1;
     }
   }
@@ -8734,7 +8764,7 @@ function tickDungeon(dt){
       for(let i=0;i<18;i++) dsparks(D.W*.5,D.H*.5,1,i%3===0?'#8AD6FF':'#FFD24A');
       D.shake=Math.min(14,D.shake+6); sfx('gem');
       toast('🎁 보물 상자 +💎'+g);
-      if(D.chests<=0 && D.hp<=0){ D.dead=true; D.end='win'; setTimeout(function(){ endDungeon(); },540); return; }
+      if(D.chests<=0 && D.hp<=0){ D.dead=true; D.end='win'; syncDunHud(); setTimeout(function(){ endDungeon(); },540); return; }
     }
   }
   /* v16.6.0 : ⏳ 일일 시련의 탑 — 층 보스 격파 시 다음 층으로 연속 도전 (층마다 12초) */
@@ -8749,40 +8779,18 @@ function tickDungeon(dt){
       D.shake=Math.min(14,D.shake+6); sfx('level');
       toast('🏆 '+floorNo+'층 격파! 다음 층!');
       if(D.trialFloor>TRIAL_CAP){
-        D.dead=true; D.end='win'; setTimeout(function(){ endDungeon(); },520); return;
+        D.dead=true; D.end='win'; syncDunHud(); setTimeout(function(){ endDungeon(); },520); return;
       }
       D.maxHp=trialFloorHp(D.trialFloor); D.hp=D.maxHp; D.t=D.limit;
       const hint=$('dHint'); if(hint) hint.innerHTML='⏳ 일일 시련의 탑 '+D.trialFloor+'층 보스 · 12초 안에 격파하면 다음 층!';
     }
   }
   tickDGim(dt);
-  if(D.end) return;
+  if(D.end){ syncDunHud(); return; }
   promoPhaseCheck();
   if(D.t<=0){ D.t=0; D.end = D.dead?'win':'timeout'; endDungeon(); return; }
   tickDEffects(dt);
-  const shW=$('dShield');
-  if(shW){
-    const on=D.shield>0;
-    if(shW.hidden===on) shW.hidden=!on;
-    if(on){
-      const f=$('dShieldFill');
-      if(f) f.style.width=Math.max(0,(D.shield/Math.max(1,D.shieldMax))*100)+'%';
-      const tx2=$('dShieldTxt');
-      if(tx2) tx2.textContent='🛡️ 방어막 '+fmt(Math.max(0,Math.round(D.shield)));
-    }
-  }
-  const te=$('dT');
-  if(te) te.textContent=Math.max(0,D.t).toFixed(1);
-  const dv=$('dDmgL'); if(dv) dv.textContent=fmt(Math.round(D.dmg));
-  const dp=$('dHp');
-  /* v16.5.9 : DPS 허수아비는 쓰러지지 않는다 → 깎이는 보스 HP 게이지를 보여 주지 않는다 */
-  if(dp) dp.style.width=(D.mode==='dps'?100:Math.max(0,(D.hp/Math.max(1,D.maxHp))*100))+'%';
-  const dh=$('dHpV');
-  if(dh) dh.textContent=(D.mode==='dps')?'🎯 허수아비'
-    :(D.mode==='trial'? (D.trialFloor+'층 보스 '+Math.max(0,Math.round(D.hp/Math.max(1,D.maxHp)*100))+'%')
-    : ('보스 '+Math.max(0,Math.round(D.hp/Math.max(1,D.maxHp)*100))+'%'));
-  const php=$('dPhp');
-  if(php) php.textContent = (D.mode==='raid'||D.mode==='promo') ? ('· 내 체력 '+Math.max(0,Math.round(D.pHp/D.pMax*100))+'%') : '';
+  syncDunHud();
 }
 function tickDEffects(dt){
   for(let i=D.parts.length-1;i>=0;i--){
@@ -8861,6 +8869,7 @@ function settleTrialQuit(){
 }
 function endDungeon(){
   if(!D.on || D.result) return;
+  try{ syncDunHud(); }catch(e){}   /* v16.7.0 : 결과창 직전에도 체력바·방어막·피해량 최신화 */
   const mode=D.mode;
   const pct=clamp(D.dmg/D.maxHp,0,1);
   /* v16.5.3 : 누적 피해는 층을 넘길 때마다 커지므로, 시련의 탑 달성도는 '이번 층' 피해로 센다 */
@@ -14772,30 +14781,85 @@ function drawDGim(t,mx,my,S2){
       ctxD.globalCompositeOperation='source-over';
     }
     ctxD.restore();
-    /* 경고 표식(⚠️) — 탭 차단 대상 위치 */
+    /* 경고 표식(⚠️) — 탭 차단 대상 위치 : v16.7.0 크게 · 선명하게 · 펄스 링 · 배지 */
     ctxD.save();
-    const pr=Math.max(30,34*sd)*(1+.06*Math.sin(t*10));
+    const baseCol=P.kind==='guard'?'#8FE6FF':'#FFB24A';
+    const edgeCol=P.kind==='guard'?'#E8FBFF':'#FFF1C8';
+    const pr=Math.max(44,48*sd)*(1+.07*Math.sin(t*11));
     ctxD.translate(bx,by);
+    /* 바깥으로 퍼지는 펄스 링 2겹 */
+    ctxD.save();
     ctxD.globalCompositeOperation='lighter';
-    ctxD.globalAlpha=.28+.22*pulse; ctxD.fillStyle='#FFB347';
-    ctxD.beginPath(); ctxD.arc(0,0,pr,0,6.2832); ctxD.fill();
-    ctxD.globalCompositeOperation='source-over';
-    ctxD.globalAlpha=.9; ctxD.strokeStyle=P.kind==='guard'?'#9EE8FF':'#FFB05A'; ctxD.lineWidth=2.4;
-    ctxD.beginPath(); ctxD.arc(0,0,pr,0,6.2832); ctxD.stroke();
+    for(let i=0;i<2;i++){
+      const kk=(t*1.35+i*.5)%1;
+      ctxD.globalAlpha=(1-kk)*.85;
+      ctxD.strokeStyle=baseCol; ctxD.lineWidth=Math.max(3,4*sd);
+      ctxD.beginPath(); ctxD.arc(0,0,pr+10*sd+kk*pr*1.15,0,6.2832); ctxD.stroke();
+    }
+    /* 후광 */
+    const hg=ctxD.createRadialGradient(0,0,pr*.35,0,0,pr*1.85);
+    hg.addColorStop(0, P.kind==='guard'?'rgba(140,230,255,.55)':'rgba(255,150,60,.55)');
+    hg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctxD.globalAlpha=.55+.35*pulse;
+    ctxD.fillStyle=hg; ctxD.beginPath(); ctxD.arc(0,0,pr*1.85,0,6.2832); ctxD.fill();
+    ctxD.restore();
+    /* 다른 이펙트에 묻히지 않는 진한 바탕 원 + 굵은 이중 테두리 */
     ctxD.globalAlpha=1;
+    ctxD.fillStyle='rgba(22,11,4,.82)';
+    ctxD.beginPath(); ctxD.arc(0,0,pr,0,6.2832); ctxD.fill();
+    ctxD.strokeStyle='rgba(0,0,0,.85)'; ctxD.lineWidth=Math.max(8,9*sd);
+    ctxD.beginPath(); ctxD.arc(0,0,pr,0,6.2832); ctxD.stroke();
+    ctxD.strokeStyle=baseCol; ctxD.lineWidth=Math.max(5,5.5*sd);
+    ctxD.beginPath(); ctxD.arc(0,0,pr,0,6.2832); ctxD.stroke();
+    ctxD.globalAlpha=.95;
+    ctxD.strokeStyle=edgeCol; ctxD.lineWidth=Math.max(2,2.2*sd);
+    ctxD.beginPath(); ctxD.arc(0,0,pr-6*sd,0,6.2832); ctxD.stroke();
+    ctxD.globalAlpha=1;
+    /* 큰 경고 아이콘 */
     ctxD.textAlign='center'; ctxD.textBaseline='middle';
-    ctxD.font='400 '+Math.round(Math.max(22,27*sd))+'px Jua, Pretendard, sans-serif';
-    ctxD.fillStyle='#FFE9B0'; ctxD.fillText('⚠️',0,1);
+    ctxD.font='400 '+Math.round(Math.max(38,44*sd))+'px Jua, Pretendard, sans-serif';
+    ctxD.fillStyle='rgba(0,0,0,.65)'; ctxD.fillText('⚠️',2,pr*.02+2);
+    ctxD.fillStyle='#FFF6DC'; ctxD.fillText('⚠️',0,pr*.02);
     ctxD.textBaseline='alphabetic';
+    /* 패턴 이름 */
     const nmk=P.kind==='charge'?'돌진':(P.kind==='slam'?'강타':'방어막');
-    const fs3=Math.round(Math.max(10,11.5*sd));
-    ctxD.font='700 '+fs3+'px Jua, Pretendard, sans-serif';
-    ctxD.fillStyle='rgba(24,10,2,.85)'; ctxD.fillText(nmk+'!',1.5,pr+fs3+4+1.5);
-    ctxD.fillStyle=P.kind==='guard'?'#9EE8FF':'#FFC46A'; ctxD.fillText(nmk+'!',0,pr+fs3+4);
-    /* 남은 예고 시간 바 */
-    const wbar=pr*1.9;
-    ctxD.fillStyle='rgba(20,10,4,.7)'; ctxD.fillRect(-wbar/2,pr+fs3+9,wbar,5);
-    ctxD.fillStyle=P.kind==='guard'?'#9EE8FF':'#FF8A4A'; ctxD.fillRect(-wbar/2,pr+fs3+9,wbar*(1-q),5);
+    const fs3=Math.round(Math.max(15,17*sd));
+    ctxD.font='900 '+fs3+'px Jua, Pretendard, sans-serif';
+    ctxD.lineWidth=Math.max(4,4.5*sd); ctxD.strokeStyle='rgba(16,8,2,.92)';
+    ctxD.strokeText(nmk+'!',0,pr+fs3+10);
+    ctxD.fillStyle=P.kind==='guard'?'#C8F4FF':'#FFE08A';
+    ctxD.fillText(nmk+'!',0,pr+fs3+10);
+    /* 남은 예고 시간 바 (굵게) */
+    const wbar=pr*2.3, bh3=Math.max(8,9*sd), bybar=pr+fs3+18;
+    ctxD.fillStyle='rgba(12,6,2,.88)';
+    ctxD.fillRect(-wbar/2-2,bybar-2,wbar+4,bh3+4);
+    ctxD.fillStyle=baseCol;
+    ctxD.fillRect(-wbar/2,bybar,wbar*Math.max(0,1-q),bh3);
+    /* 👆 터치 차단! 배지 (위쪽) */
+    const btxt='👆 터치 차단!';
+    const bfs=Math.round(Math.max(14,15.5*sd));
+    ctxD.font='900 '+bfs+'px Jua, Pretendard, sans-serif';
+    let btw=0;
+    try{ btw=ctxD.measureText(btxt).width; }catch(e){ btw=bfs*7; }
+    const bpw=Math.max(pr*2.4, btw+26*sd), bph=Math.max(30,33*sd);
+    const bpx=-bpw/2, bpy=-pr-bph-14*sd;
+    const brr=bph/2;
+    ctxD.fillStyle='rgba(0,0,0,.55)';
+    ctxD.beginPath(); ctxD.ellipse(0,bpy+bph+4*sd,bpw*.44,bph*.28,0,0,6.2832); ctxD.fill();
+    ctxD.beginPath();
+    ctxD.moveTo(bpx+brr,bpy);
+    ctxD.lineTo(bpx+bpw-brr,bpy);
+    ctxD.arc(bpx+bpw-brr,bpy+brr,brr,-Math.PI/2,Math.PI/2);
+    ctxD.lineTo(bpx+brr,bpy+bph);
+    ctxD.arc(bpx+brr,bpy+brr,brr,Math.PI/2,Math.PI*1.5);
+    ctxD.closePath();
+    ctxD.fillStyle=P.kind==='guard'?'rgba(10,52,72,.95)':'rgba(70,26,6,.95)';
+    ctxD.fill();
+    ctxD.strokeStyle=baseCol; ctxD.lineWidth=Math.max(3,3.4*sd); ctxD.stroke();
+    ctxD.textAlign='center'; ctxD.textBaseline='middle';
+    ctxD.fillStyle='#FFFFFF';
+    ctxD.fillText(btxt,0,bpy+brr+1);
+    ctxD.textBaseline='alphabetic';
     ctxD.restore();
   }
   /* ── 승급전 : 방어막 패턴 중 피해 감소 표시 ── */
