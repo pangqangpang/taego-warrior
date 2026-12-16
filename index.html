@@ -546,6 +546,18 @@ svg+.artIco,img.artIco.gico{width:100%;height:100%}
 .sysNote .snRow b{color:var(--ink2);font-weight:600}
 /* ---------- 장신구 ---------- */
 .wcard .aeff{font:600 6.5px Pretendard,sans-serif;color:var(--green);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}
+/* ---------- v16.6.0 : 장비 스펙 비교 배지 · 강화 미리보기 ---------- */
+.wcard .wcmp{position:absolute;bottom:2px;left:2px;font:800 6px Pretendard,sans-serif;line-height:1;
+  padding:1px 3px;border-radius:3px;background:rgba(8,12,16,.8);border:1px solid transparent;letter-spacing:-.1px}
+.wcard .wcmp.up{color:#8CF0A4;border-color:rgba(124,230,150,.35)}
+.wcard .wcmp.down{color:#FF9A86;border-color:rgba(255,120,100,.3)}
+.wcard .wcmp.eqc{color:#C8B8A6}
+.eqLine .wcmp{font-style:normal;font-weight:800;margin-left:2px}
+.eqLine .wcmp.up{color:#8CF0A4}
+.eqLine .wcmp.down{color:#FF9A86}
+.eqLine .wcmp.eq{color:#D8C7B2}
+.eqLine .cmpSub{opacity:.78;font-weight:500}
+.eqLine .enhPrev{color:#FFE08A;font-weight:700}
 .eqIcon .accsvg{width:100%;height:100%;display:grid;place-items:center}
 .eqIcon .accsvg svg{width:44px;height:44px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.65))}
 /* ---------- 랭킹 ---------- */
@@ -1462,6 +1474,8 @@ body.perf-lite #chipCoin.pop,body.perf-lite .chip.pop{transform:none}
 /* =========================================================
    v12 : 강화 리스트형 · 소환 · 보스 연출 · 퀘스트 바 · 스킨 · 설정
    ========================================================= */
+/* v16.6.0 : 강화 후 수치 미리보기 · 일괄 강화 단계 표시 */
+.stVal .stSteps{font-style:normal;font:700 8px Pretendard,sans-serif;color:#FFD98A;opacity:.85;margin-left:3px}
 /* ---------- 강화 : 한 줄 리스트 ---------- */
 .statList{display:flex;flex-direction:column;gap:5px}
 .stRow{display:flex;align-items:center;gap:9px;position:relative;overflow:hidden;
@@ -1505,7 +1519,7 @@ body.perf-lite #chipCoin.pop,body.perf-lite .chip.pop{transform:none}
   padding:8px 16px;border-radius:8px;white-space:nowrap;
   background:linear-gradient(90deg,rgba(150,10,10,0),rgba(196,26,26,.95) 20%,rgba(196,26,26,.95) 80%,rgba(150,10,10,0));
   text-shadow:0 2px 9px rgba(110,0,0,.95);
-  box-shadow:0 0 18px rgba(220,30,30,.45);
+  box-shadow:0 0 26px rgba(255,52,32,.65),inset 0 0 0 1px rgba(255,190,160,.35);
   animation:bwIn .42s ease-out both, bwPulse 1.05s ease-in-out .42s infinite}
 #bossWarn .bwName{font:600 10.5px Pretendard,sans-serif;color:#FFC9B4;letter-spacing:.5px;
   text-shadow:0 1px 4px #000;animation:bwIn .6s ease-out .1s both}
@@ -5093,7 +5107,7 @@ function newGame(){
     build:{id:'storm', lv:1},
     tut:{done:false, step:0},
     world:{best:0, runs:0},
-    trial:{best:0, runs:0},
+    trial:{best:0, runs:0, lastDay:'', lastFloor:0, lastCleared:0, hpA:0},
     treasure:{best:0, runs:0},
     week:{key:'', claimed:'', rank:0, gems:0, board:[], at:0},
     mail:{items:[], nid:1, gift:'', ms:{}},
@@ -6136,13 +6150,13 @@ function drawSkillCalls(){
 }
 function addText(x,y,txt,crit,color,kind){
   if((!dmgNumOn()) && (kind==='dmg'||kind==='heavy'||kind==='turret')) return;
-  const isDmg=(kind==='dmg'||kind==='heavy'||kind==='turret'||!!crit);
+  const isDmg=(kind==='dmg'||kind==='heavy'||kind==='turret'||kind==='super'||!!crit);
   if(isDmg){
     /* 동시에 떠 있는 데미지 숫자는 최대 7개 — 넘치면 가장 오래된 숫자를 지운다 */
     let n=0, oldest=-1;
     for(let i=0;i<R.texts.length;i++){
       const q=R.texts[i];
-      if(q.kind==='dmg'||q.kind==='heavy'||q.kind==='turret'||q.crit){ n++; if(oldest<0 && !q.crit) oldest=i; }
+      if(q.kind==='dmg'||q.kind==='heavy'||q.kind==='turret'||q.kind==='super'||q.crit){ n++; if(oldest<0 && !q.crit) oldest=i; }
     }
     if(n>=4){
       if(!crit) return;
@@ -6162,7 +6176,7 @@ function addText(x,y,txt,crit,color,kind){
       let d=1e9;
       for(let j=0;j<R.texts.length;j++){
         const q=R.texts[j];
-        if(!(q.kind==='dmg'||q.kind==='heavy'||q.kind==='turret'||q.crit)) continue;
+        if(!(q.kind==='dmg'||q.kind==='heavy'||q.kind==='turret'||q.kind==='super'||q.crit)) continue;
         d=Math.min(d, Math.abs(q.x-cx)+Math.abs(q.y-cy)*1.3);
       }
       if(d>bestD){ bestD=d; best=k; }
@@ -6173,8 +6187,8 @@ function addText(x,y,txt,crit,color,kind){
   const ls=crit?1:.62;                       /* 작은 숫자는 레인 폭도 좁게 */
   const lx=clamp(x+lane[0]*ls+rnd(-4,4), 26, Math.max(27,V.W-26));
   R.texts.push({x:lx, y:y+lane[1]*ls+rnd(-3,3),
-    vx:(lane[0]>0?1:(lane[0]<0?-1:0))*rnd(12,22), vy:(kind==='heal'?-58:((crit?-92:-66)+(lane[1]*-.10))),
-    t:0, life:crit?.92:(kind==='heal'?.9:.6), txt:txt, crit:!!crit, color:color||null, kind:kind||null});
+    vx:(lane[0]>0?1:(lane[0]<0?-1:0))*rnd(12,22), vy:(kind==='heal'?-58:(kind==='super'?-116:(crit?-92:-66)+(lane[1]*-.10))),
+    t:0, life:kind==='super'?1.0:(crit?.92:(kind==='heal'?.9:.6)), txt:txt, crit:!!crit, color:color||null, kind:kind||null});
 }
 function sparksDir(x,y,n,col,spd,dir){
   if(R.parts.length>200) return;
@@ -6664,10 +6678,10 @@ function bossMul(){ return (1+(G.accBoss||0)/100)*(1+(G.legBoss||0))*(1+(G.skinB
 function critX(crit){
   if(!crit) return 1;
   const sc=G.superCrit||0;
-  if(sc>0 && Math.random()*100<sc){ R.superT=.55; return G.critMul*2; }
+  if(sc>0 && Math.random()*100<sc){ R.superT=.55; R.superHitFlag=true; return G.critMul*2; }
   return G.critMul;
 }
-function dealDamage(m, dmg, crit, hx, hy, src){
+function dealDamage(m, dmg, crit, hx, hy, src, sup){
   if(!m || m.dead) return;
   if(m.boss) dmg*=bossMul();
   /* v16.4 : 보호막 페이즈 — 쉴드가 먼저 맞고, 다 깨지면 브레이크(경직) */
@@ -6695,29 +6709,42 @@ function dealDamage(m, dmg, crit, hx, hy, src){
     }
   }catch(e){}
   m.hp-=dmg;
-  m.flash=Math.max(m.flash, crit?.17:.12); m.hitT=0;
+  /* v16.6.0 : 피격 반동·섬광 보강 (2배 치명타는 한 단계 더) */
+  m.flash=Math.max(m.flash, sup?.24:(crit?.20:.14)); m.hitT=0;
   /* v16.2 : 맞으면 잠깐 '×눈' 또는 '우는 눈' 표정 */
   m.face=crit?'cry':'x';
   m.faceT=crit?0.60:0.42;
-  m.knock=Math.min(22, m.knock+(crit?14:8));
-  m.sq=crit?1.25:1;
-  m.stagger=Math.min(.42,(m.stagger||0)+(crit?.30:.16));
+  m.knock=Math.min(28, m.knock+(sup?20:(crit?16:9)));
+  m.sq=sup?1.4:(crit?1.32:1);
+  m.stagger=Math.min(.46,(m.stagger||0)+(sup?.34:(crit?.30:.16)));
   const px=hx!==undefined?hx:m.x, py=hy!==undefined?hy:V.GY-60*V.S;
   const heavy=!(crit) && dmg>=eAtk()*1.8;
   const turret=(src==='turret');
+  const dkind=turret?'turret':(sup?'super':(heavy?'heavy':'dmg'));
   addText(px, py, fmtS(Math.round(dmg)), turret?false:crit,
-    turret?'#7FE7FF':null, turret?'turret':(heavy?'heavy':'dmg'));
-  sparks(px, py, crit?13:6, crit?'#FFD24A':'#FFF3D0', crit?210:150);
+    turret?'#7FE7FF':null, dkind);
+  sparks(px, py, sup?18:(crit?13:6), sup?'#FF9A3C':(crit?'#FFD24A':'#FFF3D0'), sup?260:(crit?210:150));
   /* 방향성 충격 스파크 : 맞은 방향으로 튄다 */
-  sparksDir(px, py, crit?8:5, '#FFF6E0', crit?240:180, 1);
-  if(crit && !turret){
+  sparksDir(px, py, sup?12:(crit?8:5), '#FFF6E0', sup?290:(crit?240:180), 1);
+  if(sup && !turret){
+    /* v16.6.0 : 2배 치명타 — 붉은 금빛 이중 참격 · 큰 별 개화 · 넓은 지면 충격파 */
+    addSlash(px,py,true,1,'#FFB347');
+    addSlash(px+rnd(-7,7), py+rnd(-7,7), true, -1, '#FFE36A');
+    addSlash(px+rnd(-4,4), py+rnd(-4,4), false, 1, 'rgba(255,246,225,.95)');
+    addStar(px,py,'#FFB347', 22*V.S+(m.boss?8:0));
+    addStar(px+rnd(-4,4), py+rnd(-4,4), '#FFF3C4', 13*V.S);
+    addGroundShock(px, V.GY-4*V.S, 'rgba(255,180,100,.95)', 1.6);
+    addGroundShock(px, V.GY-4*V.S, 'rgba(255,236,190,.85)', 1.05);
+    R.hitStop=Math.max(R.hitStop||0, m.boss?.11:.075);
+    shakeIt(4.2); flashIt(.12);
+  } else if(crit && !turret){
     /* v16.4 : 큰 참격 잔상 + 별 개화 + 지면 충격파 (원형 링 대신) */
     addSlash(px,py,true,1);
     addSlash(px+rnd(-6,6), py+rnd(-6,6), false, -1, 'rgba(255,232,190,.95)');
-    addStar(px,py,'#FFD24A', 14*V.S+(m.boss?6:0));
+    addStar(px,py,'#FFD24A', 16*V.S+(m.boss?6:0));
     addGroundShock(px, V.GY-4*V.S, 'rgba(255,225,150,.95)', 1.15);
     R.hitStop=Math.max(R.hitStop||0, m.boss?.075:.05);
-    shakeIt(2.6);
+    shakeIt(3.0);
   } else if(turret){
     /* 포탑 탄 : 하늘색 작은 파열 */
     R.parts.push({x:px,y:py,vx:0,vy:0,g:0,t:0,life:.20,color:'rgba(140,235,255,.9)',size:14*V.S,type:'shock',r0:2});
@@ -6774,11 +6801,12 @@ function playerAttack(){
   const seq=R.atkSeq;
   const crit=Math.random()*100<G.crit;
   const dmg=eAtk()*critX(crit)*rnd(.92,1.08);
+  const sup=!!R.superHitFlag; R.superHitFlag=false;
   later(.06, function(){
     if(m.dead) return;
     const hx=m.x-rnd(2,15)*V.S, hy=V.GY-56*V.S*m.scale;
-    addSlash(hx,hy,crit,R.swingDir);
-    dealDamage(m, dmg, crit, hx, hy);
+    addSlash(hx,hy,crit,R.swingDir, sup?'#FFB347':null);
+    dealDamage(m, dmg, crit, hx, hy, null, sup);
     /* ── 참격 파동 : 휘두른 자리에서 뻗어나가며 줄줄이 관통 ── */
     spawnSlashWave(hx, hy, crit, dmg*.52);
     /* ── 광역 베기 : 앞쪽 최대 2기를 함께 벤다 ── */
@@ -6845,7 +6873,8 @@ function cleaveAround(src, dmg, crit){
     const t=tg[i];
     if(t===src) continue;
     if(Math.abs(t.x-src.x)>reach) continue;
-    dealDamage(t, dmg*critX(crit), false, t.x, V.GY-50*V.S*(t.scale||1));
+    const _cm=dmg*critX(crit); const _cs=!!R.superHitFlag; R.superHitFlag=false;
+    dealDamage(t, _cm, false, t.x, V.GY-50*V.S*(t.scale||1), null, _cs);
     n++;
     if(n>=1+extra) break;
   }
@@ -6883,7 +6912,8 @@ function tapAttack(px,py){
   const crit=Math.random()*100<G.crit+8;
   const mult=.55*(1+R.combo*.035);
   const dmg=eAtk()*mult*critX(crit);
-  addSlash(px,py,crit,1,'#BFE9FF');
+  const _tsup=!!R.superHitFlag; R.superHitFlag=false;
+  addSlash(px,py,crit,1,_tsup?'#FFB347':'#BFE9FF');
   /* 탭 지점 주변을 한꺼번에 벤다 */
   const R0=86*V.S+40;
   let hit=0;
@@ -6892,7 +6922,7 @@ function tapAttack(px,py){
     const dy=Math.abs((V.GY-52*V.S*(t.scale||1))-py);
     if(Math.abs(t.x-px)>R0) continue;
     if(dy>150*V.S+70) continue;
-    dealDamage(t, dmg, crit, t.x, V.GY-56*V.S*(t.scale||1));
+    dealDamage(t, dmg, crit, t.x, V.GY-56*V.S*(t.scale||1), null, _tsup);
     hit++;
     if(hit>=4) break;
   }
@@ -6903,7 +6933,7 @@ function tapAttack(px,py){
       const d=Math.abs(tg[i].x-px);
       if(d<bd){ bd=d; best=tg[i]; }
     }
-    if(best) dealDamage(best, dmg, crit, best.x, V.GY-56*V.S*(best.scale||1));
+    if(best) dealDamage(best, dmg, crit, best.x, V.GY-56*V.S*(best.scale||1), null, _tsup);
   }
   addFever(1.2);
   return true;
@@ -6949,9 +6979,12 @@ function castSkill(id){
   sfx('skill');
   if(fxOn()){
     const _el=(ELEM[def.el]||ELEM.none).c;
-    flashIt(.16);
+    /* v16.6.0 : 스킬 발동 순간 섬광·이중 충격파를 한 겹 더해 타격을 선명하게 */
+    flashIt(.20);
     try{ addShock(V.PX+10*V.S, V.GY-46*V.S, hexA(_el,.85), 10*V.S, 120*V.S, .42); }catch(e){}
+    try{ addShock(V.PX+10*V.S, V.GY-46*V.S, 'rgba(255,255,255,.75)', 4*V.S, 74*V.S, .28); }catch(e){}
     try{ addStar(V.PX+14*V.S, V.GY-56*V.S, _el, 16*V.S); }catch(e){}
+    try{ sparksDir(V.PX+18*V.S, V.GY-52*V.S, 7, hexA(_el,.95), 230*V.S, 1); }catch(e){}
     /* v16.4.7 : 모든 스킬 공통 타격 레이어 — 과하지 않게 얇은 이중 고리 + 스파크만 더한다 */
     try{
       addSfx('impact', V.PX+12*V.S, V.GY-44*V.S, {size:56*V.S, life:.36, col:hexA(_el,.92)});
@@ -7499,14 +7532,16 @@ function tickBattle(dt){
           for(let j=0;j<near.length;j++){
             const d=Math.abs(near[j].x-m.x);
             if(d<90*V.S){
-              dealDamage(near[j], s.dmg*critX(crit), crit, near[j].x, V.GY-56*V.S*near[j].scale);
+              const _am=s.dmg*critX(crit); const _as=!!R.superHitFlag; R.superHitFlag=false;
+              dealDamage(near[j], _am, crit, near[j].x, V.GY-56*V.S*near[j].scale, null, _as);
               if(s.type==='quake') near[j].stun=Math.max(near[j].stun||0,1.2);
             }
           }
           boom(m.x, V.GY-34*V.S, s.type==='quake'?'#E8C080':'#FF9A3D');
           sfx('hit');
         } else {
-          dealDamage(m, s.dmg*critX(crit), crit, m.x-16*V.S, V.GY-52*V.S*m.scale, s.from==='turret'?'turret':null);
+          const _sm=s.dmg*critX(crit); const _ss=!!R.superHitFlag; R.superHitFlag=false;
+          dealDamage(m, _sm, crit, m.x-16*V.S, V.GY-52*V.S*m.scale, s.from==='turret'?'turret':null, _ss);
         }
       }
       if(s.type==='bomb') sparks(m?m.x:V.W*.7, V.GY-30, 8, '#FFB347', 140);
@@ -7675,7 +7710,8 @@ function holdRefreshRow(){
     const em=row.querySelector('.stTop em');
     if(em){ em.textContent=info.capped?'MAX':'Lv.'+S.stats[id]; if(info.capped) em.classList.add('max'); }
     const v=row.querySelector('.stVal b'); if(v) v.textContent=statNow(id);
-    const u=row.querySelector('.stVal u'); if(u){ u.textContent=statNext(id); if(info.capped) u.classList.add('max'); }
+    const u=row.querySelector('.stVal u'); if(u){ u.textContent=statNextN(id,info.cnt); if(info.capped) u.classList.add('max'); }
+    const stp=row.querySelector('.stSteps'); if(stp) stp.textContent=(info.cnt>1&&!info.capped)?('×'+info.cnt):'';
     btn.setAttribute('data-cnt',info.cnt);
     btn.setAttribute('data-cost',info.cost);
     const b=btn.querySelector('b'); if(b) b.textContent='🦴 '+fmt(info.cost);
@@ -8094,9 +8130,9 @@ const DUN={
   world:{id:'world', name:'월드 보스 레이드', emo:'🌋', cls:'t3',
     short:'60초 집중 공격 · 누적 피해 25/50/75/100% 보상',
     desc:'거대한 월드 보스가 60초간 버팁니다. 누적 피해 <b>25/50/75/100%</b>를 달성할 때마다 💎 다이아와 🔮 태고의 정수를 획득합니다. 보스도 약하게 반격합니다.'},
-  trial:{id:'trial', name:'끝없는 시련의 탑', emo:'⏳', cls:'t2',
-    short:'30초간 연속 층 도전',
-    desc:'시간이 끝날 때까지 보스를 처치하면 <b>즉시 다음 층</b>이 열립니다. 층마다 보상을 바로 받고 최고 층 기록이 남습니다. 열쇠 없이 도전할 수 있습니다.'},
+  trial:{id:'trial', name:'일일 시련의 탑', emo:'⏳', cls:'t2',
+    short:'1일 1회 · 층마다 12초 연속 도전',
+    desc:'하루 한 번 도전합니다. 층마다 보스가 등장하고 <b>12초</b> 안에 처치하면 다음 층으로 이어집니다. 도전이 끝나면 돌파한 층만큼 보상을 한꺼번에 정산하고, 다음 날은 최고 기록 근처 층에서 시작합니다.'},
   treasure:{id:'treasure', name:'보물 탐험', emo:'💎', cls:'t3',
     short:'상자를 파괴할 때마다 보상 획득',
     desc:'25초 동안 황금 상자를 공격합니다. 체력 1/3마다 상자가 열려 💎 다이아를 즉시 획득합니다. 세 상자를 모두 열면 추가 보상이 지급됩니다.'},
@@ -8111,7 +8147,8 @@ const D={on:false, mode:'mammoth', t:0, limit:30, dmg:0, maxHp:0, hp:0, floor:1,
   trialFloor:1, chests:0, loot:{gems:0,coins:0,meat:0}, milestones:[], phases:0,
   parts:[], texts:[], hit:0, shake:0, atkT:0, end:null, dead:false, combo:0, time:0,
   W:380, H:620, S:1, pHp:1, pMax:1, bossAtk:0, bossT:0, frozen:0, result:null, intro:0,
-  swing:9, castT:2.4, cast:0, flyers:[], slashes:[], ph:1, shield:0, shieldMax:0, warn:'', warnT:0, comboBest:0};
+  swing:9, castT:2.4, cast:0, flyers:[], slashes:[], ph:1, shield:0, shieldMax:0, warn:'', warnT:0, warnC:'#9EE8FF', comboBest:0,
+  gim:null, trialStart:1, trialCleared:0, trialResult:null};
 const KEYMAX=3;
 const KEYMS=20*60*1000;
 const GOLD_TIER_MAX=30;
@@ -8137,8 +8174,38 @@ function nextKeyMs(){
 }
 /* v16 : 던전 체력 = '제한 시간 안에 낼 수 있는 피해'의 일정 비율.
    이전에는 제한 시간보다 긴 피해량을 요구해 골드·경험치·승급전이 구조적으로 깨지지 않았다. */
+/* v16.6.0 : ⏳ 일일 시련의 탑 — 하루 1회 도전 · 층마다 보스 + 층 제한 시간 */
+const TRIAL_FLOOR_SEC=12;
+const TRIAL_HP_STEP=1.22;
+const TRIAL_CAP=9999;
+function trialDoneToday(){ return !!(S.trial && S.trial.lastDay===todayKey()); }
+function trialStartFloor(){ return Math.max(1,(Number(S.trial&&S.trial.best)||1)-5); }
+function trialNextMs(){
+  const n=new Date();
+  const mid=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,0,0,0,0);
+  return Math.max(0, mid.getTime()-n.getTime());
+}
+function trialLeftTxt(){ return dur(Math.max(0,Math.ceil(trialNextMs()/1000))); }
+function trialAnchor(){
+  if(!S.trial || typeof S.trial!=='object') S.trial={best:0,runs:0,lastDay:'',lastFloor:0,lastCleared:0,hpA:0};
+  let a=Number(S.trial.hpA);
+  if(!(a>0) || !isFinite(a)){
+    const dps=Math.max(20,G.dps||0);
+    const best=clamp(Math.floor(Number(S.trial.best)||0),0,TRIAL_CAP);
+    a=dps*TRIAL_FLOOR_SEC*0.55/Math.pow(TRIAL_HP_STEP,Math.max(0,best-1));
+    if(!(a>0) || !isFinite(a)) a=800;
+    S.trial.hpA=a;
+    try{ save(); }catch(e){}
+  }
+  return a;
+}
+function trialFloorHp(floor){
+  floor=clamp(Math.floor(Number(floor)||1),1,TRIAL_CAP);
+  const hp=trialAnchor()*Math.pow(TRIAL_HP_STEP,floor-1);
+  return Math.max(120, Math.round(isFinite(hp)?Math.min(hp,1e300):1e18));
+}
 function dungeonLimitSec(mode){
-  return mode==='raid'?40:(mode==='promo'?45:(mode==='dps'?15:(mode==='world'?60:(mode==='treasure'?25:(mode==='gold'?28:(mode==='exp'?25:30))))));
+  return mode==='trial'?TRIAL_FLOOR_SEC:(mode==='raid'?40:(mode==='promo'?45:(mode==='dps'?15:(mode==='world'?60:(mode==='treasure'?25:(mode==='gold'?28:(mode==='exp'?25:30)))))));
 }
 /* v16.5.9 : 🪙 골드 · 📘 경험치 던전은 '단계(T) 계단 곡선'으로 체력을 정한다.
    예전에는 현재 G.dps 에 비례해서 체력이 정해져 1단계와 4단계가 3%밖에 차이 나지 않았고,
@@ -8171,6 +8238,7 @@ function dunAnchor(mode){
   return a;
 }
 function dungeonMaxHp(mode){
+  if(mode==='trial') return trialFloorHp(1);
   if(mode==='gold' || mode==='exp'){
     const t=dunTierNow(mode);
     const hp=dunAnchor(mode)*Math.pow(DUN_TIER_STEP,t-1);
@@ -8192,6 +8260,8 @@ function startDungeon(mode){
   regenKeys();
   /* v16.4.4 : 고대 결정 던전은 스테이지 400 이후에만 열린다 */
   if(mode==='crystal' && !crystalOpen()){ toast('🧿 스테이지 '+CRYSTAL_STAGE+' 달성 후 개방돼요'); return false; }
+  /* v16.6.0 : 일일 시련의 탑 — 하루 한 번만 도전 */
+  if(mode==='trial' && trialDoneToday()){ toast('⏳ 오늘의 시련은 이미 완료했어요 · 다음 도전까지 '+trialLeftTxt()); return false; }
   const FREE=(mode==='tower'||mode==='trial'||mode==='promo'||mode==='dps');
   if(!FREE){
     if(mode==='gold' || mode==='exp'){
@@ -8203,14 +8273,19 @@ function startDungeon(mode){
     }
   }
   D.on=true; D.mode=mode; D.end=null; D.dead=false; D.result=null;
-  D.dmg=0; D.maxHp=dungeonMaxHp(mode); D.hp=D.maxHp;
+  D.dmg=0;
+  /* v16.6.0 : 던전 기믹 상태 초기화 */
+  D.gim={active:null,next:0,catches:0,expBonus:0,spdT:0,cryBonus:0,pat:null,shield:0,shieldMax:0,shieldT:0,
+    pulseWarn:0,pulseT:0,interrupts:0,guardT:0,caught:0,hitFx:0,overloads:0,flee:0};
+  D.trialStart=trialStartFloor(); D.trialFloor=D.trialStart; D.trialCleared=0; D.trialResult=null;
+  D.maxHp=(mode==='trial')? trialFloorHp(D.trialStart) : dungeonMaxHp(mode); D.hp=D.maxHp;
   D.parts=[]; D.texts=[]; D.hit=0; D.shake=0; D.atkT=0; D.combo=0; D.time=0; D.intro=1.2;
   D.floor=S.tower.floor||1;
   D.tier = mode==='gold' ? (S.gd.tier||1) : (mode==='exp' ? (S.xd.tier||1) : (S.raid.tier||1));
-  D.trialFloor=1; D.chests=0; D.phases=0; D.loot={gems:0,coins:0,meat:0}; D.milestones=[];
+  D.chests=0; D.phases=0; D.loot={gems:0,coins:0,meat:0}; D.milestones=[];
   D.fdmg=0;   /* v16.5.3 : 층별 달성도 */
   D.swing=9; D.castT=2.4; D.cast=0; D.flyers=[]; D.slashes=[]; D.ph=1; D.shield=0; D.shieldMax=0;
-  D.warn=''; D.warnT=0; D.comboBest=0;
+  D.warn=''; D.warnT=0; D.warnC='#9EE8FF'; D.comboBest=0;
   D.limit = dungeonLimitSec(mode);
   D.t=D.limit;
   D.pMax=G.maxHp; D.pHp=G.maxHp; D.bossT=2.4;
@@ -8219,6 +8294,11 @@ function startDungeon(mode){
     : (mode==='world' ? G.maxHp*.011 : 0));
   if(mode==='world'){ D.milestones=[.25,.5,.75,1]; }
   if(mode==='treasure'){ D.chests=3; }
+  /* v16.6.0 : 던전별 기믹 첫 등장 시각 */
+  if(mode==='gold') D.gim.next=2.2;
+  else if(mode==='exp') D.gim.next=2.2;
+  else if(mode==='crystal') D.gim.next=3.2;
+  else if(mode==='raid'||mode==='promo') D.gim.next=2.4;
   S.dun.runs=(S.dun.runs||0)+1;
   prog('dun',1);
   save();
@@ -8228,37 +8308,40 @@ function startDungeon(mode){
   if(res) res.hidden=true;
   resizeDun();
   const tEl=$('dTL');
-  if(tEl) tEl.textContent='남은 시간';
+  if(tEl) tEl.textContent=(mode==='trial')?'층 제한 시간':'남은 시간';
   const hint=$('dHint');
   if(hint) hint.innerHTML = mode==='mammoth' ? '🐘 30초 동안 자동 공격! 최대한 때려부수세요'
     : mode==='meat' ? '💎 30초 동안 자동 공격! 다이아를 최대한 캐세요'
     : mode==='dps' ? '🎯 15초 동안 전력으로 공격!'
-    : mode==='promo' ? ('⚔️ 승급전 '+(S.promo.tier||1)+'단계 · 65%·30%에서 방어막! 자동 공격')
+    : mode==='promo' ? ('⚔️ 승급전 '+(S.promo.tier||1)+'단계 · 65%·30% 방어막 · ⚠️ 예고 패턴을 끊어 막아요')
     : mode==='tower' ? ('🗼 '+Math.max(1,D.floor|0)+'층 보스 · 제한 시간 안에 격파하세요')
     : mode==='world' ? ('🌋 월드 보스 · 60초 극딜! 누적 피해 25/50/75/100%마다 보상')
-    : mode==='trial' ? ('⏳ 끝없는 시련의 탑 · 보스를 쓰러뜨리면 다음 층이 즉시 열려요')
+    : mode==='trial' ? ('⏳ 일일 시련의 탑 '+D.trialFloor+'층 보스 · 12초 안에 격파하면 다음 층!')
     : mode==='treasure' ? ('💎 보물 탐험 · 상자를 부술 때마다 즉시 보상!')
-    : mode==='gold' ? ('🪙 골드 던전 '+D.tier+'단계 · 28초 동안 부수면 🦴코인 폭탄!')
-    : mode==='exp' ? ('📘 경험치 던전 '+D.tier+'단계 · 25초 동안 부수면 전사 EXP 폭발!')
-    : mode==='crystal' ? ('🧿 고대 결정 수호자 · 30초 동안 최대 피해! 결정을 최대한 캐세요')
-    : ('👹 '+D.tier+'단계 보스 · 보스도 반격한다!');
+    : mode==='gold' ? ('🪙 골드 던전 '+D.tier+'단계 · 황금 고블린을 탭하면 보너스 코인!')
+    : mode==='exp' ? ('📘 경험치 던전 '+D.tier+'단계 · 경험치 수정을 탭해서 깨면 EXP·공속 버프!')
+    : mode==='crystal' ? ('🧿 고대 결정 수호자 · 맥동 방어막을 깨면 과부하 폭발 + 추가 결정!')
+    : ('👹 '+D.tier+'단계 보스 · ⚠️ 예고 패턴을 스킬·탭으로 차단하세요!');
   sfx('boss'); try{ sfx('bossIn'); }catch(e){};
   return true;
 }
 function closeDungeon(){
+  /* v16.6.0 : 도중에 나가도 일일 시련은 오늘 도전으로 정산한다 */
+  if(D.on && D.mode==='trial' && !D.result && !D.trialResult){ try{ settleTrialQuit(); }catch(e){} }
   D.on=false;
   const el=$('dun');
   if(el) el.hidden=true;
   if(G.maxHp) S.hp=G.maxHp;
   save(); buildPanel(); buildSkills();
 }
-function dtex(x,y,txt,crit){
-  if(D.texts.length>30) D.texts.shift();
-  D.texts.push({x:x,y:y,vy:crit?-96:-70,vx:rnd(-10,10),t:0,life:crit?.9:.7,txt:txt,crit:crit});
+function dtex(x,y,txt,crit,sup){
+  /* v16.6.0 : 던전 데미지 숫자 풀 상한 14 (모바일 DOM·캔버스 부담↓) */
+  if(D.texts.length>14) D.texts.shift();
+  D.texts.push({x:x,y:y,vy:sup?-112:(crit?-96:-70),vx:rnd(-10,10),t:0,life:sup?1.05:(crit?.9:.7),txt:txt,crit:crit,sup:!!sup});
 }
 function dsparks(x,y,n,color){
   for(let i=0;i<n;i++){
-    if(D.parts.length>120) break;
+    if(D.parts.length>96) break;
     const a=rnd(0,Math.PI*2), s=rnd(60,260);
     D.parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,g:340,t:0,life:rnd(.25,.55),color:color,size:rnd(1.6,3.6),
       type:Math.random()<.45?'coin':'spark'});
@@ -8267,7 +8350,7 @@ function dsparks(x,y,n,color){
 function dungeonBossMul(){
   return (D.mode==='raid'||D.mode==='tower'||D.mode==='promo') ? bossMul() : 1;
 }
-function dungeonHit(px,py,dmg,crit){
+function dungeonHit(px,py,dmg,crit,sup){
   /* v14 : 승급전 방어막이 피해를 먼저 흡수한다 */
   if(D.shield>0){
     const a=Math.min(D.shield,dmg);
@@ -8283,25 +8366,38 @@ function dungeonHit(px,py,dmg,crit){
       sfx('crit'); flashIt(.25);
     }
   }
+  /* v16.6.0 : 🧿 고대 결정 던전 — 맥동 방어막이 피해를 흡수, 깨면 과부하 폭발 */
+  if(D.mode==='crystal' && D.gim && D.gim.shield>0){
+    const a=Math.min(D.gim.shield,dmg);
+    D.gim.shield-=a; dmg-=a;
+    dtex(px,py-14*D.S,'🛡️ '+fmtS(Math.round(a)),false);
+    dsparks(px,py,4,'#9EE8FF');
+    D.shake=Math.min(14,D.shake+2);
+    if(D.gim.shield<=0.0001){ D.gim.shield=0; dGimCrystalBreak(px,py); }
+    if(dmg<=0){ D.hit=.16; return; }
+  }
+  /* v16.6.0 : 승급전 — 방어막 패턴 중에는 피해 45% 감소 (예고를 끊으면 막는다) */
+  if(D.mode==='promo' && D.gim && D.gim.guardT>0) dmg*=0.55;
   if(dmg>0){
     D.hp=Math.max(0,D.hp-dmg); D.dmg+=dmg;
     D.fdmg=(D.fdmg||0)+dmg;        /* v16.5.3 : 현재 층에서 넣은 피해 (달성도 계산용) */
-    dtex(px,py,fmtS(Math.round(dmg)),crit);
-    dsparks(px,py,crit?14:7,crit?'#FFD24A':'#FFF0C0');
+    dtex(px,py,fmtS(Math.round(dmg)),crit,sup);
+    if(sup){ dsparks(px,py,20,'#FF8A3C'); dsparks(px,py,10,'#FFE36A'); D.shake=Math.min(16,D.shake+5); }
+    else dsparks(px,py,crit?14:7,crit?'#FFD24A':'#FFF0C0');
     if(crit) sfx('crit'); else sfx('hit');
-    if(D.shield<=0 && Math.random()<.5) dOrb(px,py);
+    if(D.shield<=0 && D.gim && D.gim.shield<=0 && Math.random()<.5) dOrb(px,py);
   }
   /* v16.5.9 : DPS 허수아비 — 15초가 끝날 때까지 체력이 0이 되지 않는다 */
   D.hit=.16; D.shake=Math.min(14,D.shake+4);
   if(D.mode==='dps'){ if(D.hp<=0) D.hp=1; return; }
-  /* v16.5.3 : 끝없는 시련의 탑은 hp 0 = 다음 층이다. 여기서 던전을 끝내 버리면
+  /* v16.5.3 : 시련의 탑은 hp 0 = 다음 층이다. 여기서 던전을 끝내 버리면
      한 층만 깨도 '1층 격파 실패 · 달성도 100%'로 끝나 버린다. */
   if(D.mode==='trial') return;
   if(D.hp<=0 && !D.dead){ D.dead=true; D.end='win'; setTimeout(function(){ endDungeon(); },520); }
 }
 /* ── 던전 전투 연출 : 전리품 구슬 · 참격 · 스킬 ── */
 function dOrb(x,y){
-  if(D.flyers.length>22) D.flyers.shift();
+  if(D.flyers.length>16) D.flyers.shift();
   const r=Math.random();
   const type=r<.55?'coin':(r<.8?'gem':'meat');
   D.flyers.push({x:x,y:y,x0:x,y0:y,tx:24,ty:26,t:0,life:.75,type:type,
@@ -8311,6 +8407,225 @@ function dSlash(x,y,crit){
   if(D.slashes.length>6) D.slashes.shift();
   D.slashes.push({x:x,y:y,t:0,life:.34,crit:!!crit,a:rnd(-1.1,-.4)});
 }
+/* ══════════ v16.6.0 : 컨텐츠 탭 던전 기믹 ══════════
+   · 골드    : 황금 고블린 — 탭/스킬로 잡으면 코인 보너스 + 보너스 타격
+   · 경험치  : 경험치 수정 — 탭/스킬로 깨면 EXP 보너스 + 공속 버프
+   · 고대결정: 결정 맥동 → 방어막을 깨면 과부하 폭발(큰 피해 + 추가 결정)
+   · 토벌/승급: ⚠️ 예고 패턴(돌진·강타·방어막) — 스킬·탭으로 차단하면 유리
+   자동 전투만으로도 클리어되며, 손으로 타이밍을 맞추면 더 유리하다. */
+function dungeonSpd(){ return eSpd()*(D.gim && D.gim.spdT>0 ? 1.3 : 1); }
+function dGimCall(txt,col,dur){ D.warn=txt; D.warnT=dur||1.6; D.warnC=col||'#FFE08A'; }
+function dGimPos(){
+  const left=Math.random()<.5;
+  return {nx: left? rnd(.17,.34) : rnd(.58,.82), ny: rnd(.31,.44)};
+}
+function dGimSpawnGold(){
+  const g=D.gim, p=dGimPos();
+  g.active={type:'goblin', nx:p.nx, ny:p.ny, t:0, life:3.4, hp:3, maxHp:3, r:Math.max(30,32*D.S)};
+  dGimCall('🪙 황금 고블린 등장! 탭해서 잡아라!','#FFD24A',1.5);
+  sfx('coin');
+}
+function dGimSpawnExp(){
+  const g=D.gim, p=dGimPos();
+  g.active={type:'shard', nx:p.nx, ny:p.ny, t:0, life:4.2, hp:2, maxHp:2, r:Math.max(30,32*D.S)};
+  dGimCall('📘 경험치 수정 공명! 탭해서 깨라!','#8AE6FF',1.5);
+  sfx('gem');
+}
+function dGimHitActive(){
+  const g=D.gim, a=g&&g.active;
+  if(!a) return false;
+  a.hp--;
+  const px=a.nx*D.W, py=a.ny*D.H;
+  D.hit=.12; D.shake=Math.min(12,D.shake+2); D.swing=0;
+  if(a.type==='goblin'){
+    dsparks(px,py,6,'#FFE08A');
+    a.hitT=.16;
+    if(a.hp<=0){
+      g.catches=Math.min(3,(g.catches||0)+1); g.caught=g.catches;
+      dtex(px,py-30*D.S,'🪙 고블린 포획! 코인 +'+(g.catches*12)+'%',true);
+      for(let i=0;i<16;i++) dsparks(px,py,1,i%2?'#FFE08A':'#FFD24A');
+      sfx('level'); sfx('coin');
+      g.active=null; g.next=Math.max(g.next,5.2);
+      /* 보너스 타격 : 보스에게 큰 추가 피해 */
+      if(!D.end && !D.dead){
+        const crit=Math.random()*100<G.crit;
+        const mm=critX(crit); const sup=!!R.superHitFlag; R.superHitFlag=false;
+        dungeonHit(D.W*.68, D.H*.54, eAtk()*4.0*mm*dungeonBossMul(), crit, sup);
+      }
+    }
+    return true;
+  }
+  if(a.type==='shard'){
+    dsparks(px,py,6,'#9EE8FF');
+    a.hitT=.16;
+    if(a.hp<=0){
+      g.expBonus=Math.min(0.45,(g.expBonus||0)+0.15);
+      g.spdT=5.0;
+      dtex(px,py-30*D.S,'📘 경험치 공명! EXP +'+Math.round(g.expBonus*100)+'%',true);
+      dtex(px,py-58*D.S,'⚡ 공격 속도 +30%',false);
+      for(let i=0;i<16;i++) dsparks(px,py,1,i%2?'#9EE8FF':'#C8FFD8');
+      dGimCall('⚡ 경험치 공명 성공! EXP·공속 버프!','#8AE6FF',1.4);
+      sfx('crit'); sfx('level');
+      g.active=null; g.next=Math.max(g.next,5.4);
+    }
+    return true;
+  }
+  return false;
+}
+function dGimCrystalBreak(px,py){
+  const g=D.gim; if(!g) return;
+  const bx=D.W*.68, by=D.H*.54;
+  g.overloads=(g.overloads||0)+1;
+  g.cryBonus=Math.min(6,(g.cryBonus||0)+2);
+  g.shield=0; g.shieldMax=0; g.shieldT=0;
+  g.next=Math.max(g.next,5.6);
+  const bonus=Math.max(D.maxHp*0.08, eAtk()*3.0*dungeonBossMul());
+  dtex(bx,by-42*D.S,'⚡ 과부하 폭발!',true);
+  dsparks(bx,by,22,'#9EE8FF'); dsparks(bx,by,12,'#DFF6FF');
+  D.shake=Math.min(16,D.shake+9); D.hit=.18; sfx('crit'); flashIt(.2);
+  if(!D.end && D.hp>0){
+    D.hp=Math.max(0,D.hp-bonus); D.dmg+=bonus; D.fdmg=(D.fdmg||0)+bonus;
+    dtex(bx+rnd(-14,14),by-8*D.S,fmtS(Math.round(bonus)),true,false);
+    if(D.hp<=0 && !D.dead){ D.dead=true; D.end='win'; setTimeout(function(){ endDungeon(); },520); }
+  }
+}
+function dGimStartPat(){
+  const g=D.gim; if(!g) return;
+  let kind;
+  if(D.mode==='raid') kind=Math.random()<.5?'charge':'slam';
+  else kind=Math.random()<.5?'slam':'guard';
+  if(g.pat && g.pat.last===kind) kind=(kind==='charge')?'slam':(kind==='slam'?(D.mode==='promo'?'guard':'charge'):'slam');
+  g.pat={kind:kind,t:0,dur:1.9,fired:false,last:kind};
+  const nm=kind==='charge'?'돌진':(kind==='slam'?'강타':'방어막');
+  dGimCall('⚠️ '+nm+' 예고! 스킬·탭으로 차단!', kind==='guard'?'#9EE8FF':'#FF9A6A', 1.7);
+  sfx('boss');
+}
+function dGimInterrupt(){
+  const g=D.gim; if(!g || !g.pat || g.pat.fired) return false;
+  const bx=D.W*.68, by=D.H*.48;
+  g.pat=null; g.interrupts=(g.interrupts||0)+1; g.next=Math.max(g.next,4.4);
+  D.shake=Math.min(16,D.shake+8); flashIt(.18); sfx('crit');
+  dtex(bx,by-30*D.S,'⚡ 패턴 차단!',true);
+  dsparks(bx,by,16,'#FFE08A'); dsparks(bx,by,8,'#FFF6D8');
+  if(!D.end && D.hp>0){
+    const bonus=eAtk()*3.2*dungeonBossMul();
+    D.hp=Math.max(0,D.hp-bonus); D.dmg+=bonus; D.fdmg=(D.fdmg||0)+bonus;
+    dtex(bx+rnd(-12,12),by,fmtS(Math.round(bonus)),true,false);
+    if(D.hp<=0 && !D.dead){ D.dead=true; D.end='win'; setTimeout(function(){ endDungeon(); },520); }
+  }
+  return true;
+}
+function dGimFirePat(){
+  const g=D.gim, P=g&&g.pat; if(!P || P.fired) return;
+  P.fired=true;
+  const bx=D.W*.68, by=D.H*.54;
+  if(P.kind==='charge'||P.kind==='slam'){
+    const mul=P.kind==='slam'?1.7:1.35;
+    const dmg=D.bossAtk*mul*rnd(.92,1.08);
+    D.pHp-=dmg;
+    D.shake=Math.min(16,D.shake+7); sfx('boss');
+    dtex(D.W*.235, D.H*.62, '-'+fmtS(Math.round(dmg)), false);
+    dsparks(D.W*.235, D.H*.66, 12, '#FF8A72');
+    if(D.mode==='raid' && D.pHp<=0){ D.pHp=0; D.end='lose'; setTimeout(function(){ endDungeon(); },420); return; }
+    if(D.pHp<=1) D.pHp=1;
+    if(P.kind==='slam') flashIt(.16);
+  } else if(P.kind==='guard'){
+    g.guardT=2.8;
+    dGimCall('🛡️ 보스 방어막 전개! 피해 45% 감소','#9EE8FF',1.4);
+    dsparks(bx,by,14,'#9EE8FF');
+  }
+  g.pat=null; g.next=Math.max(g.next,4.8);
+}
+function tickDGim(dt){
+  const g=D.gim; if(!g || D.dead || D.end) return;
+  const mode=D.mode;
+  if(g.spdT>0) g.spdT=Math.max(0,g.spdT-dt);
+  if(g.guardT>0) g.guardT=Math.max(0,g.guardT-dt);
+  if(g.hitFx>0) g.hitFx=Math.max(0,g.hitFx-dt);
+  if(g.active && g.active.hitT>0) g.active.hitT=Math.max(0,g.active.hitT-dt);
+  /* 골드 · 경험치 : 주기적으로 보너스 타깃 등장 */
+  if(mode==='gold' || mode==='exp'){
+    if(g.active){
+      g.active.t+=dt;
+      if(g.active.t>=g.active.life){
+        const px=g.active.nx*D.W, py=g.active.ny*D.H;
+        dtex(px,py-24*D.S, g.active.type==='goblin'?'💨 도망쳤다!':'💨 수정이 사라졌다', false);
+        g.active=null; g.next=Math.max(g.next,5.2);
+      }
+    } else {
+      g.next-=dt;
+      if(g.next<=0){
+        if(mode==='gold') dGimSpawnGold(); else dGimSpawnExp();
+        g.next=(mode==='gold')?6.6:6.0;
+      }
+    }
+  }
+  /* 고대 결정 : 맥동 예고 → 방어막 → 과부하 */
+  if(mode==='crystal'){
+    if(g.pulseWarn>0){
+      g.pulseWarn-=dt; g.pulseT+=dt;
+      if(g.pulseWarn<=0){
+        g.pulseWarn=0;
+        g.shieldMax=Math.round(D.maxHp*0.05); g.shield=g.shieldMax; g.shieldT=4.5;
+        dGimCall('🧿 결정 과부하 방어막! 탭해서 깨라!','#9EE8FF',1.6);
+        sfx('boss');
+      }
+    } else if(g.shield>0){
+      g.shieldT-=dt;
+      if(g.shieldT<=0){ g.shield=0; g.shieldMax=0; dGimCall('결정 맥동이 잦아들었다…','#9EE8FF',1.0); }
+    } else {
+      g.next-=dt;
+      if(g.next<=0){
+        g.pulseWarn=1.6; g.pulseT=0; g.next=7.5;
+        dGimCall('🧿 결정이 맥동하기 시작한다…','#8AE6FF',1.5);
+        sfx('gem');
+      }
+    }
+  }
+  /* 토벌전 · 승급전 : 예고 패턴 */
+  if(mode==='raid' || mode==='promo'){
+    if(g.pat){
+      g.pat.t+=dt;
+      if(g.pat.t>=g.pat.dur) dGimFirePat();
+    } else {
+      g.next-=dt;
+      if(g.next<=0 && D.t>3.0){ dGimStartPat(); g.next=4.8; }
+    }
+  }
+}
+function dGimTapWorld(px,py){
+  const g=D.gim; if(!g) return false;
+  if(!D.on || D.end || D.dead) return false;
+  /* ⚠️ 보스 예고 패턴 차단 : 보스 위 경고 표식을 탭 */
+  if(g.pat && !g.pat.fired){
+    const bx=D.W*.68, by=D.H*.46, rr=Math.max(58, 84*D.S);
+    if(Math.hypot(px-bx,py-by)<=rr){ dGimInterrupt(); return true; }
+  }
+  /* 🧿 결정 방어막 : 보스 부근을 탭해서 방어막 추가 타격 */
+  if(D.mode==='crystal' && g.shield>0){
+    const bx=D.W*.68, by=D.H*.56, rr=Math.max(76, 116*D.S);
+    if(Math.hypot(px-bx,py-by)<=rr){
+      const crit=Math.random()*100<G.crit+5;
+      const mm=critX(crit); const sup=!!R.superHitFlag; R.superHitFlag=false;
+      D.swing=0; dSlash(px-rnd(8,20),py+rnd(-6,6),crit);
+      dungeonHit(bx+rnd(-14,14), by-10*D.S, eAtk()*1.6*mm*dungeonBossMul(), crit, sup);
+      if(navigator.vibrate){ try{ navigator.vibrate(6); }catch(e){} }
+      return true;
+    }
+  }
+  /* 🪙 황금 고블린 · 📘 경험치 수정 탭 */
+  if(g.active){
+    const ax=g.active.nx*D.W, ay=g.active.ny*D.H;
+    const rr=g.active.r||Math.max(30,32*D.S);
+    if(Math.hypot(px-ax,py-ay)<=rr*1.3){
+      D.swing=0; dSlash(ax-rnd(8,20),ay+rnd(-6,6),true);
+      dGimHitActive();
+      if(navigator.vibrate){ try{ navigator.vibrate(8); }catch(e){} }
+      return true;
+    }
+  }
+  return false;
+}
 function dungeonSkill(){
   const eq=(S.skill&&S.skill.eq)||[];
   const id=eq.length?eq[Math.floor(Math.random()*eq.length)]:'spin';
@@ -8318,23 +8633,24 @@ function dungeonSkill(){
   const cols=['#FFD24A','#FF8A3D','#7FE8FF','#C08BFF','#9EE8A0','#FF7AD9'];
   const col=cols[(SKILLS.indexOf(sk)+cols.length)%cols.length];
   const crit=Math.random()*100<G.crit;
-  const dmg=eAtk()*3.6*(ELEM[sk.el]?1.05:1)*G.skillDmg*skillMul(sk.id)*dungeonBossMul();
+  const cmul=critX(crit); const sup=!!R.superHitFlag; R.superHitFlag=false;
+  const dmg=eAtk()*3.6*(ELEM[sk.el]?1.05:1)*G.skillDmg*skillMul(sk.id)*cmul*dungeonBossMul();
   D.cast=1; D.swing=0;
   const x=D.W*rnd(.5,.66), y=D.H*rnd(.42,.6);
   dSlash(x-30*D.S,y,crit);
   for(let i=0;i<14;i++) dsparks(x,y,1,col);
   dtex(x,y-26*D.S,'✦ '+sk.name,true);
   D.shake=Math.min(15,D.shake+5);
-  dungeonHit(x,y,dmg,crit);
+  /* v16.6.0 : 스킬도 예고 패턴을 차단하고 보너스 타깃을 한 번 때린다 */
+  if(D.gim){
+    if(D.gim.pat && !D.gim.pat.fired) dGimInterrupt();
+    if(D.gim.active && !D.end) dGimHitActive();
+  }
+  if(!D.end && !D.dead) dungeonHit(x,y,dmg,crit,sup);
 }
 function dungeonTap(px,py){
-  if(!D.on || D.end || D.dead) return;
-  D.combo=Math.min(50,D.combo+1);
-  const crit=Math.random()*100<G.crit+10;
-  const dmg=eAtk()*rnd(.85,1.15)*critX(crit)*(1+D.combo*.02)*(dungeonBossMul());
-  D.swing=0; dSlash(px-rnd(6,26),py+rnd(-6,6),crit);
-  dungeonHit(px,py,dmg,crit);
-  if(navigator.vibrate){ try{ navigator.vibrate(8); }catch(e){} }
+  /* v16.6.0 : 던전 일반 탭 공격은 유지하지 않고, 기믹 대상 탭만 받는다 */
+  return dGimTapWorld(px,py);
 }
 function tickDungeon(dt){
   if(!D.on) return;
@@ -8356,18 +8672,19 @@ function tickDungeon(dt){
   if(D.shake>0) D.shake=Math.max(0,D.shake-dt*40);
   if(D.hit>0) D.hit-=dt;
   if(D.combo>0 && D.atkT<0) D.combo=Math.max(0,D.combo-dt*3);
-  // 자동 공격
-  if(D.atkT<=0){
-    D.atkT=1/eSpd();
+  // 자동 공격 (v16.6.0 : 경험치 수정 공명 버프 시 공속 +30%)
+  if(D.atkT<=0 && !D.end){
+    D.atkT=1/dungeonSpd();
     const crit=Math.random()*100<G.crit;
-    const dmg=eAtk()*critX(crit)*rnd(.92,1.08)*dungeonBossMul();
+    const cmul=critX(crit); const sup=!!R.superHitFlag; R.superHitFlag=false;
+    const dmg=eAtk()*cmul*rnd(.92,1.08)*dungeonBossMul();
     const x=rnd(.44,.70)*D.W, y=rnd(.46,.70)*D.H;
     D.swing=0;
     dSlash(x-rnd(10,30),y+rnd(-8,8),crit);
-    dungeonHit(x,y,dmg,crit);
+    dungeonHit(x,y,dmg,crit,sup);
   }
   // 보스 반격 (토벌전 · 월드 보스)
-  if((D.mode==='raid'||D.mode==='world') && D.bossAtk>0){
+  if((D.mode==='raid'||D.mode==='world') && D.bossAtk>0 && !D.end){
     D.bossT-=dt;
     if(D.bossT<=0){
       D.bossT=D.mode==='world'?3.0:2.2;
@@ -8396,22 +8713,26 @@ function tickDungeon(dt){
       if(D.chests<=0 && D.hp<=0){ D.dead=true; D.end='win'; setTimeout(function(){ endDungeon(); },540); return; }
     }
   }
-  // 끝없는 시련의 탑 : 층 클리어 시 즉시 다음 층
+  /* v16.6.0 : ⏳ 일일 시련의 탑 — 층 보스 격파 시 다음 층으로 연속 도전 (층마다 12초) */
   if(D.mode==='trial'){
     if(D.hp<=0 && !D.dead){
       const floorNo=D.trialFloor;
-      const g=addGems(1+Math.floor(floorNo/2));
-      D.loot.gems+=g;
+      D.trialCleared=(D.trialCleared||0)+1;
       D.trialFloor++;
-      D.maxHp=Math.round(D.maxHp*1.3);
-      D.hp=D.maxHp;
-      D.fdmg=0;                    /* v16.5.3 : 층이 바뀌면 그 층 달성도는 새로 센다 */
-      dtex(D.W*.5,D.H*.34,'🏆 '+floorNo+'층! +'+g+'💎',true);
-      for(let i=0;i<20;i++) dsparks(D.W*.5,D.H*.5,1,i%2?'#FFD24A':'#C08BFF');
+      D.fdmg=0;
+      dtex(D.W*.5,D.H*.34,'🏆 '+floorNo+'층 격파!',true);
+      for(let i=0;i<18;i++) dsparks(D.W*.5,D.H*.46,1,i%2?'#FFD24A':'#C08BFF');
       D.shake=Math.min(14,D.shake+6); sfx('level');
-      toast('🏆 '+floorNo+'층 클리어! 다음 층!');
+      toast('🏆 '+floorNo+'층 격파! 다음 층!');
+      if(D.trialFloor>TRIAL_CAP){
+        D.dead=true; D.end='win'; setTimeout(function(){ endDungeon(); },520); return;
+      }
+      D.maxHp=trialFloorHp(D.trialFloor); D.hp=D.maxHp; D.t=D.limit;
+      const hint=$('dHint'); if(hint) hint.innerHTML='⏳ 일일 시련의 탑 '+D.trialFloor+'층 보스 · 12초 안에 격파하면 다음 층!';
     }
   }
+  tickDGim(dt);
+  if(D.end) return;
   promoPhaseCheck();
   if(D.t<=0){ D.t=0; D.end = D.dead?'win':'timeout'; endDungeon(); return; }
   tickDEffects(dt);
@@ -8433,9 +8754,11 @@ function tickDungeon(dt){
   /* v16.5.9 : DPS 허수아비는 쓰러지지 않는다 → 깎이는 보스 HP 게이지를 보여 주지 않는다 */
   if(dp) dp.style.width=(D.mode==='dps'?100:Math.max(0,(D.hp/Math.max(1,D.maxHp))*100))+'%';
   const dh=$('dHpV');
-  if(dh) dh.textContent=(D.mode==='dps')?'🎯 허수아비':('보스 '+Math.max(0,Math.round(D.hp/Math.max(1,D.maxHp)*100))+'%');
+  if(dh) dh.textContent=(D.mode==='dps')?'🎯 허수아비'
+    :(D.mode==='trial'? (D.trialFloor+'층 보스 '+Math.max(0,Math.round(D.hp/Math.max(1,D.maxHp)*100))+'%')
+    : ('보스 '+Math.max(0,Math.round(D.hp/Math.max(1,D.maxHp)*100))+'%'));
   const php=$('dPhp');
-  if(php) php.textContent = D.mode==='raid' ? ('· 내 체력 '+Math.max(0,Math.round(D.pHp/D.pMax*100))+'%') : '';
+  if(php) php.textContent = (D.mode==='raid'||D.mode==='promo') ? ('· 내 체력 '+Math.max(0,Math.round(D.pHp/D.pMax*100))+'%') : '';
 }
 function tickDEffects(dt){
   for(let i=D.parts.length-1;i>=0;i--){
@@ -8461,6 +8784,7 @@ function startPromoPhase(ph){
   D.shieldMax=Math.round(D.maxHp*(ph===2?.16:.22));
   D.shield=D.shieldMax;
   D.warn='⚡ '+ph+'페이즈 돌입! 방어막을 깨세요!';
+  D.warnC='#9EE8FF';
   D.warnT=1.8;
   toast('⚡ '+ph+'페이즈 돌입! 방어막을 깨세요!');
   sfx('boss'); shakeIt(9);
@@ -8472,6 +8796,45 @@ function promoPhaseCheck(){
   if(D.ph===1 && r<=.65) startPromoPhase(2);
   else if(D.ph===2 && r<=.30) startPromoPhase(3);
 }
+/* v16.6.0 : ⏳ 일일 시련의 탑 — 도전 1회분 보상을 한꺼번에 정산 (층 합계 + 최고 기록 보너스 + 과부하 없음) */
+function trialSettleRun(){
+  if(!S.trial || typeof S.trial!=='object') S.trial={best:0,runs:0,lastDay:'',lastFloor:0,lastCleared:0,hpA:0};
+  const startF=Math.max(1,D.trialStart||1);
+  const clearedN=Math.max(0,D.trialCleared|0);
+  const topF=clearedN>0?(startF+clearedN-1):0;
+  const prevBest=Math.max(0,Math.floor(Number(S.trial.best)||0));
+  const newRec=topF>prevBest;
+  if(topF>prevBest) S.trial.best=topF;
+  S.trial.runs=(S.trial.runs||0)+1;
+  S.trial.lastDay=todayKey();
+  S.trial.lastFloor=clearedN>0?topF:startF;
+  S.trial.lastCleared=clearedN;
+  let fg=0;
+  for(let i=0;i<Math.min(clearedN,300);i++){
+    const fl=startF+i;
+    fg+=1+Math.min(10,Math.floor(fl/2));
+  }
+  const essN=clearedN>0?Math.max(1,Math.floor(clearedN/2)):0;   /* 🔮 태고의 정수 (v16.5.4 다이아 통일 → 💎 환산 합산) */
+  const newRecBonus=newRec?5:0;
+  const gems=fg+essN*5+newRecBonus;
+  const cryWant=clearedN>=3?Math.max(1,Math.floor(clearedN/3)):0;
+  const cry=addCrystal(cryWant);
+  let extra='';
+  if(clearedN>0) extra='시작 '+startF+'층 · '+clearedN+'층 돌파'+(newRec?' · 🏆 신기록!':'');
+  else extra='시작 '+startF+'층 · 1층 격파 실패';
+  return {clearedN:clearedN, startF:startF, topF:topF, prevBest:prevBest, newRec:newRec,
+    gems:gems, ess:essN, cryWant:cryWant, cry:cry, extra:extra};
+}
+function settleTrialQuit(){
+  if(!D.on || D.mode!=='trial' || D.trialResult) return;
+  const tr=trialSettleRun();
+  D.trialResult=tr;
+  addGems(tr.gems);
+  try{ recalc(); }catch(e){}
+  save();
+  if(tr.clearedN>0) toast('⏳ '+tr.clearedN+'층 돌파 정산 · 💎+'+tr.gems+(tr.cry>0?' · 🧿+'+tr.cry:''));
+  else toast('⏳ 오늘의 시련 도전을 마쳤어요 · 다음 도전까지 '+trialLeftTxt());
+}
 function endDungeon(){
   if(!D.on || D.result) return;
   const mode=D.mode;
@@ -8479,7 +8842,7 @@ function endDungeon(){
   /* v16.5.3 : 누적 피해는 층을 넘길 때마다 커지므로, 시련의 탑 달성도는 '이번 층' 피해로 센다 */
   const pctShow=(D.mode==='trial')?clamp((D.fdmg||0)/Math.max(1,D.maxHp),0,1):pct;
   const cleared=(mode==='mammoth'||mode==='meat')?D.dead:(D.end==='win');
-  let gems=0, coins=0, meat=0, ess=0, exp=0, cry=0, extra='';
+  let gems=0, coins=0, meat=0, ess=0, exp=0, cry=0, extra=''; let _trialTr=null;
   if(mode==='mammoth'){
     /* v16.4.6 : 공평성을 위해 코인 보상 제거 — 다이아로 대신 준다 */
     gems=Math.round(2+8*Math.min(1,pct))+(D.dead?3:0);
@@ -8531,17 +8894,12 @@ function endDungeon(){
     if(Math.round(D.dmg)>(S.world.best||0)){ S.world.best=Math.round(D.dmg); extra='🌋 최고 누적 피해 갱신!'; }
     else extra='누적 피해 '+Math.round(pct*100)+'% · 달성 보상 '+reached+'/4';
   } else if(mode==='trial'){
-    const _cw=Math.max(0,(D.trialFloor|0)-1);       /* v16.4.10 : 이번에 돌파한 층 수 */
-    const fl=Math.max(1,_cw);
-    gems=D.loot.gems;   /* v16.4.6 : 코인 보상 제거 */
-    S.trial.runs=(S.trial.runs||0)+1;
-    ess=_cw>0?Math.floor(_cw/2):0;               /* 시련의 탑 : 2층마다 태고의 정수 1 */
-    if(_cw>=3) cry=addCrystal(Math.max(1,Math.floor(_cw/4)));   /* v15 : 고대 결정 */
-    if(_cw>(S.trial.best||0)){ S.trial.best=_cw; extra='⏳ 최고 '+_cw+'층 갱신!'; }
-    else {
-      const _bestTxt=(S.trial.best>0?(Math.max(1,S.trial.best)+'층'):'기록 없음');
-      extra=(_cw>0?('이번 '+_cw+'층 · 최고 '+_bestTxt):('1층 격파 실패 · 최고 '+_bestTxt));
-    }
+    /* v16.6.0 : 일일 도전 타워 — 도달/돌파 층수와 최고 기록에 따라 결과창에서 한꺼번에 정산 */
+    const _tr=trialSettleRun();
+    _trialTr=_tr;
+    gems=_tr.gems; cry=_tr.cry; extra=((_tr.newRec?'🏆 최고 기록 갱신! · ':'')+_tr.extra);
+    if(_tr.cry>0) extra+=' · 🧿 고대 결정 +'+_tr.cry;
+    else if(_tr.cryWant>0) extra+=' · 🧿 고대 결정은 스테이지 '+CRYSTAL_STAGE+' 달성 후 획득';
   } else if(mode==='treasure'){
     gems=D.loot.gems + (D.chests<=0?2:0)+(D.chests<=0?0:1);   /* v16.4.6 : 코인 보상 제거 */
     meat=D.loot.meat;
@@ -8550,51 +8908,67 @@ function endDungeon(){
     else extra='상자 '+(3-D.chests)+'/3 개방';
   } else if(mode==='gold'){
     const T=D.tier||1;
-    coins=Math.round(monCoin(S.stage)*(9+5*T)*(.35+.65*pct)*(cleared?1.35:1));   /* v16.5.3 : 골드 던전 코인 폭주 완화 */
+    /* v16.6.0 : 🪙 황금 고블린 포획 보너스 (+12%/마리, 최대 3마리) */
+    const gb=(D.gim&&D.gim.catches)?Math.min(3,D.gim.catches)*0.12:0;
+    coins=Math.round(monCoin(S.stage)*(9+5*T)*(.35+.65*pct)*(cleared?1.35:1)*(1+gb));   /* v16.5.3 : 골드 던전 코인 폭주 완화 */
     gems=cleared?Math.round(2+T*.6):Math.round(1+Math.min(3,T));
+    let _gx='';
+    if(gb>0) _gx=' · 🪙 고블린 포획 '+Math.min(3,D.gim.catches)+'/3 (+'+Math.round(gb*100)+'% 코인)';
     if(cleared){
       S.gd.best=Math.max(S.gd.best||0,T);
       if((S.gd.tier||1)<=T) S.gd.tier=Math.min(GOLD_TIER_MAX,T+1);
-      extra='🪙 '+T+'단계 클리어!';
-    } else extra='보스 체력 '+(100-Math.round(pct*100))+'% 남음';
+      extra='🪙 '+T+'단계 클리어!'+_gx;
+    } else extra='보스 체력 '+(100-Math.round(pct*100))+'% 남음'+_gx;
   } else if(mode==='exp'){
     const T=D.tier||1;
     const _need=lvNeed(lvState().n);
-    const ex=Math.round((_need*.30+60*T)*(.60+.40*pct)*(cleared?1.4:1));
+    /* v16.6.0 : 📘 경험치 수정 공명 보너스 (최대 +45%) */
+    const eb=(D.gim&&D.gim.expBonus)?D.gim.expBonus:0;
+    const ex=Math.round((_need*.30+60*T)*(.60+.40*pct)*(cleared?1.4:1)*(1+eb));
     exp=addExp(ex);
     gems=cleared?Math.round(2+T*.5):Math.round(1+Math.min(2,T));
+    let _ex='';
+    if(eb>0) _ex=' · 📘 경험치 공명 +'+Math.round(eb*100)+'%';
     if(cleared){
       S.xd.best=Math.max(S.xd.best||0,T);
       if((S.xd.tier||1)<=T) S.xd.tier=Math.min(EXP_TIER_MAX,T+1);
-      extra='📘 '+T+'단계 클리어!';
-    } else extra='결정 체력 '+(100-Math.round(pct*100))+'% 남음';
+      extra='📘 '+T+'단계 클리어!'+_ex;
+    } else extra='결정 체력 '+(100-Math.round(pct*100))+'% 남음'+_ex;
   } else if(mode==='crystal'){
     /* v16.4.4 : 입힌 피해(%) + 스테이지에 비례해 🧿 고대 결정 3~25개 */
     const pctC=clamp(D.dmg/Math.max(1,D.maxHp),0,1);
     const stBonus=Math.min(6,Math.floor(Math.max(0,(S.bestStage||1)-CRYSTAL_STAGE)/300));
-    const got=clamp(Math.round(3+16*pctC+stBonus),3,25);
+    /* v16.6.0 : ⚡ 결정 과부하로 방어막을 깰 때마다 추가 고대 결정 (+2) */
+    const cb=(D.gim&&D.gim.cryBonus)?Math.min(6,D.gim.cryBonus):0;
+    const got=clamp(Math.round(3+16*pctC+stBonus)+cb,3,25+cb);
     cry=addCrystal(got);
     gems=cleared?3:1;
     S.dun.cryRuns=(S.dun.cryRuns||0)+1;
     if(cleared) S.dun.cryClear=1;      /* v16.5.9 : 한 번이라도 격파한 기록 → 고대 결정 던전 소탕 해금 */
     if(got>(S.dun.cryBest||0)) S.dun.cryBest=got;
     extra=cleared?'🧿 고대 결정 수호자 격파!':'결정 채굴 '+Math.round(pctC*100)+'%';
+    if(cb>0) extra+=' · ⚡ 과부하 '+((D.gim&&D.gim.overloads)||0)+'회 (+🧿'+cb+')';
+    else if((D.gim&&D.gim.overloads)>0) extra+=' · ⚡ 과부하 '+D.gim.overloads+'회';
   } else if(mode==='raid'){
+    const _ix=(D.gim&&D.gim.interrupts)?D.gim.interrupts:0;
     if(cleared){
       gems=Math.round(2+Math.min(14,D.tier*.8));
       S.raid.relics=(S.raid.relics||0)+1;
       S.raid.best=Math.max(S.raid.best||0,D.tier);
       S.raid.tier=D.tier+1;
-      extra='영구 공격력 +2% 유물 획득!';
+      extra='영구 공격력 +2% 유물 획득!'+(_ix>0?' · ⚡ 패턴 차단 '+_ix+'회':'');
     } else {
       gems=Math.round(1+Math.min(6,D.tier*.4));
-      extra='보스 체력 '+(100-Math.round(pct*100))+'% 남음';
+      extra='보스 체력 '+(100-Math.round(pct*100))+'% 남음'+(_ix>0?' · ⚡ 패턴 차단 '+_ix+'회':'');
     }
   }
   addGems(gems); if(coins>0) addCoins(coins); if(meat>0) addMeat(meat);
   if(cry>0 && mode!=='crystal') extra=(extra?extra+' · ':'')+'🧿 고대 결정 +'+cry;
   if(ess>0) addEssence(ess);
   if(cleared){ try{ evtAdd('dunc',1); }catch(e){} }
+  if(mode==='promo' && D.gim && D.gim.interrupts>0){
+    extra=(extra?extra+' · ':'')+'⚡ 패턴 차단 '+D.gim.interrupts+'회';
+  }
   if(mode==='promo' && cleared){
     try{
       const pt=Math.max(1,(S.promo.tier||1)-1);
@@ -8605,12 +8979,14 @@ function endDungeon(){
       toast('📬 승급 기념 우편이 도착했어요!');
     }catch(e){}
   }
-  D.result={gems:gems, coins:Math.floor(coins), meat:meat, ess:ess, exp:exp, cry:cry, pct:pct, cleared:cleared};
+  D.result={gems:gems, coins:Math.floor(coins), meat:meat, ess:ess, exp:exp, cry:cry, pct:pct, cleared:cleared,
+    trialCleared:_trialTr?_trialTr.clearedN:0, trialStart:_trialTr?_trialTr.startF:1, newRec:_trialTr?!!_trialTr.newRec:false,
+    trialEss:_trialTr?_trialTr.ess:0, trialCryWant:_trialTr?_trialTr.cryWant:0};
   recalc(); save();
   const body=$('dResBody');
   if(body){
     let h='';
-    const titles={mammoth:'🐘 황금 맘모스',meat:'💎 다이아 동굴',dps:'🎯 DPS 측정',promo:'⚔️ 승급전',tower:'🗼 시련의 탑',raid:'👹 보스 토벌전',world:'🌋 월드 보스 레이드',trial:'⏳ 끝없는 시련의 탑',treasure:'💎 보물 탐험',gold:'🪙 골드 던전',exp:'📘 경험치 던전',crystal:'🧿 고대 결정 던전'};
+    const titles={mammoth:'🐘 황금 맘모스',meat:'💎 다이아 동굴',dps:'🎯 DPS 측정',promo:'⚔️ 승급전',tower:'🗼 시련의 탑',raid:'👹 보스 토벌전',world:'🌋 월드 보스 레이드',trial:'⏳ 일일 시련의 탑',treasure:'💎 보물 탐험',gold:'🪙 골드 던전',exp:'📘 경험치 던전',crystal:'🧿 고대 결정 던전'};
     h+='<h3>'+(titles[mode]||'던전')+'</h3>';
     if(mode==='mammoth'||mode==='meat'){
       h+='<div class="center" style="font:400 28px Jua;color:var(--gold2);margin:4px 0">'+fmt(Math.round(D.dmg))+'</div>';
@@ -8631,10 +9007,13 @@ function endDungeon(){
       h+='<div class="center" style="font:400 26px Jua;color:var(--gold2);margin:2px 0">'+fmt(Math.round(D.dmg))+'</div>';
       h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">누적 피해 '+Math.round(pct*100)+'% · 보상 단계 '+D.milestones.filter(function(x){ return pct>=x-.0001; }).length+'/4</div>';
     } else if(mode==='trial'){
-      /* v16.4.10 : 한 층도 못 깼으면 '0층 도달' 대신 '1층 격파 실패' */
-      const _cw=Math.max(0,(D.trialFloor|0)-1);
-      h+='<div class="center" style="font-size:24px;margin:2px 0">'+(_cw>0?('🏆 '+_cw+'층 돌파!'):'⏳ 1층 격파 실패')+'</div>';
-      h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">'+(S.trial.best>0?('최고 '+(Math.max(1,S.trial.best))+'층'):'최고 기록 없음')+' · 층마다 보상 즉시 획득</div>';
+      /* v16.6.0 : 일일 도전 타워 — 도달/돌파 층수 · 최고 기록 · 다음 도전 시간 */
+      const _cl=(D.result&&D.result.trialCleared)||0;
+      const _st=(D.result&&D.result.trialStart)||1;
+      const _nr=!!(D.result&&D.result.newRec);
+      h+='<div class="center" style="font-size:24px;margin:2px 0">'+(_cl>0?('🏆 '+_cl+'층 돌파!'):('⏳ '+_st+'층 격파 실패'))+'</div>';
+      h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:4px">'+(_cl>0?('시작 '+_st+'층 · '+_cl+'층 돌파 (도달 '+(_st+_cl-1)+'층)'):('시작 '+_st+'층 · '+_st+'층 격파 실패'))+' · 최고 '+(S.trial.best||0)+'층'+(_nr?' · 🏆 신기록!':'')+'</div>';
+      h+='<div class="center" style="font-size:11px;color:#FFD9A0;margin-bottom:8px">⏳ 오늘의 도전 완료 · 다음 도전까지 '+trialLeftTxt()+'</div>';
     } else if(mode==='treasure'){
       h+='<div class="center" style="font-size:24px;margin:2px 0">💎 보물 '+(3-D.chests)+'/3 상자</div>';
       h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">상자를 부술 때마다 즉시 보상이 들어와요</div>';
@@ -8656,12 +9035,13 @@ function endDungeon(){
        (coins>0?'<b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(Math.floor(coins))+'</span>':'')+
        (ess>0?'<b>🔮 태고의 정수</b><span style="color:#CFA6FF">+'+ess+'</span>':'')+
        (exp>0?'<b>📘 전사 EXP</b><span style="color:#9EE8FF">+'+fmt(exp)+'</span>':'')+
-       (D.mode==='dps'?'<b>측정</b><span>15초</span>':'<b>달성도</b><span>'+Math.round(pctShow*100)+'%</span>')+
+       (D.mode==='trial' && D.result && D.result.trialEss>0?'<b>🔮 태고의 정수</b><span style="color:#CFA6FF">+'+D.result.trialEss+' (💎 환산)</span>':'')+
+       (D.mode==='dps'?'<b>측정</b><span>15초</span>':(D.mode==='trial'?('<b>도달 층</b><span>'+(((D.result&&D.result.trialCleared)>0)?((D.result.trialStart||1)+(D.result.trialCleared-1)):(D.result?D.result.trialStart:1))+'층'+(((D.result&&D.result.trialCleared)>0)?(' · '+D.result.trialCleared+'층 돌파'):'')+'</span>'):'<b>달성도</b><span>'+Math.round(pctShow*100)+'%</span>'))+
        (extra?'<b>보너스</b><span>'+extra+'</span>':'')+'</div>';
     /* v16.5.3 : '한 번 더' 대신 실제 다음 단계로 이어지는 문구로 통일
        (골드·경험치·토벌전은 클리어 시 단계가 하나 올라가므로 '다음 단계'가 맞다) */
     if(mode==='tower') h+='<button class="bigBtn" data-d="again">'+(cleared?'다음 층 도전 ('+Math.max(1,(D.floor|0)+1)+'층)':'다시 도전 ('+Math.max(1,D.floor|0)+'층)')+'</button>';
-    else if(mode==='trial') h+='<button class="bigBtn" data-d="again">다시 도전</button>';
+    else if(mode==='trial') h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin:2px 0 8px">내일 자정에 다시 도전할 수 있어요 (시작 층은 최고 기록 근처)</div>';
     else if(mode==='dps') h+='<button class="bigBtn" data-d="again">다시 측정</button>';
     else if(mode==='promo'){
       const _pt=Math.max(1,S.promo.tier||1);
@@ -13827,7 +14207,8 @@ function drawTexts(){
     const k=t.t/t.life;
     /* v16.4 : 일반 데미지는 작고 깔끔한 아이보리, 치명타는 큰 금빛 그라데이션 + 외곽선 + 팝 */
     let fs=12.5, col='#FFF7E8', wt='600', pop=0, kind=t.kind||'';
-    if(t.crit){ fs=21; col=null; wt='800'; pop=.85; }
+    if(kind==='super'){ fs=26; col=null; wt='900'; pop=1.05; }
+    else if(t.crit){ fs=21; col=null; wt='800'; pop=.85; }
     else if(kind==='heavy'){ fs=17; col='#FFA25A'; wt='700'; pop=.75; }
     else if(kind==='turret'){ fs=13; col=t.color||'#7FE7FF'; wt='700'; }
     else if(kind==='heal'){ fs=14.5; col=t.color||'#7CF2A0'; wt='700'; pop=.4; }
@@ -13843,7 +14224,27 @@ function drawTexts(){
     ctx.font=wt+' '+fs+'px Pretendard, sans-serif';
     ctx.textAlign='center';
     /* Android WebView 에서 strokeText 는 매우 느리다 → 어두운 사본을 살짝 밑에 깔아 외곽선 효과만 낸다 */
-    if(t.crit){
+    if(kind==='super'){
+      /* v16.6.0 : 2배 치명타 — 진한 붉은 그림자 + 백금빛 → 금빛 → 주홍 그라데이션 + 잔광 + '2배!' */
+      ctx.fillStyle='rgba(70,12,0,.95)';
+      ctx.fillText(t.txt,-2.2,2.4); ctx.fillText(t.txt,2.2,2.4);
+      ctx.fillText(t.txt,0,-2.2); ctx.fillText(t.txt,0,4.0);
+      const sg=ctx.createLinearGradient(0,-fs*.9,0,fs*.3);
+      sg.addColorStop(0,'#FFFDEB'); sg.addColorStop(.30,'#FFE36A');
+      sg.addColorStop(.62,'#FF9A2E'); sg.addColorStop(1,'#EE4A12');
+      ctx.fillStyle=sg;
+      ctx.fillText(t.txt,0,0);
+      ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha*=.42*(1-k);
+      ctx.fillStyle='#FF8A3C';
+      ctx.font=wt+' '+(fs+4)+'px Pretendard, sans-serif';
+      ctx.fillText(t.txt,0,0);
+      ctx.globalCompositeOperation='source-over';
+      ctx.globalAlpha=Math.max(0,1-k*k);
+      ctx.font='800 10px Pretendard, sans-serif';
+      ctx.fillStyle='rgba(70,12,0,.95)'; ctx.fillText('2배!',0.8,-fs*.86+0.8);
+      ctx.fillStyle='#FFE36A'; ctx.fillText('2배!',0,-fs*.86);
+    } else if(t.crit){
       /* 외곽선 : 어두운 사본을 네 방향에 */
       ctx.fillStyle='rgba(58,22,0,.92)';
       ctx.fillText(t.txt,-1.5,1.9); ctx.fillText(t.txt,1.5,1.9);
@@ -14149,6 +14550,271 @@ function drawDungeonHero(t){
   }catch(e){}
   finally{ ctx=oC; CTX=oT; V.PX=oP; V.GY=oG; V.S=oS; R.swingT=oSW; R.stride=oST; R.feverT=oF; }
 }
+/* ══════════ v16.6.0 : 던전 기믹 캔버스 연출 ══════════ */
+function drawDGim(t,mx,my,S2){
+  const g=D.gim; if(!g) return;
+  const w=D.W, h=D.H, sd=D.S;
+  const bxx=w*(w>=720?0.66:0.68), byy=h*0.60;
+  /* ── 🪙 황금 고블린 · 📘 경험치 수정 ── */
+  if(g.active){
+    const a=g.active;
+    const ax=a.nx*w, ay=a.ny*h;
+    const pop=a.hitT>0?(1+a.hitT*1.4):1;
+    const r=(a.r||Math.max(30,32*sd))*pop;
+    const k=clamp(1-a.t/a.life,0,1);
+    ctxD.save();
+    ctxD.translate(ax,ay);
+    /* 시간 링 */
+    ctxD.globalAlpha=.85;
+    ctxD.strokeStyle='rgba(10,8,6,.55)'; ctxD.lineWidth=Math.max(4,5*sd);
+    ctxD.beginPath(); ctxD.arc(0,0,r+9*sd,0,6.2832); ctxD.stroke();
+    ctxD.strokeStyle=a.type==='goblin'?'#FFD24A':'#8AE6FF';
+    ctxD.lineWidth=Math.max(3,3.4*sd);
+    ctxD.beginPath(); ctxD.arc(0,0,r+9*sd,-Math.PI/2,-Math.PI/2+6.2832*k); ctxD.stroke();
+    /* 바깥 맥박 고리 */
+    ctxD.globalCompositeOperation='lighter';
+    ctxD.globalAlpha=.25+.2*Math.sin(t*7);
+    ctxD.strokeStyle=a.type==='goblin'?'#FFE08A':'#9EE8FF'; ctxD.lineWidth=2.4;
+    ctxD.beginPath(); ctxD.arc(0,0,r+16*sd+Math.sin(t*5)*3*sd,0,6.2832); ctxD.stroke();
+    ctxD.globalCompositeOperation='source-over';
+    ctxD.globalAlpha=1;   /* v16.6.0 : 반투명 링 알파가 본체에 남지 않게 */
+    if(a.type==='goblin'){
+      /* 황금 고블린 : 금화 배 + 뾰족 귀 + 눈 + 반짝임 */
+      ctxD.fillStyle='#8A5A08';
+      ctxD.beginPath(); ctxD.moveTo(-r*.82,-r*.30); ctxD.lineTo(-r*1.24,-r*.62); ctxD.lineTo(-r*.74,-r*.56); ctxD.closePath(); ctxD.fill();
+      ctxD.beginPath(); ctxD.moveTo(r*.82,-r*.30); ctxD.lineTo(r*1.24,-r*.62); ctxD.lineTo(r*.74,-r*.56); ctxD.closePath(); ctxD.fill();
+      const gg=ctxD.createLinearGradient(0,-r,0,r);
+      gg.addColorStop(0,'#FFF3B0'); gg.addColorStop(.45,'#FFD24A'); gg.addColorStop(1,'#C88E1A');
+      ctxD.fillStyle=gg;
+      ctxD.beginPath(); ctxD.arc(0,0,r*.92,0,6.2832); ctxD.fill();
+      ctxD.strokeStyle='#7A4E08'; ctxD.lineWidth=Math.max(2,2.4*sd); ctxD.stroke();
+      /* 눈 */
+      ctxD.fillStyle='#3A2205';
+      ctxD.beginPath(); ctxD.ellipse(-r*.34,-r*.10,r*.13,r*.17,0,0,6.2832); ctxD.fill();
+      ctxD.beginPath(); ctxD.ellipse(r*.34,-r*.10,r*.13,r*.17,0,0,6.2832); ctxD.fill();
+      ctxD.fillStyle='#FFF8DC';
+      ctxD.beginPath(); ctxD.arc(-r*.30,-r*.15,r*.05,0,6.2832); ctxD.fill();
+      ctxD.beginPath(); ctxD.arc(r*.38,-r*.15,r*.05,0,6.2832); ctxD.fill();
+      /* 코인 표식(₩ 대신 동그란 금화) */
+      ctxD.fillStyle='rgba(122,78,8,.85)';
+      ctxD.beginPath(); ctxD.arc(0,r*.36,r*.24,0,6.2832); ctxD.fill();
+      ctxD.fillStyle='#FFF3B0';
+      ctxD.beginPath(); ctxD.arc(0,r*.36,r*.15,0,6.2832); ctxD.fill();
+      /* 반짝임 */
+      for(let i=0;i<3;i++){
+        const st=Math.sin(t*6+i*2.1);
+        if(st>.2){ ctxD.globalAlpha=st*.9; ctxD.fillStyle='#FFFBE0';
+          ctxD.beginPath(); ctxD.arc(r*(.5+i*.28)*(i%2?1:-1), -r*(.55+i*.12), Math.max(1.6,2.3*sd),0,6.2832); ctxD.fill(); }
+      }
+      ctxD.globalAlpha=1;
+      ctxD.font='700 '+Math.round(Math.max(10,11.5*sd))+'px Jua, Pretendard, sans-serif';
+      ctxD.textAlign='center';
+      ctxD.fillStyle='rgba(24,12,2,.85)'; ctxD.fillText('🪙 황금 고블린',1.5,-r-20*sd+1.5);
+      ctxD.fillStyle='#FFE08A'; ctxD.fillText('🪙 황금 고블린',0,-r-20*sd);
+      /* 남은 타격 칸 */
+      for(let i=0;i<(a.maxHp||3);i++){
+        ctxD.fillStyle=i<(a.hp||0)?'#FFD24A':'rgba(40,26,8,.7)';
+        ctxD.beginPath(); ctxD.arc((i-((a.maxHp||3)-1)/2)*r*.36, r+18*sd, Math.max(2.4,3*sd),0,6.2832); ctxD.fill();
+      }
+    } else {
+      /* 경험치 수정 : 청록 마름모 결정 + 궤도 조각 */
+      ctxD.save();
+      ctxD.globalCompositeOperation='lighter';
+      const gr=ctxD.createRadialGradient(0,0,2,0,0,r*1.7);
+      gr.addColorStop(0,'rgba(160,240,255,.55)'); gr.addColorStop(.55,'rgba(90,200,255,.22)'); gr.addColorStop(1,'rgba(60,160,255,0)');
+      ctxD.fillStyle=gr; ctxD.beginPath(); ctxD.arc(0,0,r*1.7,0,6.2832); ctxD.fill();
+      ctxD.restore();
+      const rot=Math.sin(t*1.8)*.18;
+      ctxD.save(); ctxD.rotate(rot);
+      ctxD.fillStyle='#5FD8F5';
+      ctxD.beginPath(); ctxD.moveTo(0,-r); ctxD.lineTo(r*.62,0); ctxD.lineTo(0,r); ctxD.lineTo(-r*.62,0); ctxD.closePath(); ctxD.fill();
+      ctxD.strokeStyle='#E8FBFF'; ctxD.lineWidth=Math.max(1.6,2*sd); ctxD.stroke();
+      ctxD.fillStyle='rgba(255,255,255,.72)';
+      ctxD.beginPath(); ctxD.moveTo(0,-r); ctxD.lineTo(r*.62,0); ctxD.lineTo(0,0); ctxD.closePath(); ctxD.fill();
+      ctxD.fillStyle='rgba(30,120,160,.75)';
+      ctxD.beginPath(); ctxD.moveTo(0,0); ctxD.lineTo(r*.62,0); ctxD.lineTo(0,r); ctxD.closePath(); ctxD.fill();
+      ctxD.restore();
+      ctxD.font='700 '+Math.round(Math.max(10,11.5*sd))+'px Jua, Pretendard, sans-serif';
+      ctxD.textAlign='center';
+      ctxD.fillStyle='rgba(4,20,28,.85)'; ctxD.fillText('📘 경험치 수정',1.5,-r-20*sd+1.5);
+      ctxD.fillStyle='#9EE8FF'; ctxD.fillText('📘 경험치 수정',0,-r-20*sd);
+      for(let i=0;i<(a.maxHp||2);i++){
+        ctxD.fillStyle=i<(a.hp||0)?'#8AE6FF':'rgba(10,30,40,.7)';
+        ctxD.beginPath(); ctxD.arc((i-((a.maxHp||2)-1)/2)*r*.36, r+18*sd, Math.max(2.4,3*sd),0,6.2832); ctxD.fill();
+      }
+    }
+    ctxD.restore();
+  }
+  /* ── 🧿 고대 결정 : 맥동 예고 · 방어막 ── */
+  if(D.mode==='crystal'){
+    const cy=my-62*S2;
+    if(g.pulseWarn>0){
+      const q=clamp(1-g.pulseWarn/1.6,0,1);
+      ctxD.save();
+      ctxD.translate(bxx,cy);
+      ctxD.globalCompositeOperation='lighter';
+      for(let i=0;i<3;i++){
+        const rr=(1-((q+i*.3)%1))*Math.min(w*.30,160*S2*.5)+18;
+        ctxD.globalAlpha=.55*(1-((q+i*.3)%1));
+        ctxD.strokeStyle='#8AE6FF'; ctxD.lineWidth=2.6;
+        ctxD.beginPath(); ctxD.arc(0,0,rr,0,6.2832); ctxD.stroke();
+      }
+      ctxD.restore();
+      ctxD.save();
+      ctxD.textAlign='center';
+      const fs1=Math.round(Math.max(11,13*sd));
+      ctxD.font='700 '+fs1+'px Jua, Pretendard, sans-serif';
+      ctxD.fillStyle='rgba(2,16,24,.85)'; ctxD.fillText('🧿 결정 맥동…',bxx+1.5,cy-Math.min(w*.16,120*S2*.5)-6+1.5);
+      ctxD.fillStyle='#8AE6FF'; ctxD.fillText('🧿 결정 맥동…',bxx,cy-Math.min(w*.16,120*S2*.5)-6);
+      ctxD.restore();
+    }
+    if(g.shield>0 && g.shieldMax>0){
+      const k=clamp(g.shield/g.shieldMax,0,1);
+      const rr=Math.min(78*S2*.9, w*.34, h*.30);
+      ctxD.save();
+      ctxD.translate(bxx,cy);
+      ctxD.globalCompositeOperation='lighter';
+      ctxD.globalAlpha=.20+.08*Math.sin(t*5);
+      const sg=ctxD.createRadialGradient(0,0,rr*.55,0,0,rr);
+      sg.addColorStop(0,'rgba(110,220,255,0)'); sg.addColorStop(.72,'rgba(120,230,255,.55)'); sg.addColorStop(1,'rgba(90,190,255,0)');
+      ctxD.fillStyle=sg; ctxD.beginPath(); ctxD.arc(0,0,rr,0,6.2832); ctxD.fill();
+      ctxD.globalAlpha=.65+.25*Math.sin(t*6);
+      ctxD.strokeStyle='#8AE6FF'; ctxD.lineWidth=2.8;
+      ctxD.beginPath(); ctxD.arc(0,0,rr*.96,-Math.PI/2,-Math.PI/2+6.2832*k); ctxD.stroke();
+      ctxD.restore();
+      ctxD.save();
+      ctxD.textAlign='center';
+      const fs2=Math.round(Math.max(11,12*sd));
+      ctxD.font='700 '+fs2+'px Jua, Pretendard, sans-serif';
+      const ty=cy-Math.min(w*.16,120*S2*.5)-4;
+      ctxD.fillStyle='rgba(2,16,24,.85)'; ctxD.fillText('🧿 맥동 방어막 — 탭!',bxx+1.5,ty+1.5);
+      ctxD.fillStyle='#BFF4FF'; ctxD.fillText('🧿 맥동 방어막 — 탭!',bxx,ty);
+      /* 남은 방어막 바 */
+      const bw2=Math.min(150,w*.34), bh2=6;
+      ctxD.fillStyle='rgba(4,16,24,.7)'; ctxD.fillRect(bxx-bw2/2,ty+7,bw2,bh2);
+      ctxD.fillStyle='#8AE6FF'; ctxD.fillRect(bxx-bw2/2,ty+7,bw2*k,bh2);
+      ctxD.restore();
+    }
+  }
+  /* ── ⚠️ 토벌전 · 승급전 예고 패턴 ── */
+  if(g.pat && !g.pat.fired){
+    const P=g.pat, q=clamp(P.t/P.dur,0,1);
+    const pulse=.55+.45*Math.sin(t*22);
+    const hx=w*.235, hy=h*.855;
+    const bx=bxx, by=h*.46;
+    ctxD.save();
+    if(P.kind==='slam'){
+      ctxD.globalCompositeOperation='lighter';
+      const rr=lerp(60,128*sd,q);
+      ctxD.globalAlpha=.22*pulse; ctxD.fillStyle='#FF4A28';
+      ctxD.beginPath(); ctxD.ellipse(hx,hy,rr,rr*.34,0,0,6.2832); ctxD.fill();
+      ctxD.globalAlpha=.72*pulse; ctxD.strokeStyle='#FF9A6A'; ctxD.lineWidth=2.6;
+      ctxD.beginPath(); ctxD.ellipse(hx,hy,rr,rr*.34,0,0,6.2832); ctxD.stroke();
+      ctxD.globalAlpha=.45*pulse; ctxD.lineWidth=1.6;
+      ctxD.beginPath(); ctxD.ellipse(hx,hy,rr*(1-q*.5),rr*.34*(1-q*.5),0,0,6.2832); ctxD.stroke();
+      ctxD.globalCompositeOperation='source-over';
+    } else if(P.kind==='charge'){
+      ctxD.globalCompositeOperation='lighter';
+      const y0=hy, x1=hx, x2=bx+40*sd, hh=16*sd;
+      const lg=ctxD.createLinearGradient(x1,0,x2,0);
+      lg.addColorStop(0,'rgba(255,60,40,0)');
+      lg.addColorStop(.4,'rgba(255,70,40,'+(.18*pulse).toFixed(3)+')');
+      lg.addColorStop(1,'rgba(255,120,60,'+(.24*pulse).toFixed(3)+')');
+      ctxD.fillStyle=lg;
+      ctxD.beginPath(); ctxD.ellipse((x1+x2)/2, y0, Math.abs(x2-x1)/2+30*sd, hh, 0, 0, 6.2832); ctxD.fill();
+      ctxD.globalAlpha=.60*pulse; ctxD.strokeStyle='#FFB07A'; ctxD.lineWidth=2;
+      for(let i=0;i<4;i++){
+        const cx=x1+Math.abs(x2-x1)*(i/4)+((P.t*260)%(Math.abs(x2-x1)/4));
+        ctxD.beginPath(); ctxD.moveTo(cx-10*sd,y0-9*sd); ctxD.lineTo(cx,y0); ctxD.lineTo(cx-10*sd,y0+9*sd); ctxD.stroke();
+      }
+      ctxD.globalCompositeOperation='source-over';
+    } else if(P.kind==='guard'){
+      const rr=Math.min(78*S2*.9, w*.34, h*.30);
+      ctxD.translate(bx, my-62*S2);
+      ctxD.globalCompositeOperation='lighter';
+      ctxD.globalAlpha=.16+.08*Math.sin(t*5);
+      const sg=ctxD.createRadialGradient(0,0,rr*.55,0,0,rr);
+      sg.addColorStop(0,'rgba(110,200,255,0)'); sg.addColorStop(.72,'rgba(140,214,255,.5)'); sg.addColorStop(1,'rgba(120,180,255,0)');
+      ctxD.fillStyle=sg; ctxD.beginPath(); ctxD.arc(0,0,rr,0,6.2832); ctxD.fill();
+      ctxD.globalAlpha=.55+.25*Math.sin(t*5);
+      ctxD.strokeStyle='#BFE9FF'; ctxD.lineWidth=2.4;
+      ctxD.beginPath(); ctxD.arc(0,0,rr*.96,0,6.2832); ctxD.stroke();
+      ctxD.globalCompositeOperation='source-over';
+    }
+    ctxD.restore();
+    /* 경고 표식(⚠️) — 탭 차단 대상 위치 */
+    ctxD.save();
+    const pr=Math.max(30,34*sd)*(1+.06*Math.sin(t*10));
+    ctxD.translate(bx,by);
+    ctxD.globalCompositeOperation='lighter';
+    ctxD.globalAlpha=.28+.22*pulse; ctxD.fillStyle='#FFB347';
+    ctxD.beginPath(); ctxD.arc(0,0,pr,0,6.2832); ctxD.fill();
+    ctxD.globalCompositeOperation='source-over';
+    ctxD.globalAlpha=.9; ctxD.strokeStyle=P.kind==='guard'?'#9EE8FF':'#FFB05A'; ctxD.lineWidth=2.4;
+    ctxD.beginPath(); ctxD.arc(0,0,pr,0,6.2832); ctxD.stroke();
+    ctxD.globalAlpha=1;
+    ctxD.textAlign='center'; ctxD.textBaseline='middle';
+    ctxD.font='400 '+Math.round(Math.max(22,27*sd))+'px Jua, Pretendard, sans-serif';
+    ctxD.fillStyle='#FFE9B0'; ctxD.fillText('⚠️',0,1);
+    ctxD.textBaseline='alphabetic';
+    const nmk=P.kind==='charge'?'돌진':(P.kind==='slam'?'강타':'방어막');
+    const fs3=Math.round(Math.max(10,11.5*sd));
+    ctxD.font='700 '+fs3+'px Jua, Pretendard, sans-serif';
+    ctxD.fillStyle='rgba(24,10,2,.85)'; ctxD.fillText(nmk+'!',1.5,pr+fs3+4+1.5);
+    ctxD.fillStyle=P.kind==='guard'?'#9EE8FF':'#FFC46A'; ctxD.fillText(nmk+'!',0,pr+fs3+4);
+    /* 남은 예고 시간 바 */
+    const wbar=pr*1.9;
+    ctxD.fillStyle='rgba(20,10,4,.7)'; ctxD.fillRect(-wbar/2,pr+fs3+9,wbar,5);
+    ctxD.fillStyle=P.kind==='guard'?'#9EE8FF':'#FF8A4A'; ctxD.fillRect(-wbar/2,pr+fs3+9,wbar*(1-q),5);
+    ctxD.restore();
+  }
+  /* ── 승급전 : 방어막 패턴 중 피해 감소 표시 ── */
+  if(D.mode==='promo' && g.guardT>0){
+    ctxD.save();
+    ctxD.textAlign='center';
+    const fs4=Math.round(Math.max(10,11*sd));
+    ctxD.font='700 '+fs4+'px Jua, Pretendard, sans-serif';
+    const ty=h*.30;
+    ctxD.fillStyle='rgba(2,16,24,.85)'; ctxD.fillText('🛡️ 보스 방어막 · 피해 45% 감소',w*.5+1.5,ty+1.5);
+    ctxD.fillStyle='#9EE8FF'; ctxD.fillText('🛡️ 보스 방어막 · 피해 45% 감소',w*.5,ty);
+    ctxD.restore();
+  }
+  /* ── 경험치 던전 공속 버프 표시 ── */
+  if(g.spdT>0){
+    ctxD.save();
+    ctxD.textAlign='left';
+    const fs5=Math.round(Math.max(10,11*sd));
+    ctxD.font='700 '+fs5+'px Jua, Pretendard, sans-serif';
+    const tx=12, ty=h*.175;
+    ctxD.fillStyle='rgba(4,20,28,.8)'; ctxD.fillText('⚡ 공속 +30% '+g.spdT.toFixed(1)+'s',tx+1.5,ty+1.5);
+    ctxD.fillStyle='#9EE8FF'; ctxD.fillText('⚡ 공속 +30% '+g.spdT.toFixed(1)+'s',tx,ty);
+    if(g.expBonus>0){
+      ctxD.fillStyle='rgba(4,20,28,.8)'; ctxD.fillText('📘 EXP +'+Math.round(g.expBonus*100)+'%',tx+1.5,ty+fs5+4+1.5);
+      ctxD.fillStyle='#C8FFD8'; ctxD.fillText('📘 EXP +'+Math.round(g.expBonus*100)+'%',tx,ty+fs5+4);
+    }
+    ctxD.restore();
+  }
+  /* ── 골드 던전 : 잡은 고블린 수 ── */
+  if(D.mode==='gold' && g.catches>0){
+    ctxD.save();
+    ctxD.textAlign='left';
+    const fs6=Math.round(Math.max(10,11*sd));
+    ctxD.font='700 '+fs6+'px Jua, Pretendard, sans-serif';
+    ctxD.fillStyle='rgba(24,12,2,.8)'; ctxD.fillText('🪙 고블린 '+g.catches+'/3 · 코인 +'+(g.catches*12)+'%',12+1.5,h*.175+1.5);
+    ctxD.fillStyle='#FFE08A'; ctxD.fillText('🪙 고블린 '+g.catches+'/3 · 코인 +'+(g.catches*12)+'%',12,h*.175);
+    ctxD.restore();
+  }
+  /* ── 고대 결정 던전 : 과부하 누적 ── */
+  if(D.mode==='crystal' && g.cryBonus>0){
+    ctxD.save();
+    ctxD.textAlign='left';
+    const fs7=Math.round(Math.max(10,11*sd));
+    ctxD.font='700 '+fs7+'px Jua, Pretendard, sans-serif';
+    ctxD.fillStyle='rgba(2,16,24,.8)'; ctxD.fillText('🧿 과부하 보너스 +'+g.cryBonus,12+1.5,h*.175+1.5);
+    ctxD.fillStyle='#8AE6FF'; ctxD.fillText('🧿 과부하 보너스 +'+g.cryBonus,12,h*.175);
+    ctxD.restore();
+  }
+}
 function drawDungeonFrame(){
   if(!ctxD||!D.on) return;
   CTX=ctxD;
@@ -14363,6 +15029,8 @@ function drawDungeonFrame(){
     ctxD.fillText('🛡️ 방어막',-rr-6,5);
     ctxD.restore();
   }
+  /* v16.6.0 : 던전 기믹 연출 (보너스 타깃 · 맥동 방어막 · ⚠️ 예고 패턴) */
+  try{ drawDGim(t,mx,my,S2); }catch(e){}
   for(let i=0;i<D.parts.length;i++){
     const q=D.parts[i];
     const k=1-q.t/q.life;
@@ -14426,24 +15094,46 @@ function drawDungeonFrame(){
     ctxD.save();
     ctxD.globalAlpha=.9*Math.min(1,a*2);
     ctxD.textAlign='center';
-    ctxD.font='400 '+Math.round(19*Math.max(.9,D.S*.85))+'px Jua, Pretendard, sans-serif';
+    let _wf=Math.round(19*Math.max(.9,D.S*.85));
+    ctxD.font='400 '+_wf+'px Jua, Pretendard, sans-serif';
+    /* v16.6.0 : 좁은 화면(360px)에서 긴 기믹 안내가 잘리지 않게 자동 축소 */
+    try{
+      const _tw=ctxD.measureText(D.warn).width, _mw=w*.92;
+      if(_tw>_mw) _wf=Math.max(11,Math.floor(_wf*_mw/_tw));
+      ctxD.font='400 '+_wf+'px Jua, Pretendard, sans-serif';
+    }catch(e){}
+    const _wy=h*.155;   /* v16.6.0 : 기믹 타깃 라벨과 겹치지 않게 상단 안내 띠로 올린다 */
     ctxD.fillStyle='rgba(20,8,0,.8)';
-    ctxD.fillText(D.warn,w*.5+2,h*.24+2);
-    ctxD.fillStyle='#9EE8FF';
-    ctxD.fillText(D.warn,w*.5,h*.24);
+    ctxD.fillText(D.warn,w*.5+2,_wy+2);
+    ctxD.fillStyle=D.warnC||'#9EE8FF';
+    ctxD.fillText(D.warn,w*.5,_wy);
     ctxD.restore();
   }
   for(let i=0;i<D.texts.length;i++){
     const q=D.texts[i];
     const k=q.t/q.life;
     ctxD.globalAlpha=1-k*k;
-    ctxD.font='400 '+(q.crit?34:23)+'px Jua, Pretendard, sans-serif';
     ctxD.textAlign='center';
-    ctxD.fillStyle='rgba(34,14,0,.9)';
-    ctxD.fillText(q.txt,q.x,q.y+2);
-    if(q.crit) ctxD.fillText(q.txt,q.x+1.6,q.y+2);
-    ctxD.fillStyle=q.crit?'#FFD24A':'#FFFFFF';
-    ctxD.fillText(q.txt,q.x,q.y);
+    if(q.sup){
+      /* v16.6.0 : 2배 치명타 — 큰 주황-금빛 그라데이션 + 2배! 표식 */
+      ctxD.font='400 43px Jua, Pretendard, sans-serif';
+      ctxD.fillStyle='rgba(70,12,0,.95)';
+      ctxD.fillText(q.txt,q.x+2.4,q.y+3);
+      ctxD.fillText(q.txt,q.x-2.0,q.y+3);
+      const gg=ctxD.createLinearGradient(0,q.y-32,0,q.y+12);
+      gg.addColorStop(0,'#FFFBE2'); gg.addColorStop(.38,'#FFD24A'); gg.addColorStop(.75,'#FF8A2E'); gg.addColorStop(1,'#F24E12');
+      ctxD.fillStyle=gg; ctxD.fillText(q.txt,q.x,q.y);
+      ctxD.font='400 15px Jua, Pretendard, sans-serif';
+      ctxD.fillStyle='rgba(70,12,0,.9)'; ctxD.fillText('2배!',q.x+1.4,q.y-36+1.4);
+      ctxD.fillStyle='#FFE36A'; ctxD.fillText('2배!',q.x,q.y-36);
+    } else {
+      ctxD.font='400 '+(q.crit?34:23)+'px Jua, Pretendard, sans-serif';
+      ctxD.fillStyle='rgba(34,14,0,.9)';
+      ctxD.fillText(q.txt,q.x,q.y+2);
+      if(q.crit) ctxD.fillText(q.txt,q.x+1.6,q.y+2);
+      ctxD.fillStyle=q.crit?'#FFD24A':'#FFFFFF';
+      ctxD.fillText(q.txt,q.x,q.y);
+    }
   }
   ctxD.globalAlpha=1;
   if(D.hit>0){
@@ -14597,7 +15287,8 @@ function updateTabDots(){
     d.classList.toggle('on',!!on);
   };
   set('gear', (mergeReadyCount()+accMergeReady('neck')+accMergeReady('ring'))>0);
-  set('content', S.dun.keys>0 || dayClaimable() || supplyReady() || achReady().length>0);
+  /* v16.6.0 : 컨텐츠 탭 알림 점 — 실제로 받을 보상이 있을 때만 켠다 (열쇠 보유는 알림이 아니다) */
+  set('content', dayClaimable() || supplyReady() || achReady().length>0);
   set('summon', false);
   set('up', false);
 }
@@ -14689,6 +15380,22 @@ function statNext(id){
   try{ recalc(); }catch(e){}
   return out;
 }
+/* v16.6.0 : ×10/×100/MAX 처럼 한 번에 여러 레벨을 올릴 때의 '강화 후 수치' 미리보기 */
+function statNextN(id,n){
+  const st=ST[id];
+  if(st.cap && S.stats[id]>=st.cap) return 'MAX';
+  if(statCapped(id)) return 'MAX';
+  n=Math.max(1,Math.floor(Number(n)||1));
+  const keep=S.stats[id];
+  let lv=keep+n;
+  if(st.cap) lv=Math.min(st.cap,lv);
+  S.stats[id]=lv;
+  let out='MAX';
+  try{ recalc(); out=statNow(id); }catch(e){ out=statNow(id); }
+  S.stats[id]=keep;
+  try{ recalc(); }catch(e){}
+  return out;
+}
 /* 화면상 이미 한계에 닿은 스탯 */
 function statCapped(id){
   if(id==='spd') return G.spdTotal>=5.999;
@@ -14726,7 +15433,7 @@ function statRowHTML(id){
     '<span class="stIco">'+iconBadge(id,'sm',STAT_GLOW[id])+'</span>'+
     '<span class="stBody">'+
       '<span class="stTop"><b>'+st.name+'</b><em class="'+(capped?'max':'')+'">'+(capped?'MAX':'Lv.'+lv)+'</em></span>'+
-      '<span class="stVal"><b>'+statNow(id)+'</b><i>→</i><u class="'+(capped?'max':'')+'">'+statNext(id)+'</u></span>'+
+      '<span class="stVal"><b>'+statNow(id)+'</b><i>→</i><u class="'+(capped?'max':'')+'">'+statNextN(id,cnt)+'</u>'+(cnt>1&&!capped?'<em class="stSteps">×'+cnt+'</em>':'')+'</span>'+
     '</span>'+
     (capped
       ? '<span class="stCta done"><b>MAX</b><em>완료</em></span>'
@@ -14847,6 +15554,51 @@ function subTabsHTML(list){
     return '<button data-act="sub" data-v="'+x[0]+'" class="'+(ui().sub===x[0]?'on':'')+'">'+x[1]+'</button>';
   }).join('')+'</div>';
 }
+/* v16.6.0 : 장착 중인 장비 대비 스펙 비교 (+XX% / ▲·▼) */
+function fmtMul(v){
+  v=Number(v)||0;
+  if(v>=1000) return fmt(v);
+  if(v>=100) return String(Math.round(v));
+  return v.toFixed(2);
+}
+function fmtCmpPct(p){
+  const a=Math.abs(p);
+  if(a<0.05) return '±0%';
+  const t=a.toFixed(a>=10?0:1);
+  return (p>0?'▲+':'▼-')+t+'%';
+}
+function weaponCmp(id){
+  const eqId=S.weapon&&S.weapon.eq;
+  if(!eqId || id===eqId) return null;
+  if(!((S.weapon.count[id]||0)>0) && !(S.weapon.owned&&S.weapon.owned[id])) return null;
+  const a=weaponMulOf(id), b=weaponMulOf(eqId);
+  if(!(b>0) || !(a>0)) return null;
+  const pctv=(a/b-1)*100;
+  return {dir:pctv>0.049?1:(pctv<-0.049?-1:0), pct:pctv, txt:fmtCmpPct(pctv), eqId:eqId, a:a, b:b};
+}
+function accCmpOf(it){
+  if(!it) return null;
+  const ty=(it.type==='ring'||(it.type!=='neck' && (''+it.id).indexOf('ring')===0))?'ring':'neck';
+  const a=accState(ty);
+  const eqId=a&&a.eq;
+  if(!eqId || eqId===it.id) return null;
+  if(!((a.count[it.id]||0)>0)) return null;
+  const eqIt=accItem(ty,eqId);
+  if(!eqIt) return null;
+  if(eqIt.eff===it.eff){
+    const va=accEffVal(it), vb=accEffVal(eqIt);
+    if(!(vb>0)) return null;
+    const pctv=(va/vb-1)*100;
+    return {dir:pctv>0.049?1:(pctv<-0.049?-1:0), pct:pctv, txt:fmtCmpPct(pctv), same:true, eq:eqIt, a:va, b:vb};
+  }
+  const d=(it.tier||1)-(eqIt.tier||1);
+  const dir=d>0?1:(d<0?-1:0);
+  return {dir:dir, same:false, d:d, txt:(d===0?'±0단계':((d>0?'▲+':'▼-')+Math.abs(d)+'단계')), eq:eqIt, a:accEffVal(it), b:accEffVal(eqIt)};
+}
+function cmpBadgeHTML(c){
+  if(!c) return '';
+  return '<span class="wcmp '+(c.dir>0?'up':(c.dir<0?'down':'eq'))+'">'+c.txt+'</span>';
+}
 function wcardHTML(w){
   const cnt=S.weapon.count[w.id]||0;
   const g=gradeInfo(gradeOfTier(w.tier));
@@ -14863,6 +15615,7 @@ function wcardHTML(w){
     '<span class="cbar"><i style="width:'+(p*100).toFixed(0)+'%"></i></span>'+
     '<span class="cnt">'+cnt+'/'+WMERGE+'</span>'+
     (eq?'<span class="eqTag">장착</span>':'')+
+    ((!eq && had && !lockedUp)?cmpBadgeHTML(weaponCmp(w.id)):'')+
     (gi>=5?('<span class="wpass" style="--pc:'+g.c+'">'+WPASS.filter(function(p){ return gi>=p.g; }).slice(-1)[0].m+' 패시브</span>'):'')+
     '</button>';
 }
@@ -14874,12 +15627,18 @@ function gearWeapon(){
   const eq=S.weapon.eq===sel.id;
   const nxt=WEAPONS[sel.tier]||null;
   const lv=S.weapon.lv[sel.id]||0;
+  const curMul=weaponMulOf(sel.id);
+  const nxtMul=sel.mul*(1+.08*Math.min(WMAXLV,lv+1));
+  const enhPct=lv<WMAXLV?((nxtMul/curMul-1)*100):0;
+  const _wc=(!eq && owned)?weaponCmp(sel.id):null;
   let h='';
   h+='<div class="eqTop'+(gradeOfTier(sel.tier)>=5?' epic':'')+'" style="--gcl:'+g.g+'">'+
     '<div class="eqIcon big">'+(weaponIllus(sel)?('<img src="'+weaponIllus(sel)+'" alt="">'):wIconHTML(sel))+'</div>'+
     '<div class="eqInfo">'+
       '<div class="eqName">'+sel.name+' <span style="color:'+g.c+';font:400 9px Jua">'+g.n+' '+romOf(sel.tier)+'</span></div>'+
-      '<div class="eqLine">착용 효과 <b>공격력 ×'+fmt(weaponMulOf(sel.id))+'</b>'+(lv?' · 강화 +'+lv:'')+'</div>'+
+      '<div class="eqLine">착용 효과 <b>공격력 ×'+fmtMul(curMul)+'</b>'+(lv?' · 강화 +'+lv:'')+
+        (lv<WMAXLV?(' <span class="enhPrev">→ ×'+fmtMul(nxtMul)+' (+'+enhPct.toFixed(1)+'%)</span>'):' <span class="enhPrev">MAX</span>')+'</div>'+
+      (_wc?('<div class="eqLine">장착 중 대비 <b>'+_wc.txt+'</b><span class="cmpSub"> ('+weaponOf(_wc.eqId).name+' ×'+fmtMul(_wc.b)+' → '+sel.name+' ×'+fmtMul(_wc.a)+')</span></div>'):'')+
       '<div class="eqLine">보유 효과 <b>공격력 +'+(sel.tier*4.5).toFixed(1)+'%</b> · 전투력 <b>'+fmt(weaponCP(sel.id))+'</b></div>'+
       '<div class="eqLine">'+(owned?('보유 <b>'+cnt+'개</b> · 합성까지 <b>'+(WMERGE-Math.min(cnt,WMERGE))+'개</b>'):('미보유 · '+g.n+' 등급'))+'</div>'+
     '</div>'+
@@ -14893,7 +15652,8 @@ function gearWeapon(){
   }
   h+='<div class="mergeBar2"><span>무기 합성 <b>'+WMERGE+'개 → 1단계 위</b> · 합성 가능 <b>'+mergeReadyCount()+'종</b></span></div>';
   if(owned && lv<WMAXLV){
-    h+='<button class="buyBtn" data-act="enh" data-id="'+sel.id+'" style="margin-bottom:7px">🔨 '+sel.name+' 강화 +'+(lv+1)+' · 🦴 '+fmt(weaponEnhCost(sel.id))+'</button>';
+    h+='<button class="buyBtn" data-act="enh" data-id="'+sel.id+'" style="margin-bottom:7px">🔨 '+sel.name+' 강화 +'+(lv+1)+
+       ' <span class="enhPrev">(×'+fmtMul(nxtMul)+' ▲+'+enhPct.toFixed(1)+'%)</span> · 🦴 '+fmt(weaponEnhCost(sel.id))+'</button>';
   }
   h+='<div class="eqGrid">'+WEAPONS.slice().reverse().map(wcardHTML).join('')+'</div>';
   h+='<div class="hint">무기는 <b>소환</b>과 <b>보스 드랍</b>으로 얻고, 같은 티어 <b>'+WMERGE+'개</b>를 합성하면 한 단계 위가 돼요. 위 전투 화면에서 전사가 <b>장착한 무기</b>를 직접 들고 싸워요.</div>';
@@ -14915,12 +15675,20 @@ function gearAcc(type){
   const g=accGradeInfo(it.grade);
   const eq=a.eq===it.id;
   const nxt=def.items[it.tier]||null;
+  const _ac=(!eq && owned)?accCmpOf(it):null;
+  let _acTxt='';
+  if(_ac){
+    const _eqT=(_ac.eq.eff===it.eff)?('효과 +'+(Math.round(_ac.b*10)/10)+'% → +'+(Math.round(_ac.a*10)/10)+'%')
+      :('['+ACC_EFF[_ac.eq.eff].n+' +'+(Math.round(_ac.b*10)/10)+'%] → ['+ACC_EFF[it.eff].n+' +'+(Math.round(_ac.a*10)/10)+'%]');
+    _acTxt='<div class="eqLine">장착 중 대비 <b class="wcmp ' +(_ac.dir>0?'up':(_ac.dir<0?'down':'eq'))+'">'+_ac.txt+'</b><span class="cmpSub"> ('+_ac.eq.name+' '+_eqT+')</span></div>';
+  }
   let h='';
   h+='<div class="eqTop'+(it.grade>=4?' epic':'')+'" style="--gcl:'+g.glow+'">'+
     '<div class="eqIcon big"><span class="accsvg">'+(accArtURL(it.id)?('<img class="artIco" src="'+accArtURL(it.id)+'" alt="">'):ico(def.ico,g.color))+'</span></div>'+
     '<div class="eqInfo">'+
       '<div class="eqName">'+it.name+' <span style="color:'+g.color+';font:400 9px Jua">'+g.name+' '+it.rom+'</span></div>'+
       '<div class="eqLine">착용 효과 <b>'+accEffText(it)+'</b></div>'+
+      _acTxt+
       '<div class="eqLine">보유 효과 <b>공격력 +'+(it.tier*.1).toFixed(1)+'%</b> · '+def.slot+'</div>'+
       '<div class="eqLine">'+(owned?('보유 <b>'+cnt+'개</b> · 합성까지 <b>'+(WMERGE-Math.min(cnt,WMERGE))+'개</b>'):('미보유 · '+g.name+' 등급'))+'</div>'+
     '</div>'+
@@ -14944,6 +15712,7 @@ function gearAcc(type){
       '<span class="cbar"><i style="width:'+(p*100).toFixed(0)+'%"></i></span>'+
       '<span class="cnt">'+c2+'/'+WMERGE+'</span>'+
       (eq2?'<span class="eqTag">장착</span>':'')+
+      ((!eq2 && c2>0)?cmpBadgeHTML(accCmpOf(x)):'')+
       '</button>';
   }).join('')+'</div>';
   h+='<div class="hint">'+def.name+'은(는) <b>장신구 소환</b>에서 얻고, 같은 단계 <b>'+WMERGE+'개</b>를 합성하면 한 단계 위가 돼요. <b>장착한 1개</b>의 착용 효과와, 보유한 모든 '+def.name+'의 <b>공격력 보너스</b>가 함께 적용돼요.</div>';
@@ -15469,16 +16238,16 @@ function panelContent(){
   if(sub==='dun'){
     h+='<div class="tkRow">'+tickChipHTML('g')+tickChipHTML('x')+'</div>';
     h+=contentCard({emo:'🪙',name:'골드 던전',mode:'gold',badge:'🪙 '+tickCount('g'),badgeCls:'tkGold',can:tickCount('g')>0,cls:'hot',
-      desc:'황금 보스를 28초간 공략해 <b>🦴 코인</b>을 획득합니다.',
+      desc:'황금 보스를 28초간 공략해 <b>🦴 코인</b>을 획득합니다. 🪙 <b>황금 고블린</b>을 탭하면 코인 보너스!',
       rec:'최고 '+((S.gd.best||0)?(S.gd.best+'단계'):'미클리어')+' · 다음 '+((S.gd.best||0)+1)+'단계 도전 가능'});
     h+=contentCard({emo:'📘',name:'경험치 던전',mode:'exp',badge:'📘 '+tickCount('x'),badgeCls:'tkExp',can:tickCount('x')>0,cls:'hot2',
-      desc:'경험치 결정을 25초간 공략해 전사 <b>EXP</b>를 획득합니다.',
+      desc:'경험치 결정을 25초간 공략해 전사 <b>EXP</b>를 획득합니다. 📘 <b>경험치 수정</b>을 탭하면 EXP·공속 버프!',
       rec:'최고 '+((S.xd.best||0)?(S.xd.best+'단계'):'미클리어')+' · 지금 Lv.'+lvState().n});
     /* v16.4.5 : 시련의 탑은 '시련' 탭으로 이동 (던전 탭에서는 뺐다) */
     /* v16.4.4 : 🧿 고대 결정 던전 (스테이지 400 개방) */
     if(crystalOpen()){
       h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🗝️ '+k,can:k>0,cls:'hot2',
-        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다.',
+        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다. 🧿 <b>맥동 방어막</b>을 깨면 과부하 폭발!',
         rec:'최고 🧿 '+(S.dun.cryBest||0)+'개 · 도전 '+fmt(S.dun.cryRuns||0)+'회 · 보유 🧿 '+fmtS(crystalCount())});
     } else {
       h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🔒 스테이지 '+CRYSTAL_STAGE,can:false,cls:'lock',
@@ -15487,14 +16256,15 @@ function panelContent(){
     }
     h+='<div class="hint">🎫 골드·경험치 티켓은 <b>매일 6장</b>씩 충전됩니다. 🗝️ 열쇠는 20분마다 1개 충전됩니다 (최대 '+KEYMAX+'개).</div>';
   } else if(sub==='end'){
-    /* v16.4.5 : 시련 탭 — 🗼 시련의 탑 + ⏳ 끝없는 시련의 탑 (월드 보스·보물 탐험은 뺐다) */
+    /* v16.4.5 : 시련 탭 — 🗼 시련의 탑 + ⏳ 일일 시련의 탑 (월드 보스·보물 탐험은 뺐다) */
     h+=contentCard({emo:'🗼',name:'시련의 탑',mode:'tower',badge:'무료',can:true,cls:'hot',
       desc:'층마다 보스가 기다립니다. 클리어할 때마다 영구 공격력이 상승합니다.',
       rec:'현재 '+(S.tower.floor||1)+'층 · 영구 +'+((S.tower.atk||0)*1.5).toFixed(1)+'%'});
-    h+=contentCard({emo:'⏳',name:'끝없는 시련의 탑',mode:'trial',badge:'무료',can:true,cls:'hot2',
-      desc:'30초 동안 다음 층으로 계속 도전합니다. 보스를 처치하면 <b>즉시 다음 층</b>이 열립니다.',
-      rec:(S.trial.best>0?('최고 '+S.trial.best+'층'):'기록 없음')+' · 도전 '+fmt(S.trial.runs||0)+'회'});
-    h+='<div class="hint">시련의 두 탑은 모두 <b>무료</b>입니다.</div>';
+    const _tdone=trialDoneToday(), _tst=trialStartFloor();
+    h+=contentCard({emo:'⏳',name:'일일 시련의 탑',mode:'trial',badge:(_tdone?'오늘 완료':'1일 1회'),badgeCls:(_tdone?'':'tkGold'),can:!_tdone,cls:'hot2',
+      desc:'하루 한 번 도전! 층마다 <b>12초</b> 안에 보스를 격파하면 다음 층으로 이어집니다. 도전이 끝나면 보상을 <b>한꺼번에 정산</b>합니다.',
+      rec:(_tdone?('오늘 완료 · 다음 도전까지 '+trialLeftTxt()):('오늘 도전 가능 · 시작 '+_tst+'층'))+' · 최고 '+(S.trial.best>0?(S.trial.best+'층'):'기록 없음')});
+    h+='<div class="hint">시련의 두 탑은 모두 <b>무료</b>입니다. 일일 시련의 탑은 매일 자정에 다시 열립니다.</div>';
   } else if(sub==='promo'){
     const t=S.promo.tier||1;
     h+=contentCard({emo:'⚔️',name:'승급전 '+t+'단계',mode:'promo',badge:'영구 버프',can:true,
@@ -16619,7 +17389,7 @@ function rankAchHTML(forQuest){
     ['⚔️','전투력',fmtS(G.cp||0)],
     ['👹','최고 콤보',fmt(R.comboBest||0)],
     ['🗼','시련의 탑',(S.tower.floor||1)+'층'],
-    ['⏳','끝없는 시련',(S.trial.best>0?S.trial.best+'층':'기록 없음')],
+    ['⏳','일일 시련',(S.trial.best>0?S.trial.best+'층':'기록 없음')],
     ['🌋','월드 보스',fmt(S.world.best||0)],
     ['💎','보물 상자',(S.treasure.best||0)+'/3'],
     ['🗿','토벌 최고',(S.raid.best||0)+'단계'],
@@ -16947,7 +17717,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.5.9</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.6.0</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -17378,24 +18148,24 @@ const DUNINFO={
   tower:{emo:'🗼',name:'시련의 탑',time:'30초',reward:'💎 다이아 + 영구 공격력',key:0,
     desc:'층마다 보스가 기다립니다. 클리어하면 영구 공격력이 상승하고 다음 층이 열립니다. 열쇠 없이 도전할 수 있습니다.'},
   promo:{emo:'⚔️',name:'승급전',time:'45초',reward:'💎 다이아 + 영구 공격력 + 우편',key:0,
-    desc:'승급 보스와 1:1로 대결합니다. 체력 65%·30%에서 🛡️ 방어막이 펼쳐지는 3페이즈 전투이며, 방어막을 파괴해야 피해가 들어갑니다. 승리하면 승급 단계와 영구 공격력이 상승하고 기념 우편이 도착합니다.'},
+    desc:'승급 보스와 1:1로 대결합니다. 체력 65%·30%에서 🛡️ 방어막이 펼쳐지는 3페이즈 전투이며, 방어막을 파괴해야 피해가 들어갑니다. 보스가 <b>⚠️ 강타 · 방어막</b> 패턴을 예고하면 스킬·탭으로 끊어 막을 수 있습니다. 승리하면 승급 단계와 영구 공격력이 상승하고 기념 우편이 도착합니다.'},
   dps:{emo:'🎯',name:'DPS 측정',time:'15초',reward:'💎 다이아',key:0,
     desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 달성도가 높을수록 보상이 커집니다.'},
   raid:{emo:'👹',name:'보스 토벌전',time:'40초',reward:'💎 다이아 + 영구 유물',key:1,
-    desc:'거대 보스와 1:1로 대결합니다. 보스도 반격합니다. 제한 시간 안에 처치하면 영구 유물을 획득합니다.'},
+    desc:'거대 보스와 1:1로 대결합니다. 보스도 반격합니다. 보스가 <b>⚠️ 돌진 · 강타</b>를 예고하면 스킬을 쓰거나 경고 표식을 탭해 <b>패턴을 차단</b>하면 큰 추가 피해를 줍니다. 제한 시간 안에 처치하면 영구 유물을 획득합니다.'},
   world:{emo:'🌋',name:'월드 보스 레이드',time:'60초',reward:'💎 다이아 + 🔮 태고의 정수 (누적 피해 보상)',key:1,
     desc:'60초 동안 월드 보스에 집중 공격합니다. 누적 피해 25/50/75/100%마다 보상이 지급되고 최고 누적 피해가 기록됩니다.'},
-  trial:{emo:'⏳',name:'끝없는 시련의 탑',time:'30초',reward:'💎 다이아 (층마다 즉시)',key:0,
-    desc:'정해진 시간이 끝날 때까지 다음 층으로 올라갑니다. 보스를 처치하면 즉시 다음 층이 열리고 층마다 보상을 획득합니다.'},
+  trial:{emo:'⏳',name:'일일 시련의 탑',time:'층당 12초',reward:'💎 다이아 + 🧿 고대 결정 + 🔮 태고의 정수',key:0,
+    desc:'하루 한 번 도전합니다. 층마다 보스가 등장하고 <b>12초</b> 안에 처치하면 다음 층으로 연속 도전합니다. 도전이 끝나면 돌파한 층수와 최고 기록에 따라 보상을 한꺼번에 정산합니다. 첫 도전은 1층, 다음 날부터는 이전 최고 층 근처에서 시작합니다.'},
   treasure:{emo:'💎',name:'보물 탐험',time:'25초',reward:'💎·🦴 (상자마다 즉시)',key:1,
     desc:'황금 상자를 공격합니다. 체력 1/3마다 상자가 열려 보상을 즉시 획득하며, 3개를 모두 열면 추가 보상이 지급됩니다.'},
   gold:{emo:'🪙',name:'골드 던전',time:'28초',reward:'🦴 코인 대량',key:0,
-    desc:'단계별 황금 보스를 28초간 공격합니다. 입힌 피해에 비례해 🦴 코인을 획득하며, 단계가 높을수록 보상이 커집니다. 🪙 골드 티켓 1장을 사용합니다.'},
+    desc:'단계별 황금 보스를 28초간 공격합니다. 입힌 피해에 비례해 🦴 코인을 획득하며, 단계가 높을수록 보상이 커집니다. 주기적으로 나타나는 <b>🪙 황금 고블린</b>을 탭(또는 스킬)으로 잡으면 보너스 타격과 <b>코인 +12%</b> 보너스를 얻습니다. 🪙 골드 티켓 1장을 사용합니다.'},
   exp:{emo:'📘',name:'경험치 던전',time:'25초',reward:'📘 전사 EXP 대량',key:0,
-    desc:'경험치 결정을 25초간 공격합니다. 입힌 피해에 비례해 전사 EXP를 획득하며, 단계가 높을수록 효율이 높아집니다. 📘 경험치 티켓 1장을 사용합니다.'},
+    desc:'경험치 결정을 25초간 공격합니다. 입힌 피해에 비례해 전사 EXP를 획득하며, 단계가 높을수록 효율이 높아집니다. 주기적으로 생기는 <b>📘 경험치 수정</b>을 탭(또는 스킬)으로 깨면 <b>EXP +15% · 공격 속도 +30%</b> 버프를 얻습니다. 📘 경험치 티켓 1장을 사용합니다.'},
   /* v16.4.4 : 🧿 고대 결정 던전 — 스테이지 400 달성 시 개방 */
   crystal:{emo:'🧿',name:'고대 결정 던전',time:'30초',reward:'🧿 고대 결정 3~25개',key:1,
-    desc:'고대 결정 수호자를 30초간 공격합니다. 입힌 피해와 현재 스테이지에 비례해 🧿 고대 결정을 획득합니다. 스테이지 4000 달성 시 개방되며, 획득한 결정은 장비 탭의 🔨 초월 해금에 쓰입니다.'}
+    desc:'고대 결정 수호자를 30초간 공격합니다. 입힌 피해와 현재 스테이지에 비례해 🧿 고대 결정을 획득합니다. 수호자가 <b>맥동 방어막</b>을 펼칠 때 탭(또는 스킬)으로 깨면 <b>과부하 폭발</b>로 큰 피해와 추가 고대 결정을 얻습니다. 스테이지 4000 달성 시 개방되며, 획득한 결정은 장비 탭의 🔨 초월 해금에 쓰입니다.'}
 };
 function renderDungeonInfo(mode){
   const d=DUNINFO[mode]||DUNINFO.mammoth;
@@ -17412,7 +18182,10 @@ function renderDungeonInfo(mode){
   else if(mode==='promo') rec='승급 <b>'+(S.promo.tier||1)+'단계</b> · 영구 +'+((S.promo.atk||0)*2).toFixed(1)+'%';
   else if(mode==='dps') rec=(S.dpsBest>0?('최고 DPS <b>'+fmt(S.dpsBest)+'</b>'):'DPS <b>기록 없음</b>');
   else if(mode==='world') rec='최고 누적 피해 <b>'+fmt(S.world.best||0)+'</b>';
-  else if(mode==='trial') rec=(S.trial.best>0?('최고 <b>'+S.trial.best+'층</b>'):'<b>기록 없음</b>');
+  else if(mode==='trial'){
+    const _td=trialDoneToday(), _ts=trialStartFloor();
+    rec='최고 <b>'+(S.trial.best>0?S.trial.best+'층':'기록 없음')+'</b> · '+(_td?('오늘 완료 · 다음 도전까지 <b>'+trialLeftTxt()+'</b>'):('오늘 시작 <b>'+_ts+'층</b> · 1일 1회'));
+  }
   else if(mode==='treasure') rec='상자 <b>'+(S.treasure.best||0)+'/3</b>';
   else if(mode==='gold') rec='골드 단계 <b>'+dT+'</b> · 최고 <b>'+best+'</b>';
   else if(mode==='exp') rec='경험치 단계 <b>'+dT+'</b> · 최고 <b>'+best+'</b>';
@@ -17430,9 +18203,15 @@ function renderDungeonInfo(mode){
      '<b>기록</b><span>'+rec+'</span>'+
      '<b>'+(isTier?(tickIcon(mode==='gold'?'g':'x')+' '+tickLabel(mode==='gold'?'g':'x')):'열쇠')+'</b><span>'+(isTier?(tk+'장'):(d.key?(k+' / '+KEYMAX+(k<KEYMAX?' ('+dur(nextKeyMs()/1000)+' 후 +1)':'')):'필요 없음'))+'</span></div>';
   const locked=(mode==='crystal' && !crystalOpen());
-  const can=locked?false:(isTier?tk>0:(d.key?k>0:true));
+  const trialDone=(mode==='trial' && trialDoneToday());
+  const trialStart=(mode==='trial')?trialStartFloor():0;
+  const can=locked?false:(trialDone?false:(isTier?tk>0:(d.key?k>0:true)));
   h+='<button class="bigBtn" data-act="dstart" data-m="'+mode+'" '+(can?'':'disabled')+'>'+
-     (locked?('🔒 스테이지 '+CRYSTAL_STAGE+' 달성 후 개방'):(can?(isTier?('입장하기 ('+tickIcon(mode==='gold'?'g':'x')+' 1)'):(d.key?'입장하기 (🗝️ 1)':'입장하기')):(isTier?(tickIcon(mode==='gold'?'g':'x')+' '+tickLabel(mode==='gold'?'g':'x')+'이 없어요'):'🗝️ 열쇠가 없어요')))+'</button>';
+     (locked?('🔒 스테이지 '+CRYSTAL_STAGE+' 달성 후 개방')
+       :(trialDone?('⏳ 오늘 도전 완료 · 다음 도전까지 '+trialLeftTxt())
+       :(can?(isTier?('입장하기 ('+tickIcon(mode==='gold'?'g':'x')+' 1)'):(d.key?'입장하기 (🗝️ 1)':(mode==='trial'?('입장하기 · '+trialStart+'층 시작'):'입장하기')))
+       :(isTier?(tickIcon(mode==='gold'?'g':'x')+' '+tickLabel(mode==='gold'?'g':'x')+'이 없어요'):'🗝️ 열쇠가 없어요'))))+ '</button>';
+  if(mode==='trial') h+='<div class="hint" style="text-align:center">⏳ 하루 1회 도전 · 층마다 제한 시간 <b>12초</b> · 첫 도전 1층, 다음 날은 최고 기록 -5층 근처에서 시작합니다.<br>도전이 끝나면 돌파한 층만큼 보상을 <b>한꺼번에 정산</b>합니다.</div>';
   /* v16.5.9 : 예전 '결과 보기' 버튼을 없애고 그 자리에 '⚡ 소탕하기'를 둔다
      · 골드·경험치 : 이미 깬 단계를 티켓 1장으로 즉시 정산 (도전 단계가 최고 단계보다 높으면 최고 단계로)
      · 고대 결정 : 한 번이라도 수호자를 격파한 기록이 있으면 열쇠 1개로 즉시 정산 */
@@ -17953,8 +18732,18 @@ function bind(){
   /* v16.2 : 던전도 탭 공격 제거 — 자동 공격 + 스킬로만 진행 */
   const dunEl=$('dun');
   if(dunEl) dunEl.addEventListener('pointerdown', function(e){
-    if(e.target && e.target.closest && e.target.closest('button')) return;
+    if(e.target && e.target.closest && (e.target.closest('button')||e.target.closest('#dRes'))) return;
     SFX.resume();
+    /* v16.6.0 : 던전 기믹 탭 (황금 고블린 · 경험치 수정 · 맥동 방어막 · ⚠️ 예고 차단) */
+    try{
+      if(D.on && cvD && !D.end && !D.dead){
+        const r=cvD.getBoundingClientRect();
+        if(r.width>0 && r.height>0){
+          const px=(e.clientX-r.left)*(D.W/r.width), py=(e.clientY-r.top)*(D.H/r.height);
+          if(px>=0 && py>=0 && px<=D.W && py<=D.H) dGimTapWorld(px,py);
+        }
+      }
+    }catch(err){}
   });
   const dClose=$('dClose');
   if(dClose) dClose.addEventListener('click', function(){
@@ -19111,6 +19900,39 @@ const PATCH_V1656={
 };
 /* v16.5.7 — 28문명 턱 얼룩 제거 · 목선 정리 */
 /* v16.5.8 — 29~41문명 전용 옷 · 문명 연구 최대 레벨 상향 */
+/* v16.6.0 — 일일 시련의 탑 · 던전 기믹 · 전투 연출 · 장비 비교/미리보기 */
+const PATCH_V1660={
+  v:'v16.6.0 업데이트',
+  date:'2026-12-16',
+  sum:'끝없는 시련의 탑이 하루 한 번 도전하는 일일 도전 타워로 바뀌었습니다. 컨텐츠 탭 던전마다 고유 기믹과 ⚠️ 예고 패턴을 넣고, 2배 치명타 연출과 장비 스펙 비교·강화 미리보기를 보강했습니다.',
+  sections:[
+    {ic:'⏳', t:'일일 시련의 탑', items:[
+      '하루 한 번만 도전합니다. 도전이 끝나면 돌파한 총 층수와 최고 기록에 따라 <b>💎 다이아 · 🔮 태고의 정수 · 🧿 고대 결정</b>을 결과창에서 <b>한꺼번에 정산</b>합니다.',
+      '층마다 보스가 등장하고 <b>제한 시간 12초</b> 안에 격파하면 다음 층으로 연속 도전합니다.',
+      '첫 도전은 1층, 다음 날부터는 이전 <b>최고 층 - 5층</b> 근처에서 시작합니다. 이미 완료한 날에는 남은 시간을 안내합니다.',
+      '보상은 매일 자정에 초기화됩니다. 도중에 나가도 그날 돌파한 층만큼은 정산됩니다.'
+    ]},
+    {ic:'🎮', t:'컨텐츠 탭 던전 기믹', items:[
+      '<b>🪙 골드 던전</b> : 주기적으로 나타나는 <b>황금 고블린</b>을 탭(또는 스킬)으로 3번 치면 보너스 타격 + 코인 +12% (최대 3마리 +36%).',
+      '<b>📘 경험치 던전</b> : 생겨나는 <b>경험치 수정</b>을 탭으로 깨면 EXP +15%(최대 +45%)와 공격 속도 +30% 버프.',
+      '<b>🧿 고대 결정 던전</b> : 수호자가 맥동 방어막을 펼칠 때 탭·스킬로 깨면 <b>과부하 폭발</b>로 큰 피해와 추가 고대 결정 +2.',
+      '<b>👹 보스 토벌전 · ⚔️ 승급전</b> : ⚠️ 돌진·강타·방어막 예고가 뚜렷해지고, 예고 중 스킬을 쓰거나 표식을 탭하면 <b>패턴을 차단</b>해 큰 추가 피해를 줍니다.',
+      '자동 전투만 켜 둬도 클리어되며, 손으로 타이밍을 맞추면 더 유리합니다.'
+    ]},
+    {ic:'✨', t:'전투 연출 · 타격감', items:[
+      '<b>2배 치명타</b>가 크게 터지는 전용 연출이 생겼습니다. 크기·붉은 금빛 그라데이션·‘2배!’ 표식과 이중 참격·별 개화가 함께 터집니다.',
+      '몬스터 피격 시 흰 섬광과 밀려나는 반동을 조금 더 또렷하게 했습니다.',
+      '스킬 발동 순간 섬광과 이중 충격파, 전방 스파크를 한 겹 더해 손맛을 살폈습니다. 보스 등장 <b>⚠️ BOSS WARNING</b> 배너도 선명하게 보강했습니다.',
+      '기존 통짜 전사 일러스트와 자연스러운 스윙은 그대로입니다.'
+    ]},
+    {ic:'🛠️', t:'편의성 · 성능', items:[
+      '장비 탭에서 장착 중인 무기·장신구와의 <b>스펙 비교(▲+XX% / ▼-XX%, ▲▼단계)</b>를 카드와 상세 정보에 표시합니다.',
+      '무기 강화 전 <b>강화 후 공격력 ×수치와 ▲%</b>를 미리 보여 주고, 스탯을 ×10·×100·MAX로 올릴 때도 <b>강화 후 수치</b>를 미리 보여 줍니다.',
+      '던전 데미지 숫자·파티클·전리품 구슬 풀 상한을 줄여 모바일 부담을 낮췄고, 좁은 화면에서 긴 기믹 안내가 잘리지 않도록 자동 축소합니다.',
+      '컨텐츠 탭 알림 점은 실제 받을 보상이 있을 때만 켜지도록 정리했습니다.'
+    ]}
+  ]
+};
 /* v16.5.9 — 골드·경험치 던전 단계 계단 난이도 · 소탕하기 · 허수아비 문구 정리 */
 const PATCH_V1659={
   v:'v16.5.9 업데이트',
@@ -19635,6 +20457,18 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.6.0 : 이번 버전 소식 — 일일 시련의 탑 · 던전 기믹 · 전투 연출 · 편의성 */
+  if(M.pn23!=='v1660'){
+    M.pn23='v1660';
+    const has60=M.items.some(function(it){ return it.pnId==='v1660'; });
+    if(!has60){
+      mailAdd({mark:'⏳', kind:'patch', t:'v16.6.0 업데이트 안내', pn:PATCH_V1660, pnId:'v1660',
+        m:'일일 시련의 탑 · 던전 기믹 · 2배 치명타 연출 · 장비 스펙 비교!',
+        rw:{crystal:12, tk:2}, days:3650});
+      later(.9,function(){ toast('📬 v16.6.0 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.5.2 : 이번 버전 소식 */
   if(M.pn16b!=='v1652'){
     M.pn16b='v1652';   /* v16.5.9 : v16.5.3 과 같은 pn16 키를 쓰고 있어 매 부팅마다 다시 검사되던 것을 분리 */
@@ -20155,6 +20989,14 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     monHp:monHp, monHpCurve:monHpCurve, bossHp:bossHp, monDmg:monDmg, monCoin:monCoin, monTtk:monTtk, stageKills:stageKills,
     killNeed:killNeed, chapterOf:chapterOf, CHAPS:CHAPS, chapStart:chapStart, chapEnd:chapEnd, MAX_STAGE:MAX_STAGE,
     startDungeon:startDungeon, skipDungeon:skipDungeon, endDungeon:endDungeon, dungeonMaxHp:dungeonMaxHp, D:D,
+    /* v16.6.0 : 검증용 — 일일 시련의 탑 · 던전 기믹 · 장비 비교 */
+    trialStartFloor:trialStartFloor, trialDoneToday:trialDoneToday, trialNextMs:trialNextMs, trialLeftTxt:trialLeftTxt,
+    trialFloorHp:trialFloorHp, trialSettleRun:trialSettleRun, settleTrialQuit:settleTrialQuit,
+    TRIAL_FLOOR_SEC:TRIAL_FLOOR_SEC, TRIAL_HP_STEP:TRIAL_HP_STEP,
+    dGimTapWorld:dGimTapWorld, dGimSpawnGold:dGimSpawnGold, dGimSpawnExp:dGimSpawnExp, dGimHitActive:dGimHitActive,
+    dGimInterrupt:dGimInterrupt, dGimStartPat:dGimStartPat, dGimFirePat:dGimFirePat, dGimCrystalBreak:dGimCrystalBreak,
+    tickDGim:tickDGim, weaponCmp:weaponCmp, accCmpOf:accCmpOf, statNextN:statNextN, fmtCmpPct:fmtCmpPct, fmtMul:fmtMul,
+    PATCH_V1660:PATCH_V1660,
     dealDamage:dealDamage, killBoss:killBoss, bossBurst:bossBurst, enemyAttack:enemyAttack, addText:addText, drawTexts:drawTexts, shakeIt:shakeIt, fxOn:fxOn, dmgNumOn:dmgNumOn, shakeFxOn:shakeFxOn,
     SKINS:SKINS, skinNow:skinNow, skinOwn:skinOwn, skinBonus:skinBonus, pickSkin:pickSkin, renderSkins:renderSkins, skinFix:skinFix, addEssence:addEssence,
     questBarPick:questBarPick, refreshQuestBar:refreshQuestBar, questClaim:questClaim, BOSS_TL:BOSS_TL,
