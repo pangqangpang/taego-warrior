@@ -8481,6 +8481,7 @@ function wMergeReady(w){
 }
 function accMergeReadyItem(type,it){
   if(!it) return false;
+  if(it.tier>=ACC_TIER_MAX) return false;           /* 최고 단계는 위 단계가 없다 */
   const a=accState(type);
   if((a.count[it.id]||0)<WMERGE) return false;
   if(aBoundary(it.tier)) return false;
