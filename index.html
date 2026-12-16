@@ -3448,6 +3448,12 @@ html body .wcard .mrgDot{
   background:radial-gradient(circle at 34% 30%,#FFB0A0,#DF1D12 72%);
   box-shadow:0 0 0 1.2px rgba(10,5,4,.9),0 0 7px rgba(255,66,46,.95);
 }
+/* 고대 결정 던전 티켓(보라·남색 티켓 SVG) — 둘러싼 글자 크기를 그대로 따라간다 */
+html body svg.tkSvg{
+  display:inline-block;width:1.05em;height:1.05em;vertical-align:-.15em;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.55));
+}
+html body .tkChip .ti svg.tkSvg{width:16px;height:16px;vertical-align:-3px}
 </style>
 </head>
 <body>
@@ -8912,7 +8918,7 @@ function startDungeon(mode){
   if(!FREE){
     if(mode==='crystal'){
       /* v16.6.1 : 🧿 고대 결정 던전은 전용 티켓(c) 1장을 사용한다 (열쇠 X) */
-      if(!tickUse('c',1)){ toast('🧿 고대 결정 티켓이 없어요!'); return false; }
+      if(!tickUse('c',1)){ toast(tickIconTxt('c')+' 고대 결정 던전 티켓이 없어요! · 하루 3장 충전'); return false; }
     } else if(mode==='gold' || mode==='exp'){
       if(!tickUse(mode==='gold'?'g':'x',1)){ toast(tickIcon(mode==='gold'?'g':'x')+' '+(mode==='gold'?'골드':'경험치')+' 던전 티켓이 없어요!'); return false; }
     } else {
@@ -17415,7 +17421,16 @@ function supplyBannerHTML(){
     '<span class="sx">'+(rd?'받기':'완료')+'</span></button>';
 }
 /* v16.4.7 : 골드 티켓(금색 🪙)과 경험치 티켓(청록 📘)을 한눈에 구분한다 */
-function tickIcon(k){ return k==='c'?'🧿':(k==='g'?'🪙':'📘'); }
+/* v16.9.1 : 고대 결정 던전 티켓은 재화 🧿(고대 결정)와 헷갈리지 않도록 보라·남색 '티켓' 그림을 쓴다.
+   재화 🧿 은 그대로다. toast() 는 textContent 라서 SVG 가 글자로 나오므로 tickIconTxt() 를 따로 둔다. */
+const TICK_CRY_SVG='<svg class="tkSvg" viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+
+  '<path d="M3.3 5.9h17.4c.75 0 1.35.6 1.35 1.35v2.6a2.1 2.1 0 0 0 0 4.3v2.6c0 .75-.6 1.35-1.35 1.35H3.3c-.75 0-1.35-.6-1.35-1.35v-2.6a2.1 2.1 0 0 0 0-4.3v-2.6c0-.75.6-1.35 1.35-1.35z" fill="#7B64E8" stroke="#231B52" stroke-width="1.1"/>'+
+  '<path d="M3.3 5.9h5.2v12.2H3.3c-.75 0-1.35-.6-1.35-1.35v-2.6a2.1 2.1 0 0 0 0-4.3v-2.6c0-.75.6-1.35 1.35-1.35z" fill="#4A389F"/>'+
+  '<path d="M9.6 6.9v10.2" stroke="#E9E2FF" stroke-width=".85" stroke-dasharray="1.5 1.4" opacity=".9"/>'+
+  '<path d="M15.6 9.1l1.8 2.9-1.8 2.9-1.8-2.9z" fill="#A9F1FF" stroke="#1D6E86" stroke-width=".5"/>'+
+  '</svg>';
+function tickIcon(k){ return k==='c'?TICK_CRY_SVG:(k==='g'?'🪙':'📘'); }
+function tickIconTxt(k){ return k==='c'?'🎟️':(k==='g'?'🪙':'📘'); }
 function tickLabel(k){ return k==='c'?'고대 결정 티켓':(k==='g'?'골드 티켓':'경험치 티켓'); }
 function tickChipHTML(k){
   const n=tickCount(k);
@@ -17461,15 +17476,15 @@ function panelContent(){
     /* v16.4.4 : 🧿 고대 결정 던전 (스테이지 400 개방) */
     if(crystalOpen()){
       const _tc=tickCount('c');
-      h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🧿 '+_tc+'장',badgeCls:'tkCry',can:_tc>0,cls:'hot2',
-        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다. 🧿 <b>맥동 방어막</b>을 깨면 과부하 폭발!<br>🧿 <b>하루 3장 충전</b> · 입장/소탕 🧿 1장',
+      h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:tickIcon('c')+' '+_tc+'장',badgeCls:'tkCry',can:_tc>0,cls:'hot2',
+        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다. 🧿 <b>맥동 방어막</b>을 깨면 과부하 폭발!<br>'+tickIcon('c')+' <b>하루 3장 충전</b> · 입장/소탕 '+tickIcon('c')+' 1장',
         rec:'최고 🧿 '+(S.dun.cryBest||0)+'개 · 도전 '+fmt(S.dun.cryRuns||0)+'회 · 보유 🧿 '+fmtS(crystalCount())});
     } else {
       h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🔒 스테이지 '+CRYSTAL_STAGE,can:false,cls:'lock',
-        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다. 🧿 <b>하루 3장 충전</b> · 입장/소탕 🧿 1장',
+        desc:'고대 결정 수호자를 30초간 공략해 <b>🧿 고대 결정</b>을 획득합니다. '+tickIcon('c')+' <b>하루 3장 충전</b> · 입장/소탕 '+tickIcon('c')+' 1장',
         rec:'스테이지 <b>'+CRYSTAL_STAGE+'</b> 달성 시 개방 · 현재 <b>'+(S.bestStage||1)+'</b>'});
     }
-    h+='<div class="hint">🎫 골드·경험치 티켓은 <b>매일 6장</b>, 🧿 고대 결정 티켓은 <b>매일 3장</b>씩 충전됩니다. 🗝️ 열쇠는 20분마다 1개 충전됩니다 (최대 '+KEYMAX+'개).</div>';
+    h+='<div class="hint">🪙 골드 · 📘 경험치 티켓은 <b>매일 6장</b>, '+tickIcon('c')+' 고대 결정 던전 티켓은 <b>매일 3장</b>씩 충전됩니다. 🗝️ 열쇠는 20분마다 1개 충전됩니다 (최대 '+KEYMAX+'개).</div>';
   } else if(sub==='end'){
     /* v16.4.5 : 시련 탭 — 🗼 시련의 탑 + ⏳ 일일 시련의 탑 (월드 보스·보물 탐험은 뺐다) */
     h+=contentCard({emo:'🗼',name:'시련의 탑',mode:'tower',badge:'무료',can:true,cls:'hot',
@@ -19395,7 +19410,7 @@ const DUNINFO={
     desc:'경험치 결정을 25초간 공격합니다. 입힌 피해에 비례해 전사 EXP를 획득하며, 단계가 높을수록 효율이 높아집니다. 주기적으로 생기는 <b>📘 경험치 수정</b>을 탭(또는 스킬)으로 깨면 <b>EXP +15% · 공격 속도 +30%</b> 버프를 얻습니다. 📘 경험치 티켓 1장을 사용합니다.'},
   /* v16.4.4 : 🧿 고대 결정 던전 — 스테이지 400 달성 시 개방 */
   crystal:{emo:'🧿',name:'고대 결정 던전',time:'30초',reward:'🧿 고대 결정 19개+ (스테이지 보정 · 상한 없음)',key:1,
-    desc:'고대 결정 수호자를 30초간 공격합니다. 입힌 피해와 최고 스테이지에 비례해 🧿 고대 결정을 획득합니다 — 스테이지가 오를수록 <b>상한 없이</b> 늘어납니다. 수호자가 <b>맥동 방어막</b>을 펼칠 때 탭(또는 스킬)으로 깨면 <b>과부하 폭발</b>로 큰 피해와 추가 고대 결정을 얻습니다. 스테이지 4000 달성 시 개방되며, 획득한 결정은 장비 탭의 🔨 초월 제작에 쓰입니다. 🧿 고대 결정 티켓 1장을 사용합니다 (매일 3장 충전).'}
+    desc:'고대 결정 수호자를 30초간 공격합니다. 입힌 피해와 최고 스테이지에 비례해 🧿 고대 결정을 획득합니다 — 스테이지가 오를수록 <b>상한 없이</b> 늘어납니다. 수호자가 <b>맥동 방어막</b>을 펼칠 때 탭(또는 스킬)으로 깨면 <b>과부하 폭발</b>로 큰 피해와 추가 고대 결정을 얻습니다. 스테이지 4000 달성 시 개방되며, 획득한 결정은 장비 탭의 🔨 초월 제작에 쓰입니다. '+tickIcon('c')+' 고대 결정 던전 티켓 1장을 사용합니다 (매일 3장 충전).'}
 };
 function renderDungeonInfo(mode){
   const d=DUNINFO[mode]||DUNINFO.mammoth;
@@ -19467,7 +19482,7 @@ function sweepDungeon(mode,tier){
   if(mode==='crystal'){
     if(!crystalOpen()){ toast('🧿 스테이지 '+CRYSTAL_STAGE+' 달성 후 개방돼요'); return false; }
     if(!crystalSweepReady()){ toast('먼저 고대 결정 수호자를 한 번 격파해야 소탕할 수 있어요'); return false; }
-    if(!tickUse('c',1)){ toast('🧿 고대 결정 티켓이 없어요!'); return false; }
+    if(!tickUse('c',1)){ toast(tickIconTxt('c')+' 고대 결정 던전 티켓이 없어요!'); return false; }
     S.dun.runs=(S.dun.runs||0)+1;
     S.dun.cryRuns=(S.dun.cryRuns||0)+1;
     prog('dun',1);
@@ -20008,8 +20023,8 @@ function bind(){
       else if(mode==='gold'||mode==='exp'||mode==='crystal'){
         const _tk=mode==='gold'?'g':(mode==='exp'?'x':'c');
         if(tickCount(_tk)>0) startDungeon(mode);
-        else if(mode==='crystal') toast('🧿 고대 결정 티켓이 없어요!');
-        else { toast(tickIcon(_tk)+' '+tickLabel(_tk)+'이 없어요'); }
+        else if(mode==='crystal') toast(tickIconTxt('c')+' 고대 결정 던전 티켓이 없어요!');
+        else { toast(tickIconTxt(_tk)+' '+tickLabel(_tk)+'이 없어요'); }
       }
       else if(keyCount()>0){ startDungeon(mode); }
       else { dRes.hidden=true; closeDungeon(); }
@@ -21002,7 +21017,7 @@ function rwText(r){
   if(r.tk) o.push('🪙'+r.tk+' · 📘'+r.tk);
   if(r.tkg) o.push('🪙'+r.tkg+' (골드 던전)');
   if(r.tkx) o.push('📘'+r.tkx+' (경험치 던전)');
-  if(r.tkc) o.push('🧿'+r.tkc+' (고대 결정 던전)');
+  if(r.tkc) o.push(tickIcon('c')+r.tkc+' (고대 결정 던전)');
   if(r.ess) o.push('🔮'+r.ess);
   if(r.coin) o.push('🦴'+fmt(r.coin));
   if(r.xp) o.push('EXP +'+fmt(r.xp));
@@ -21514,6 +21529,10 @@ const PATCH_V1691={
       '도감 등록 보상을 <b>1 다이아 → 10 다이아</b>로 정확히 10배 올렸습니다.',
       '<b>미수령 보상 N개 모두 받기</b>의 합계와 수령 안내도 10배로 함께 계산됩니다.',
       '이미 받은 보상은 그대로이고, 앞으로 받을 것부터 적용됩니다.'
+    ]},
+    {ic:'🎟️', t:'고대 결정 던전 티켓 아이콘', items:[
+      '재화 <b>🧿 고대 결정</b>과 <b>고대 결정 던전 티켓</b>이 같은 그림이라 헷갈리던 것을 나눴습니다.',
+      '던전 티켓은 <b>보라·남색 티켓 그림</b>으로, 재화 🧿 은 그대로입니다 — 컨텐츠 탭 티켓 바 · 고대 결정 던전 카드 · 던전 안내 · 우편함 보상까지 모두 바뀝니다.'
     ]}
   ]
 };
@@ -22233,7 +22252,7 @@ function mailPatchBoot(){
     const has91=M.items.some(function(it){ return it.pnId==='v1691'; });
     if(!has91){
       mailAdd({mark:'🔧', kind:'patch', t:'v16.9.1 업데이트 안내', pn:PATCH_V1691, pnId:'v1691',
-        m:'🔧 보급 티켓 아이콘 · 강화 버튼 색 · 합성 가능 빨간 점 · 도감 다이아 10배!',
+        m:'🔧 보급 티켓 아이콘 · 강화 버튼 색 · 합성 가능 빨간 점 · 도감 다이아 10배 · 고대 결정 던전 티켓 구분!',
         rw:{g:6000, crystal:12, tk:4}, days:3650});
       later(.9,function(){ toast('📬 v16.9.1 업데이트 우편이 도착했어요!'); });
     }
