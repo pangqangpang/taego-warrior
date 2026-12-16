@@ -7237,9 +7237,10 @@ function castSkill(id){
     skillCallout('회전 몽둥이', '#FFD98A');
     addShock(V.PX, V.GY-2*V.S, 'rgba(255,215,140,.9)', 8*V.S, 84*V.S, .45);
     /* v16.4.6 : 다층 연출 — 돌풍 고리 + 회전 검기 + 지면 먼지 */
-    addSfx('crescent', V.PX, V.GY-46*V.S, {size:78*V.S, ang:-.4, life:.42, col:'#FFC46A', col2:'#FFE9B0', w:1.2});
-    addSfx('crescent', V.PX, V.GY-46*V.S, {size:78*V.S, ang:2.6, life:.42, col:'#FFB347', col2:'#FFFFFF', w:1.1});
-    addSfx('crescent', V.PX, V.GY-46*V.S, {size:66*V.S, ang:1.1, life:.34, col:'#FFD98A', col2:'#FFF6D8', w:.9, dir:-1});
+    /* v16.7.1 : 제자리 고리 대신 '앞을 가로지르는' 검기 3겹 — 몽둥이를 휘두른 궤적이 읽히게 */
+    addSfx('crescent', V.PX+30*V.S, V.GY-40*V.S, {size:70*V.S, ang:-.34, life:.40, col:'#FFC46A', col2:'#FFF6D8', w:1.2});
+    addSfx('crescent', V.PX+18*V.S, V.GY-56*V.S, {size:58*V.S, ang:-.75, life:.34, col:'#FFB347', col2:'#FFFFFF', w:1.0, dir:-1});
+    addSfx('crescent', V.PX-6*V.S, V.GY-46*V.S, {size:62*V.S, ang:2.55, life:.30, col:'#FFD98A', col2:'#FFF6D8', w:.85, dir:-1});
     addSfx('ringsharp', V.PX, V.GY-2*V.S, {size:92*V.S, life:.42, col:'rgba(255,214,150,.95)', col2:'rgba(255,236,190,.8)'});
     addSfx('impact', V.PX, V.GY-44*V.S, {size:74*V.S, life:.46, col:'rgba(255,214,140,.95)'});
     addSfx('saintring', V.PX, V.GY-2*V.S, {size:74*V.S, life:.5, col:'rgba(255,224,160,.9)'});
