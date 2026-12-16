@@ -1,0 +1,48 @@
+name: Validate game package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate required files and manifest
+        run: |
+          test -s index.html
+          test -s manifest.json
+          test -s sw.js
+          test -s privacy.html
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const manifest = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+          if (!manifest.name || !manifest.start_url || !Array.isArray(manifest.icons)) {
+            throw new Error('manifest.json 필수 항목 누락');
+          }
+          for (const icon of manifest.icons) {
+            if (!fs.existsSync(icon.src)) throw new Error('아이콘 파일 없음: ' + icon.src);
+          }
+          const html = fs.readFileSync('index.html', 'utf8');
+          if (!/<html[\\s>]/i.test(html) || !/<\\/html>/i.test(html)) {
+            throw new Error('index.html 문서 구조 확인 필요');
+          }
+          if (!/serviceWorker\\.register|serviceworker/i.test(html)) {
+            console.warn('서비스 워커 등록 코드가 검색되지 않았습니다. 별도 확인이 필요합니다.');
+          }
+          console.log('게임 패키지 기본 검사 통과');
+          NODE
