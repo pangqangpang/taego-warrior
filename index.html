@@ -15383,6 +15383,8 @@ function panelContent(){
     '<button data-act="csub" data-v="dps" class="'+(sub==='dps'?'on':'')+'">DPS</button>'+
     '<button data-act="csub" data-v="raid" class="'+(sub==='raid'?'on':'')+'">토벌</button>'+
     '</div>';
+  /* v16.5.5 : 정의만 있고 화면에 그려지지 않던 '일일 무료 보급' 배너를 컨텐츠 탭 상단에 복구 */
+  h+=supplyBannerHTML();
   const k=S.dun.keys;
   const dIdx=dayNextIdx();
   /* v15.1 : 7일 출석은 우측 퀵 독(📅 출석)으로 일원화 → 컨텐츠 안의 중복 배너 제거 */
@@ -16683,6 +16685,7 @@ function saveImportString(str){
     fixWeapons();
     convertEssence();
     checkDaily();
+    if(!/nopatch=1/.test(location.search)) mailPatchBoot();
     recalc();
     S.hp=Math.min(G.maxHp, Math.max(1, Number(S.hp)||G.maxHp));
     save();
@@ -16866,7 +16869,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.5.3</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.5.5</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -18108,6 +18111,7 @@ function boot(){
     recalc();
   }
   checkDaily();
+  if(!/nopatch=1/.test(location.search)) mailPatchBoot();
   try{ regenKeys(); }catch(e){}
   fixWeapons();
   try{ const _ce=convertEssence(); if(_ce>0){ setTimeout(function(){ toast('🔮 태고의 정수 '+_ce+'개 → 💎 '+( _ce*20)+'개로 환산했어요'); },1200); } }catch(e){}
@@ -18958,6 +18962,19 @@ const PATCH_V1654={
     ]}
   ]
 };
+/* v16.5.5 — 일일 무료 보급 배너 복구 */
+const PATCH_V1655={
+  v:'v16.5.5 업데이트',
+  date:'2026-12-16',
+  sum:'컨텐츠 탭에 사라졌던 일일 무료 보급 배너가 돌아왔습니다. 매일 다이아와 티켓 2장을 받으세요.',
+  sections:[
+    {ic:'🎁', t:'일일 무료 보급 복구', items:[
+      '정의만 있고 화면에 그려지지 않던 <b>일일 무료 보급 배너</b>를 컨텐츠 탭 상단에 다시 그렸습니다.',
+      '하루 한 번 <b>💎 다이아 +17 · 🎫 골드/경험치 티켓 각 1장</b>을 받을 수 있습니다.',
+      '받은 뒤에는 <b>오늘 보급 완료</b>로 바뀌고, 다음 날 다시 열립니다.'
+    ]}
+  ]
+};
 /* v16.5.2 — 통짜 전사 · 깔끔한 피격 연출 복구 */
 const PATCH_V1652={
   v:'v16.5.2 업데이트',
@@ -19192,6 +19209,8 @@ const PATCH_V151={
 };
 function mailPatchBoot(){
   const M=mailState();
+  /* v16.5.5 : 검증용 ?nopatch=1 일 때는 업데이트 우편을 만들지 않는다 */
+  if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   const st=Math.max(6,S.bestStage||S.stage||1);
   /* v16.4.5 : 업데이트 이후에 새로 들어온 유저도 지난 업데이트 보상을 '업데이트' 탭에서 받는다.
@@ -19359,6 +19378,18 @@ function mailPatchBoot(){
         m:'두 이름으로 나뉘어 있던 재화를 💎 다이아 하나로 통일했습니다!',
         rw:{crystal:12, tk:2}, days:3650});
       later(.9,function(){ toast('📬 v16.5.4 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.5.5 : 이번 버전 소식 — 일일 무료 보급 배너 복구 */
+  if(M.pn18!=='v1655'){
+    M.pn18='v1655';
+    const has55=M.items.some(function(it){ return it.pnId==='v1655'; });
+    if(!has55){
+      mailAdd({mark:'🎁', kind:'patch', t:'v16.5.5 업데이트 안내', pn:PATCH_V1655, pnId:'v1655',
+        m:'사라졌던 일일 무료 보급 배너가 컨텐츠 탭에 돌아왔습니다!',
+        rw:{crystal:12, tk:2}, days:3650});
+      later(.9,function(){ toast('📬 v16.5.5 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
