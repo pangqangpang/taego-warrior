@@ -3368,8 +3368,7 @@ html body [data-act="stgboss"],
 html body [data-act="challenge"],
 html body #btnChallenge,
 html body #dRes [data-d="again"],
-html body .bigBtn[data-d="again"],
-html body [data-act="tierdown"]{
+html body .bigBtn[data-d="again"]{
   background:linear-gradient(180deg,var(--c-fight-hi) 0%,var(--c-fight) 46%,var(--c-fight-lo) 100%)!important;
   border:1px solid var(--c-fight-hi)!important;
   border-bottom-color:var(--c-fight-line)!important;
@@ -3426,6 +3425,8 @@ html body [data-act="aautoequip"],
 html body [data-act="mergemini"],
 html body [data-act="mergeAll"],
 html body [data-act="amergeAll"],
+html body .bigBtn.gray[data-act="dsweep"],
+html body [data-act="dsweep"].bigBtn,
 html body [data-act="dsweep"],
 html body [data-d="sweep"],
 html body [data-act="rkrefresh"],
@@ -3493,13 +3494,12 @@ html body .gbtns button.p30{
 /* ── 1-g. 비활성·닫기(슬레이트) ── */
 html body .bigBtn.gray,
 html body .gDone.gray,
-html body .bigBtn.small.gray,
 html body #dRes [data-d="out"],
 html body [data-act="pnclose"],
 html body [data-act="gdone"],
+html body [data-act="tierdown"],
 html body .srgBtn.ok,
 html body .srOk,
-html body .bigBtn.gray.small,
 html body .revGo,
 html body #bsX,
 html body .dX,
@@ -19207,6 +19207,8 @@ function renderDungeonInfo(mode){
   }
   if(isTier) h+='<div class="hint" style="text-align:center">티켓은 매일 6장씩 충전되고, 보스 처치·전사 레벨업에서도 가끔 떨어져요. 클리어한 단계는 <b>소탕</b>으로 바로 정산할 수 있어요.</div>';
   openSheet(d.name, h);
+  /* v16.8.0 : 던전 안내 시트의 헤더 액센트를 던전 성격에 맞춘다 (골드=금빛 · 경험치·DPS=스틸 · 고대결정=인디고 · 그 외=크림슨) */
+  try{ const _bs=$('bs'); if(_bs) _bs.setAttribute('data-cat', mode==='gold'?'reward':((mode==='exp'||mode==='dps')?'tech':(mode==='crystal'?'summon':'fight'))); }catch(e){}
 }
 /* ---------------- 던전 소탕 (클리어한 단계 즉시 정산) ---------------- */
 function sweepDungeon(mode,tier){
