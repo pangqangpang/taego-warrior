@@ -38,10 +38,10 @@ jobs:
             if (!fs.existsSync(icon.src)) throw new Error('아이콘 파일 없음: ' + icon.src);
           }
           const html = fs.readFileSync('index.html', 'utf8');
-          if (!/<html[\\s>]/i.test(html) || !/<\\/html>/i.test(html)) {
+          if (!/<html[\s>]/i.test(html) || !/<\/html>/i.test(html)) {
             throw new Error('index.html 문서 구조 확인 필요');
           }
-          if (!/serviceWorker\\.register|serviceworker/i.test(html)) {
+          if (!/serviceWorker\.register|serviceworker/i.test(html)) {
             console.warn('서비스 워커 등록 코드가 검색되지 않았습니다. 별도 확인이 필요합니다.');
           }
           console.log('게임 패키지 기본 검사 통과');
