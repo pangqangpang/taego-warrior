@@ -4859,13 +4859,14 @@ POOL.relic.forEach(function(it){ ITEMS[it.id]=it; });
 POOL.all=POOL.relic;
 POOL.relic.forEach(function(it){ it.cat=(it.coin||it.meat)?'수집':'스탯'; });
 /* v16.7.1 : 일일 퀘스트 보상 대폭 상향 — 6종 합 3,320💎 (단계가 올라갈수록 6%씩 증가) */
+/* v16.10.0 : 일일 미션 다이아 보상이 과했다(1단계 530~667💎) → 약 1/3 로 하향 (150~215💎) */
 const MISSIONS=[
-  {id:'kill', name:'몬스터 처치',  mark:'💀', base:40, grow:1.55, gem:480},
-  {id:'boss', name:'보스 처치',    mark:'👑', base:3,  grow:1.5,  gem:560},
-  {id:'stat', name:'스탯 강화',    mark:'💪', base:18, grow:1.5,  gem:500},
-  {id:'pull', name:'뽑기',        mark:'🎲', base:3,  grow:1.4,  gem:520},
-  {id:'dun',  name:'던전 도전',    mark:'🗿', base:1,  grow:1.2,  gem:620},
-  {id:'tower',name:'시련의 탑 등반',mark:'🗼', base:1,  grow:1.3,  gem:640}
+  {id:'kill', name:'몬스터 처치',  mark:'💀', base:40, grow:1.55, gem:160},
+  {id:'boss', name:'보스 처치',    mark:'👑', base:3,  grow:1.5,  gem:187},
+  {id:'stat', name:'스탯 강화',    mark:'💪', base:18, grow:1.5,  gem:167},
+  {id:'pull', name:'뽑기',        mark:'🎲', base:3,  grow:1.4,  gem:173},
+  {id:'dun',  name:'던전 도전',    mark:'🗿', base:1,  grow:1.2,  gem:207},
+  {id:'tower',name:'시련의 탑 등반',mark:'🗼', base:1,  grow:1.3,  gem:213}
 ];
 /* ── 문명 발전 : 20문명 · 초기화 없음 (0~14 순서 보존 → 기존 세이브의 시대 번호 유지)
    · 발전 조건은 스테이지 하나가 아니라 '스테이지 + 전사 레벨 + 공격/체력 강화 + 포탑/캠프 + 코인' 복합 조건 ── */
@@ -18141,9 +18142,16 @@ const FIREBASE_DB_URL='https://rank-b4ee7-default-rtdb.asia-southeast1.firebased
 const FB_STANDALONE=!!(typeof window!=='undefined' && window.__TAGO_LOCAL__);
 const NET={ok:false, board:[], me:null, season:'', ends:'', rewards:[], participants:0,
   err:'', werr:'', busy:false, busyAt:0, mode:FB_STANDALONE?'direct':'proxy', at:0, stale:false, fail:0, retryT:0};
-/* v14 : 주간 순위 보상을 대폭 상향 (1위 💎300+🎫6 … 창가상 💎30+🎫1) · 지급은 우편함으로 */
-const FB_REWARDS=[{from:1,to:1,gems:300,tk:6},{from:2,to:3,gems:200,tk:4},{from:4,to:10,gems:120,tk:3},
-  {from:11,to:50,gems:60,tk:2},{from:51,to:999999,gems:30,tk:1}];
+/* v14 : 주간 순위 보상 · 지급은 우편함으로
+   v16.10.0 : 다이아 10배 상향 + 골드/경험치 티켓 · 고대 결정 티켓 보강 (사용자 확정)
+   gtk = 🪙 골드 티켓, xtk = 📘 경험치 티켓, ctk = 🧿 고대 결정 티켓 */
+const FB_REWARDS=[
+  {from:1,to:1,gems:30000,gtk:15,xtk:15,ctk:5},
+  {from:2,to:3,gems:20000,gtk:10,xtk:10,ctk:3},
+  {from:4,to:10,gems:12000,gtk:7,xtk:7,ctk:2},
+  {from:11,to:50,gems:6000,gtk:4,xtk:4,ctk:1},
+  {from:51,to:999999,gems:2000,gtk:2,xtk:2,ctk:0}
+];
 const FB_ROWS=50;
 let rankTab='power';
 /* 브라우저(기기)마다 한 번만 만드는 고정 플레이어 ID */
@@ -18321,20 +18329,27 @@ function weeklyRewardOf(rank){
 function weeklyTkOf(rank){
   if(!rank) return 0;
   const tbl=(NET.rewards&&NET.rewards.length)?NET.rewards:FB_REWARDS;
-  for(let i=0;i<tbl.length;i++){ if(rank>=tbl[i].from && rank<=tbl[i].to) return tbl[i].tk||0; }
+  for(let i=0;i<tbl.length;i++){ if(rank>=tbl[i].from && rank<=tbl[i].to) return (tbl[i].gtk!==undefined?tbl[i].gtk:(tbl[i].tk||0)); }
   return 0;
+}
+/* v16.10.0 : 주간 보상 한 줄(tier) 전체 */
+function weeklyTierOf(rank){
+  const tbl=(NET.rewards&&NET.rewards.length)?NET.rewards:FB_REWARDS;
+  for(let i=0;i<tbl.length;i++){ if(rank>=tbl[i].from && rank<=tbl[i].to) return tbl[i]; }
+  return null;
 }
 /* 주간 보상 표 : 지금 내 순위 구간을 강조해서 보여준다 */
 function weeklyTierHTML(myRank){
   const tbl=(NET.rewards&&NET.rewards.length)?NET.rewards:FB_REWARDS;
-  const name=['','1위','2~3위','4~10위','11~50위','창가상'];
+  const name=['','1위','2~3위','4~10위','11~50위','참가상'];
   let h='<div class="wrTiers">';
   for(let i=0;i<tbl.length;i++){
     const t=tbl[i];
     const hit=myRank>0 && myRank>=t.from && myRank<=t.to;
-    const label=(t.from===1)?'🥇 1위':(t.to<=3?('🥈 '+t.from+'~'+t.to+'위'):(t.to>=999999?'🎖️ 창가상':(t.from+'~'+t.to+'위')));
+    const label=(t.from===1)?'🥇 1위':(t.to<=3?('🥈 '+t.from+'~'+t.to+'위'):(t.to>=999999?'🎖️ 참가상':(t.from+'~'+t.to+'위')));
+    const gtk=(t.gtk!==undefined?t.gtk:t.tk)||0, xtk=(t.xtk!==undefined?t.xtk:t.tk)||0, ctk=t.ctk||0;
     h+='<div class="wrT'+(hit?' hit':'')+'">'+label+
-       '<b>💎'+comma(t.gems)+(t.tk?(' · 🪙'+t.tk+' · 📘'+t.tk):'')+'</b></div>';
+       '<b>💎'+comma(t.gems)+(gtk?(' · 🪙'+gtk):'')+(xtk?(' · 📘'+xtk):'')+(ctk?(' · 🧿'+ctk):'')+'</b></div>';
   }
   return h+'</div>';
 }
@@ -18347,11 +18362,13 @@ function claimWeekly(){
   const rank=me.rank;
   const gems=weeklyRewardOf(rank), tk=weeklyTkOf(rank);
   if(!gems){ toast('보상을 받을 순위가 없어요'); return; }
-  S.wkClaim={key:wk.key, rank:rank, gems:gems, tk:tk, at:Date.now(), tab:rankKey()};
+  const tier=weeklyTierOf(rank)||{};
+  const xtk=(tier.xtk!==undefined?tier.xtk:tk), ctk=tier.ctk||0;
+  S.wkClaim={key:wk.key, rank:rank, gems:gems, tk:tk, xtk:xtk, ctk:ctk, at:Date.now(), tab:rankKey()};
   /* 보상은 우편함으로 배달 → 우편함에서 한 번에 수령 */
   mailAdd({mark:'🏆', kind:'weekly', t:'주간 순위 보상',
     m:'이번 주 전체 '+comma(NET.participants||0)+'명 중 '+comma(me.rank)+'위! 순위 보상이 도착했어요.',
-    rw:{g:gems, tk:tk}, days:14});
+    rw:{g:gems, tkg:tk, tkx:xtk, tkc:ctk}, days:14});
   recalc(); save(); sfx('gem');
   /* v16.4.9 : 받자마자 계정에 기록 — 다른 기기에서 다시 받을 수 없게 */
   try{ wkClaimRecord(); }catch(e){}
@@ -21702,6 +21719,15 @@ const PATCH_V1610={
     {ic:'🔥', t:'FEVER · 스킬 발동 글씨', items:[
       '<b>FEVER</b> 글씨를 금속 그라데이션 + 두꺼운 외곽선 + 발광의 상용 RPG 타이틀 느낌으로 바꿨습니다.',
       '스킬 발동 이름(<b>번개 폭풍</b> 등)도 굵은 게임 폰트 + 금빛 그라데이션 + 이중 외곽선 + 발광으로 다시 그렸습니다.'
+    ]},
+    {ic:'🏆', t:'주간 순위 보상 대폭 상향', items:[
+      '주간 순위 다이아가 <b>1위 💎30,000</b> · 2~3위 20,000 · 4~10위 12,000 · 11~50위 6,000 · 참가상 2,000 으로 크게 올랐습니다.',
+      '🪙 골드 티켓 · 📘 경험치 티켓 · 🧿 고대 결정 티켓도 함께 늘었습니다 (1위 15/15/5).',
+      '랭킹 화면의 <b>🎖️ 참가상</b> 표기 오타(창가상)도 고쳤습니다.'
+    ]},
+    {ic:'📜', t:'일일 미션 다이아 조정', items:[
+      '일일 미션 다이아 보상이 과해 <b>약 1/3</b>로 줄었습니다 (1단계 530~667💎 → 160~213💎).',
+      '업적·출석·이벤트 보상은 그대로입니다.'
     ]},
     {ic:'🏆', t:'1등 감사 특별 선물', items:[
       '가장 오래 함께해 주신 <b>1등 전사님</b> 한 분께 💎 <b>100,000</b> 감사 우편을 드립니다. (해당 닉네임에만 1회)'
