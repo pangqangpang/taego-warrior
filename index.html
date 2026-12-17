@@ -1074,7 +1074,9 @@ body{
 .statLine b{font-family:var(--mono);font-weight:600;font-size:10px;color:#fff}
 .feverBar{height:6px;border-radius:4px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
 .feverBar>i{background:linear-gradient(90deg,#ffb03a,#ff5a2a)}
-.feverBar>b{font:700 6.5px/7px Pretendard,sans-serif;letter-spacing:1.4px;opacity:.9}
+.feverBar>b{font:900 7px/7px 'Black Han Sans',Pretendard,sans-serif;letter-spacing:1.6px;font-style:italic;opacity:.95;
+  background:linear-gradient(180deg,#FFF6DC,#FFC24A 55%,#E2600F);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 4px rgba(255,110,30,.8))}
 .feverBar.full{border-color:rgba(255,122,69,.8);box-shadow:none}
 .tg{background:rgba(8,12,18,.76);border:1px solid rgba(255,255,255,.1);border-radius:8px;
   font:600 10.5px Pretendard,sans-serif;backdrop-filter:none;padding:4px 8px}
@@ -1102,7 +1104,16 @@ body{
 .autoTag{font:700 8.5px var(--mono);letter-spacing:1px;border-radius:6px;background:rgba(8,12,18,.7);
   border:1px solid rgba(255,255,255,.12);color:var(--ink2)}
 .autoTag.on{background:var(--accent);border-color:var(--accent);color:#1a0c06}
-#feverTag{font:800 26px Pretendard,sans-serif;text-shadow:0 0 22px rgba(255,90,30,.9),0 2px 6px #000}
+#feverTag{font:900 30px 'Black Han Sans','Jua',Pretendard,sans-serif;letter-spacing:1.6px;font-style:italic;
+  background:linear-gradient(180deg,#FFF8E2 0%,#FFD25A 34%,#FF7A1E 62%,#C23A08 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-fill-color:transparent;
+  filter:
+    drop-shadow(1.6px 0 0 #3A1204) drop-shadow(-1.6px 0 0 #3A1204)
+    drop-shadow(0 1.6px 0 #3A1204) drop-shadow(0 -1.6px 0 #3A1204)
+    drop-shadow(0 3px 0 #6A2402) drop-shadow(0 0 16px rgba(255,110,30,.95))
+    drop-shadow(0 0 34px rgba(255,60,10,.55));
+  transform:rotate(-4deg)}
 /* ---------- 하단 시트 ---------- */
 #sheet{background:var(--sheet);border-radius:14px 14px 0 0;border-top:1px solid var(--line);
   box-shadow:0 -10px 30px rgba(0,0,0,.4)}
@@ -1873,6 +1884,9 @@ body.tago-fs{ --satMin:20px; }
 .srgBtn.alt{background:linear-gradient(180deg,#3B4654,#232D3A);border-color:var(--line2);color:#E6D8C4;box-shadow:none}
 .srgBtn.ok{background:linear-gradient(180deg,#FFC061,#E2603A 62%,#B23E16);border-color:#FFD08A;color:#2A1206}
 .srgBtn.no{filter:grayscale(.7);opacity:.5}
+/* v16.10.0 : 다이아가 충분한데도 30회 버튼이 꺼진 것처럼 어둡게 보이던 문제 — 활성은 밝은 금빛, 부족할 때만 어둡게 */
+.srgBtns .srgBtn:not(.no){background:linear-gradient(180deg,#FFD98F,#E0A241 55%,#96601E)!important;border:1px solid #FFE8BD!important;border-bottom-color:#6E4715!important;color:#2B1905!important;text-shadow:0 1px 0 rgba(255,244,210,.5)!important;box-shadow:var(--tf-gold-3d)!important;filter:none!important;opacity:1!important}
+.srgBtns .srgBtn.no{background:linear-gradient(180deg,#3A2E22,#231C14)!important;border:1px solid #4A3A28!important;color:#8B7757!important;text-shadow:none!important;box-shadow:none!important;filter:none!important;opacity:.92!important}
 @media (max-width:360px){ .srgGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 4px} .srgTtl{font-size:22px} }
 /* --- v13 : 타이틀 · 계정 --- */
 #title{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;
@@ -4106,7 +4120,8 @@ function slevelNeed(lv, base){
   lv=clamp(Math.floor(Number(lv)||1),1,SLEVEL_MAX);
   if(lv>=SLEVEL_MAX) return 0;
   const d=lv-1;
-  return Math.round((base||8)+4*d+0.5*d*d);
+  /* v16.10.0 : 레벨업이 너무 쉬워 Lv.3 에 태초가 나왔다 → 필요 EXP 를 2~3배로 가파르게 */
+  return Math.round((base||8)+7*d+1.2*d*d+0.012*d*d*d);
 }
 function summonLevel(){ return clamp(Math.floor(Number(S.weapon.slv)||1),1,SLEVEL_MAX); }
 function summonNeed(lv){ lv=lv||summonLevel(); return slevelNeed(lv,8); }
@@ -4156,18 +4171,31 @@ function addGachaExp(kind,n){
 /* v16 : 맨 끝 등급(종언)은 0.001% — 합이 100 이 되도록 자동 정규화한다 */
 /* v16.4 : 고등급 확률 대폭 하향 — 일반·고급·희귀에 힘을 싣고, 영웅 이상은 소환 Lv 이 올라야 서서히 열린다
    (메모: Lv.1 부터 불멸 1.82% · 신화 4.25% 는 너무 후함) */
-const RATE_BASE=[55,24,11,6,2.6,1.0,.32,.08,.012,.002,.001,.001,.001];
-const RATE_TOP =[12,16,18,17,14,10,6.5,4,1.6,.6,.22,.06,.01];
+/* v16.10.0 : 등급별 해금 소환 레벨 (사용자 확정)
+   Lv.1 일반·고급·희귀 · Lv.2~3 영웅 · Lv.4~5 전설 · Lv.6~8 신화 · Lv.9~12 초월 ·
+   Lv.13~16 불멸 · Lv.17+ 태초 · 그 위 시조 20 · 성좌 24 · 창세 28 · 종언 32 */
+const GRADE_UNLOCK=[1,1,1,2,4,6,9,13,17,20,24,28,32];
+/* 해금 레벨에서의 확률(%) — 해금 전에는 0% */
+const RATE_BASE=[78,20,5.5,1.10,.38,.14,.045,.012,.0035,.0010,.0003,.00008,.00002];
+/* Lv.40 에서의 확률(%) */
+const RATE_TOP =[14,20,20,17,14,9,4.5,2.2,.90,.30,.10,.03,.006];
 function _norm100(a){
   let s=0; for(let i=0;i<a.length;i++) s+=a[i];
   if(s<=0) return a;
   const o=[]; for(let i=0;i<a.length;i++) o.push(a[i]*100/s);
   return o;
 }
+/* 해금 레벨 → Lv.40 사이에서 top 확률까지 서서히 오른다 (해금 전은 0%) */
+function _rateLv(base, top, unlock, lv){
+  if(lv < unlock) return 0;
+  const span=Math.max(1, SLEVEL_MAX-unlock);
+  const t=clamp((lv-unlock)/span, 0, 1);
+  return base+(top-base)*t;
+}
 function baseRates(lv){
-  const t=(clamp(lv,1,SLEVEL_MAX)-1)/(SLEVEL_MAX-1);
+  lv=clamp(Number(lv)||1,1,SLEVEL_MAX);
   const out=[];
-  for(let i=0;i<NG;i++) out.push(RATE_BASE[i]+(RATE_TOP[i]-RATE_BASE[i])*t);
+  for(let i=0;i<NG;i++) out.push(_rateLv(RATE_BASE[i]||0, RATE_TOP[i]||0, GRADE_UNLOCK[i]||1, lv));
   return _norm100(out);
 }
 /* 지금 열린 등급까지만 반영한 실제 확률(%) */
@@ -4192,17 +4220,18 @@ function rollGradeTier(maxT){
 }
 /* 장신구 뽑기 등급 확률 (8단계 : 일반~태초) — v16.4 : 고등급 하향 */
 /* v16.7.1 : 고급 등급 추가 → 9칸(일반·고급·희귀·영웅·전설·신화·초월·불멸·태초) */
-const ACC_R_BASE=[52,24,11,6.5,4,1.6,0.6,0.23,0.07];
-const ACC_R_TOP =[14,20,20,17,14,9,3.5,1.6,0.9];
+/* v16.10.0 : 장신구도 무기와 같은 등급 해금·확률 규칙을 쓴다 (일반~태초 9단계) */
+const ACC_R_BASE=[78,20,5.5,1.10,.38,.14,.045,.012,.0035];
+const ACC_R_TOP =[14,20,20,17,14,9,4.5,2.2,.90];
 /* v16.5.9 : 뽑기 확률 8칸 ↔ 실제 장신구 등급 대응표.
    예전에는 이 대응을 안 해서 rollAccRarity 의 2번(희귀 24%)이 등급 2(고급) 를 찾다가 없어 일반으로 떨어지고,
    등급 3(희귀)은 영웅으로, 8번은 불멸로 나와 결과·확률표·아이템 등급이 서로 어긋났다.
    이제 표(renderRates)와 뽑기(summonAcc)가 같은 표를 쓴다. */
 const ACC_RAR_GRADE=[1,2,3,4,5,6,7,8,9];   /* v16.7.1 : 고급 추가 → 일반~태초 9칸 (확률표·뽑기가 같은 표를 쓴다) */
 function accRates(lv){
-  const t=(clamp(lv||1,1,SLEVEL_MAX)-1)/(SLEVEL_MAX-1);
+  lv=clamp(Number(lv)||1,1,SLEVEL_MAX);
   const o=[];
-  for(let i=0;i<ACC_R_BASE.length;i++) o.push(ACC_R_BASE[i]+(ACC_R_TOP[i]-ACC_R_BASE[i])*t);
+  for(let i=0;i<ACC_R_BASE.length;i++) o.push(_rateLv(ACC_R_BASE[i], ACC_R_TOP[i], GRADE_UNLOCK[i]||1, lv));
   return _norm100(o);
 }
 function rollAccRarity(lv){
@@ -4902,8 +4931,9 @@ function civCondOf(n){
     atk:  Math.max(4, Math.round(10 + i*15),  Math.round(req*0.40)),   /* 공격력 강화 */
     hp:   Math.max(4, Math.round(9 + i*13.5), Math.round(req*0.34)),   /* 체력 강화 */
     /* 포탑·캠프 : 곱으로 불어나므로 너무 높으면 비용이 감당 안 된다 → 완만한 2차 곡선 + 상한 */
-    turret: i>=3? Math.min(100, Math.max(1, Math.round((i-2)*2.2 + (i-2)*(i-2)*0.22))) : 0,
-    camp:   i>=4? Math.min(80,  Math.max(1, Math.round((i-3)*2.0 + (i-3)*(i-3)*0.18))) : 0
+    /* v16.10.0 : 자동 포탑·부족 캠프 요구 레벨이 다른 스탯(전사·공격력·체력)에 비해 너무 낮았다 → 약 3.2배 상향 */
+    turret: i>=3? Math.min(320, Math.max(3, Math.round(((i-2)*2.2 + (i-2)*(i-2)*0.22)*3.2))) : 0,
+    camp:   i>=4? Math.min(280, Math.max(3, Math.round(((i-3)*2.0 + (i-3)*(i-3)*0.18)*3.2))) : 0
   };
 }
 /* v16.4 : 다음 문명까지 조건 달성률 (카드·모달에 같은 값 표시) */
@@ -5263,7 +5293,15 @@ const HERO_ASP={1:0.4120, 2:0.4400, 3:0.4280, 4:0.4200, 5:0.4160, 6:0.4080, 7:0.
   for(let i=1;i<=40;i++) SPR_DEF['hero'+i]={f:artPath('hero'+i), asp:HERO_ASP[i]||0.46, h:150};
 })();
 /* v16.1 : 장비 무기 52종 아트 (티어별, 아래 WSPR_DEF 참고) */
+const SPR_FOOTM={raptor:0.0196,saber:0.0241,boar:0.0208,wolf:0.0256,bat:0.0241,rex:0.0204,mammoth:0.023,yeti:0.0198,magma:0.0183,golem:0.2243,scarab:0.2447,wisp:0.0182,worm:0.0213,scorp:0.0202,alien:0.0235,mech:0.0208,iceDragon:0.0185,boneSpider:0.026,sandWorm:0.0183,magmaDrake:0.0211,reaper:0.1636,sporeTreant:0.1468,gargoyle:0.0211,obsidian:0.0208,skygriffin:0.2091,stormHawk:0.2182,cloudSerpent:0.1909,seraphKnight:0.2,voidHound:0.0202,eyeHorror:0.0198,voidWraith:0.0208,abyssKnight:0.0202};   /* v16.10.0 : 그림 아래 투명 여백 비율 (전사 계열은 제외) */
 const SPR={};        /* 그리기용 텍스처 (원본이거나 미리 줄여 둔 캔버스) */
+/* v16.10.0 : 그림 아래쪽 투명 여백(발끝 여백)을 그리기 단위로 환산해 지면선에 정확히 붙인다 */
+function sprFootOf(kind, d){
+  if(!d) return 0;
+  if(String(kind).indexOf('hero')===0) return 0;      /* 전사는 HERO_FOOT 이 따로 처리한다 */
+  const r=SPR_FOOTM[kind];
+  return (r&&r>0.002) ? d.h*r : 0;
+}
 const SPR_SRC={};    /* 원본 이미지 */
 let _sprSC=null;
 let SPR_TOTAL=0, SPR_DONE=0;
@@ -5332,7 +5370,7 @@ function sprDraw(g, kind, oy, rot, alpha){
   const h=d.h, w=h*d.asp;
   const yo=(oy===undefined||oy===null)?(d.y||0):oy;
   g.save();
-  g.translate(0,yo);
+  g.translate(0,yo+sprFootOf(kind,d));
   if(rot) g.rotate(rot);
   if(alpha!==undefined && alpha!==null) g.globalAlpha*=alpha;
   g.drawImage(im,-w/2,-h,w,h);
@@ -5363,7 +5401,7 @@ function sprTint(g, kind, color, alpha, comp, oy, rot){
   }
   const yo=(oy===undefined||oy===null)?(d.y||0):oy;
   g.save();
-  g.translate(0,yo);
+  g.translate(0,yo+sprFootOf(kind,d));
   if(rot) g.rotate(rot);
   if(comp) g.globalCompositeOperation=comp;
   g.globalAlpha*=alpha;
@@ -6524,17 +6562,35 @@ function drawSkillCalls(){
     const k=age/LIFE;
     const a=k<.12?k/.12:(1-(k-.12)/.88);
     const rise=34*V.S*easeOut(k);
-    const x=V.PX+46*V.S, y=V.GY-196*V.S-rise;
-    const fs=Math.round(17*V.S);
+    /* v16.10.0 : 같은 순간에 두 스킬이 겹쳐도 읽히게 위아래로 엇갈려 그린다 */
+    const lane=Math.min(2,(R.calls.length-1-i));
+    const x=V.PX+46*V.S, y=V.GY-196*V.S-rise-lane*26*V.S;
+    const fs=Math.round(19*V.S);
+    const pop=1+0.22*Math.max(0,1-k/.18);        /* 나타날 때 살짝 커졌다가 자리 잡는다 */
     ctx.save();
     ctx.globalAlpha=clamp(a,0,1);
-    ctx.font='400 '+fs+"px 'Jua','Black Han Sans',Pretendard,sans-serif";
     ctx.textAlign='center'; ctx.textBaseline='middle';
-    ctx.lineWidth=Math.max(2,3*V.S); ctx.strokeStyle='rgba(38,20,4,.72)';
-    ctx.strokeText(c.txt, x, y);
-    const g=ctx.createLinearGradient(0,y-fs*.6,0,y+fs*.6);
-    g.addColorStop(0,'#FFFCEC'); g.addColorStop(.45,c.col); g.addColorStop(1,'#FFC24A');
-    ctx.fillStyle=g; ctx.fillText(c.txt, x, y);
+    ctx.translate(x,y); ctx.scale(pop,pop);
+    ctx.font='900 '+fs+"px 'Black Han Sans','Jua',Pretendard,sans-serif";
+    ctx.letterSpacing='0.5px';
+    /* 발광 */
+    ctx.shadowColor=c.col; ctx.shadowBlur=18*V.S;
+    ctx.lineJoin='round';
+    /* 두꺼운 외곽선 + 어두운 테두리 */
+    ctx.lineWidth=Math.max(4,6*V.S); ctx.strokeStyle='rgba(20,10,2,.92)';
+    ctx.strokeText(c.txt,0,0);
+    ctx.shadowBlur=0;
+    ctx.lineWidth=Math.max(1.6,2.2*V.S); ctx.strokeStyle='rgba(255,246,214,.85)';
+    ctx.strokeText(c.txt,0,0);
+    /* 금빛 그라데이션 */
+    const g=ctx.createLinearGradient(0,-fs*.62,0,fs*.62);
+    g.addColorStop(0,'#FFFFFF'); g.addColorStop(.35,c.col); g.addColorStop(.72,'#FFD06A'); g.addColorStop(1,'#B86A14');
+    ctx.fillStyle=g; ctx.fillText(c.txt,0,0);
+    /* 윗면 하이라이트 */
+    ctx.globalAlpha=clamp(a,0,1)*.55;
+    ctx.fillStyle='rgba(255,255,255,.9)';
+    ctx.save(); ctx.beginPath(); ctx.rect(-200,-fs*1.2,400,fs*.75); ctx.clip();
+    ctx.fillText(c.txt,0,0); ctx.restore();
     ctx.restore();
   }
 }
@@ -6897,8 +6953,7 @@ function killBoss(m){
     addWeapon(dw.id, 1);
     recalc();
     for(let i=0;i<4;i++) loot(m.x+rnd(-24,24), V.GY-96*V.S, 'coin');
-    /* v16.4.10 : 화면 중앙 무기 팝업 제거 — 보스 드랍 지점에만 표시 */
-    addText(m.x, V.GY-104*V.S, '⚔️ '+dw.name+(had?' +1':(dw.tier>=4?' 획득!!':' 획득!')), false, '#FFE6A8');
+    /* v16.10.0 : 획득 문구를 화면에 띄우지 않는다 (인벤토리·배지에만 조용히 반영) */
     setTimeout(function(){ sfx('gacha', dw.rar); }, 900);
   } else if(_dr<0.30){
     const ty='neck';
@@ -6907,7 +6962,7 @@ function killBoss(m){
     const had=(accState(ty).count[it.id]||0)>0;
     addAcc(ty,it.id,1); recalc(); save();
     for(let i=0;i<3;i++) loot(m.x+rnd(-22,22), V.GY-92*V.S, 'coin');
-    setTimeout(function(){ toast('📿 '+it.name+(had?' +1':' 획득!')); sfx('gacha',2); }, 900);
+    setTimeout(function(){ sfx('gacha',2); }, 900);   /* v16.10.0 : 획득 문구 제거 */
   } else if(_dr<0.40){
     const ty='ring';
     const at=Math.min(_dTier, ACC_TIER_MAX);
@@ -6915,7 +6970,7 @@ function killBoss(m){
     const had=(accState(ty).count[it.id]||0)>0;
     addAcc(ty,it.id,1); recalc(); save();
     for(let i=0;i<3;i++) loot(m.x+rnd(-22,22), V.GY-92*V.S, 'coin');
-    setTimeout(function(){ toast('💍 '+it.name+(had?' +1':' 획득!')); sfx('gacha',2); }, 900);
+    setTimeout(function(){ sfx('gacha',2); }, 900);   /* v16.10.0 : 획득 문구 제거 */
   }
   /* v16.4.10 : 보스 처치 다이아 보상 폐지 (무기·장신구 드랍만 남긴다) */
   /* v15 : 스테이지 이동은 카드에서 바로 보이므로 토스트를 띄우지 않는다 (다른 안내가 묻히지 않게) */
@@ -8759,10 +8814,13 @@ function offlineReward(){
   const sec=Math.min(el, 12*3600);
   const kps=Math.min(8, G.dps/Math.max(1,monHp(S.stage)));
   const _lo=1+(G.legOff||0);
-  /* v16.5.3 : 오프라인 보상 상향 (코인 22% → 55%, 8시간 → 12시간까지) */
-  const coins=Math.floor(monCoin(S.stage)*kps*sec*.55*_lo);
-  const meat=Math.floor((sec/3600)*(4+Math.max(0,S.stage||1)/450)*_lo);
-  const gems=Math.min(5, Math.floor(sec/(90*60)));
+  /* v16.10.0 : 오프라인 보상 대폭 상향 — 3시간에 다이아 6개는 너무 적다는 지적.
+     시간당 30💎 × 스테이지 보너스(최대 +25%) × 연구 보너스, 코인도 3배 */
+  const hours=sec/3600;
+  const stageK=1+Math.min(.20, Math.max(0,S.stage||1)/5000);
+  const coins=Math.floor(monCoin(S.stage)*kps*sec*1.65*_lo);
+  const meat=Math.floor(hours*(4+Math.max(0,S.stage||1)/450)*_lo);
+  const gems=Math.max(1, Math.floor(hours*20*stageK*_lo));
   /* v16.5.4 : 고기→다이아로 합산 지급되므로 화면에도 💎 다이아 한 값으로 보여 준다 */
   const dia=gems+meatDia(meat);
   if(coins<10 && meat<1 && gems<1) return null;
@@ -12159,7 +12217,7 @@ const WLEN=[0,41,46,50,55,60,66,72,79];   /* v16.4.9 : 손에 쥔 무기를 1.2�
    (그림은 모두 손잡이가 아래·머리가 위로 그려져 있다) */
 const WGRIP={1:[0.2024,0.8021],2:[0.2222,0.8021],3:[0.1818,0.8021],4:[0.2222,0.8021],5:[0.1905,0.8021],6:[0.1975,0.8021],7:[0.2051,0.8021],8:[0.1772,0.6771],9:[0.2195,0.8021],10:[0.1744,0.8021],11:[0.1687,0.8021],12:[0.2346,0.8021],13:[0.2022,0.8021],14:[0.1889,0.8021],15:[0.2360,0.8021],16:[0.1771,0.7957],17:[0.2469,0.7500],18:[0.1954,0.7292],19:[0.1860,0.7188],20:[0.1905,0.7292],21:[0.1848,0.8021],22:[0.2065,0.8021],23:[0.1667,0.8000],24:[0.1979,0.7979],25:[0.1828,0.8021],26:[0.3125,0.7931],27:[0.2069,0.8021],28:[0.2000,0.8021],29:[0.1868,0.8021],30:[0.1923,0.7083],31:[0.1795,0.6979],32:[0.2078,0.7083],33:[0.1910,0.8021],34:[0.1829,0.8021],35:[0.1786,0.8021],36:[0.1765,0.8021],37:[0.2184,0.8021],38:[0.1786,0.8021],39:[0.1899,0.8021],40:[0.1744,0.8021],41:[0.2073,0.8021],42:[0.3086,0.8021],43:[0.1899,0.8021],44:[0.1852,0.8021],45:[0.1951,0.8021],46:[0.1781,0.8021],47:[0.1494,0.8021],48:[0.3690,0.8021],49:[0.1928,0.8021],50:[0.1333,0.7917],51:[0.1905,0.8021],52:[0.1852,0.8021]};
 /* 손잡이를 (x,y)에 쥐고 ang 방향으로 뻗는 무기 스프라이트 */
-function drawWeaponSpr(art, x, y, ang, L){
+function drawWeaponSpr(art, x, y, ang, L, ax){
   let tier=1; try{ tier=tierOf(S.weapon.eq); }catch(e){}
   tier=clamp(tier,1,52);
   const d=WSPR_DEF[tier], im=WSPR_IMG[tier];
@@ -12170,7 +12228,9 @@ function drawWeaponSpr(art, x, y, ang, L){
   const gx=w*(gp?gp[0]:0.09), gy=h*(gp?gp[1]:(d.gy||0.5));
   ctx.save();
   ctx.translate(x,y);
-  ctx.rotate(ang);
+  /* v16.10.0 : ax 가 참이면 무기 그림 자체의 대각선 축만큼 되돌려 ang 방향으로 똑바로 뻗게 한다 */
+  ctx.rotate(ang + (ax ? (-Math.PI/2 - (WAXIS[tier]||0)*Math.PI/180) : 0));
+  if(ax){ try{ window.__SWDBG={tier:tier, ang:ang, waxis:WAXIS[tier], rot:ang + (-Math.PI/2 - (WAXIS[tier]||0)*Math.PI/180)}; }catch(e){} }
   ctx.drawImage(im, -gx, -gy, w, h);
   ctx.restore();
   return true;
@@ -12180,8 +12240,8 @@ function weaponLen(art){
   return WLEN[clamp(gi,1,8)]||62;
 }
 /* 무기 그리기 : 스프라이트가 있으면 스프라이트, 없으면 기존 벡터 아트 */
-function drawWeaponAny(art, x, y, ang){
-  if(drawWeaponSpr(art, x, y, ang, weaponLen(art))) return true;
+function drawWeaponAny(art, x, y, ang, ax){
+  if(drawWeaponSpr(art, x, y, ang, weaponLen(art), ax)) return true;
   return drawWeapon(art, x, y, ang);
 }
 /* ── 실제 일러스트 스프라이트로 그리는 전사 (스프라이트 로드 후) ── */
@@ -12362,6 +12422,78 @@ const HERO_HAND={
   /* v16.5.8 : hero40(별의 종언 상위)은 날개 때문에 그림 폭이 넓다 → 주먹을 실측해 둔다 */
   HERO_HAND.hero40={x:40.8, y:-55.8};
 })();
+/* v16.10.0 : 41문명 빈손 스윙 4컷 — 프레임 380x473(발끝 y=433), 텍스처는 컷당 209x260(0.55배) */
+const SW_TW=209, SW_TH=260, SW_FW=380, SW_FH=473, SW_FOOT=433, SW_CX=190;
+const SW_S=[0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535];
+const SW_OFFC=[[-6.1,-6.1,-6.1,-6.1],[-5.4,-5.4,-5.4,-5.4],[-6.6,-6.6,-6.6,-6.6],[-7.4,-7.4,-7.4,-7.4],[-4.8,-4.8,-4.8,-4.8],[-7,-7,-7,-7],[-4.9,-4.9,-4.9,-4.9],[-4.1,-4.1,-4.1,-4.1],[-7.4,-7.4,-7.4,-7.4],[-7.4,-7.4,-7.4,-7.4],[1.5,1.5,1.5,1.5],[1.1,1.1,1.1,1.1],[-6.9,-6.9,-6.9,-6.9],[-5.9,-5.9,-5.9,-5.9],[-5.6,-5.6,-5.6,-5.6],[2.1,2.1,2.1,2.1],[2.5,2.5,2.5,2.5],[-7.5,-7.5,-7.5,-7.5],[-5.8,-5.8,-5.8,-5.8],[-4.9,-4.9,-4.9,-4.9],[-5.1,-5.1,-5.1,-5.1],[-8.5,-8.5,-8.5,-8.5],[-6.2,-6.2,-6.2,-6.2],[-8.1,-8.1,-8.1,-8.1],[-5.8,-5.8,-5.8,-5.8],[-8,-8,-8,-8],[-6.2,-6.2,-6.2,-6.2],[-13.6,-34.2,-13.6,-13.6],[-0.6,-0.6,-0.6,-0.6],[-11.9,-11.9,-11.9,-11.9],[-6.8,-6.8,-6.8,-6.8],[-9.1,-9.1,-9.1,-9.1],[-6.6,-6.6,-6.6,-6.6],[-4.4,-4.4,-4.4,-4.4],[-7.4,-7.4,-7.4,-7.4],[-7.2,-7.2,-7.2,-7.2],[-6.2,-6.2,-6.2,-6.2],[-8.2,-8.2,-8.2,-8.2],[-8.5,-8.5,-8.5,-8.5],[-1.6,-1.6,-1.6,-1.6],[-6.1,-138,-6.1,-6.1]];
+const SW_HANDC=[[121.3,263.4,119,258.7,144.2,357.8,149.2,365.8],[135.6,207.4,151.3,203.9,149.6,334.5,154.6,342.5],[132.8,221.2,112,229.4,141.8,356.9,146.8,364.9],[89.1,255,128.6,233,132.6,349,137.6,357],[111.1,243.1,124.2,222.5,142.1,354.5,147.1,362.5],[115.9,181.8,133,202.5,147,359.5,152,367.5],[136.1,217,141.6,213,178.6,350.5,183.6,358.5],[105.4,201.5,142.9,216,103.4,345,108.4,353],[104.7,226.6,136.4,197.8,172.3,345,177.3,353],[132.1,174.5,133.6,206,142.6,345,147.6,353],[138.4,227.9,145.1,182.5,133.7,340.4,138.7,348.4],[151.9,223.1,146.2,193.4,151.9,344.2,156.9,352.2],[119.6,222.8,130.3,210,142.8,342.4,147.8,350.4],[128.9,232.4,147.9,215,140.6,354.7,145.6,362.7],[113.7,220.1,147.4,205,163.4,350.9,168.4,358.9],[136.8,228.1,121.6,216.6,172.3,348,177.3,356],[150.1,221.2,150.3,222.9,179.3,353.1,184.3,361.1],[95,227.5,146,189,95,345,100,353],[133.7,215.6,122.9,197.1,142,355.2,147,363.2],[129,226.2,157.1,188.3,139.9,351.2,144.9,359.2],[142.4,177.9,121.4,200,94.9,345,99.9,353],[99.7,196.6,110,180.4,130.8,324.4,135.8,332.4],[103.5,227.8,85.2,185.9,151.8,346.2,156.8,354.2],[95.2,194.3,127.8,181.6,127,339.4,131.9,347.4],[109,191.9,125.2,209.2,158.7,344.6,163.7,352.6],[101.8,231.7,136.5,181,149.1,346.6,154.1,354.6],[121.5,203,127,167.5,149,379,154,387],[99.5,228.5,124.8,174.7,150,341.5,155,349.5],[135.4,240.5,159.4,181.3,146.5,346.1,151.5,354.1],[80.5,227.5,101.7,203.2,120.8,330.1,125.8,338.1],[108,222.8,123.4,181.4,118.8,333.8,123.8,341.8],[73.3,226.2,116.5,195.9,117.7,349.4,122.7,357.4],[125,227.5,137.1,192.4,147.5,341.5,152.5,349.5],[117,221.7,138,180,116.1,321,121.1,329],[114.2,212.5,112.6,183.5,116.8,367.6,121.8,375.6],[119.5,229.3,111.7,201.1,117.3,339.4,122.3,347.4],[73.6,227,126.6,198.5,161.8,342.4,166.8,350.4],[107.2,222.7,123,184.9,135.1,328.7,140.1,336.7],[117.5,221.5,136.5,181,127.2,356,132.2,364],[132.4,190.8,141.5,194,189.6,399.6,194.6,407.6],[85.4,188.7,108.3,165.8,95,344.3,100,352.3]];
+const SW_CUT_ANG=[-0.5236,0.0349,3.4034,3.6303];   /* 컷별 무기 각도(게임 규약 0=위, +시계) */
+const WAXIS=[0,-52.8,-52.2,-55.5,-49.7,-50.9,-52.9,-50.3,-54.7,-48.6,-53.5,-55.2,-46,-41.1,-48,-45.6,-46.7,-41.7,-45.1,-45.4,-46.3,-47.5,-46.9,-47.2,-46.7,-49,-48,-48.4,-47.2,-46.5,-49.1,-50.2,-47.5,-50.5,-46.6,-54.1,-51,-48,-51.8,-51.1,-51.3,-50.2,-52.1,-51.6,-52.1,-51.9,-54.6,-51.2,-53.3,-49.5,-58.7,-49.2,-51.2];   /* v16.10.0 : 무기 그림 자체의 대각선 축(도) — 그립→머리 방향, 화면 규약(오른쪽 0, 아래 +) */
+
+/* ── v16.10.0 : 41문명 빈손 스윙 4컷 렌더 ──────────────────────────
+   공격 중에는 문명별 빈손 스윙 4컷(① 치켜들기 → ② 정점 → ③ 임팩트 → ④ 팔로스루)으로 몸을 그리고,
+   장착한 무기 52종을 컷마다 다른 손 좌표에 쥐여 준다. 무기는 몸 뒤에 그려서
+   빈손 그림의 주먹이 손잡이를 감싸 쥔 모양이 그대로 남는다. */
+const SW_IMG={};            /* 문명 → 스트립 이미지 (필요할 때만 읽는다) */
+function swStrip(c){
+  if(SW_IMG[c]!==undefined) return SW_IMG[c];
+  SW_IMG[c]=null;
+  try{
+    const im=new Image();
+    im.onload=function(){ try{ SW_IMG[c]=im; }catch(e){} };
+    im.src=artPath('sw'+c);
+  }catch(e){}
+  return null;
+}
+/* 컷별 손 좌표(게임 단위: 발밑 원점, 위가 -y) + 무기 각도 */
+const SW_POSE=(function(){
+  const a=[];
+  for(let c=0;c<=40;c++){
+    const S=SW_S[c]||0.6, r=[];
+    for(let k=0;k<4;k++){
+      r.push({x:(SW_HANDC[c][k*2]-SW_CX)*S, y:(SW_HANDC[c][k*2+1]-SW_FOOT)*S, ang:SW_CUT_ANG[k]});
+    }
+    a.push(r);
+  }
+  return a;
+})();
+/* 스윙 진행도 → 컷 (0 컷①, 1 컷②, 2 컷③, 3 컷④) */
+const SW_CUT_T=[0,.21,.45,.63,.87];
+function swCutOf(sp){
+  if(sp<SW_CUT_T[1]) return 0;
+  if(sp<SW_CUT_T[2]) return 1;
+  if(sp<SW_CUT_T[3]) return 2;
+  return 3;
+}
+function swPoseOf(c,k){
+  const r=SW_POSE[c]&&SW_POSE[c][k];
+  if(!r) return {ang:HA_REST,hx:0,hy:-40,lean:0,tx:0,sq:0,sx:1,sy:1,rest:HA_REST,th:0};
+  return {ang:r.ang, hx:r.x, hy:r.y, lean:0, tx:0, sq:0, sx:1, sy:1, rest:HA_REST, th:0};
+}
+function drawSwingCut(im,c,k){
+  if(!im) return false;
+  const S=SW_S[c]||0.6, w=SW_FW*S, h=SW_FH*S, off=(SW_OFFC[c]&&SW_OFFC[c][k])||0;
+  try{
+    ctx.drawImage(im, k*SW_TW,0,SW_TW,SW_TH, -w/2+off*S, -SW_FOOT*S, w, h);
+  }catch(e){ return false; }
+  return true;
+}
+/* 무기를 그린 뒤 같은 자리의 주먹을 다시 얹어 손가락이 손잡이를 감싸 쥔 모양을 남긴다
+   (handGripPaintCrop 과 같은 방식 — 원형으로 잘라 얹는다) */
+function handGripSwing(im,c,k){
+  if(!im) return false;
+  const S=SW_S[c]||0.6, R=17;
+  const X=SW_HANDC[c][k*2], Y=SW_HANDC[c][k*2+1];
+  const hx=(X-SW_CX)*S, hy=(Y-SW_FOOT)*S;
+  const sx=(X-R)*SW_TW/SW_FW, sy=(Y-R)*SW_TH/SW_FH, ss=2*R*SW_TW/SW_FW;
+  try{
+    ctx.save();
+    ctx.beginPath(); ctx.arc(hx,hy,R*S,0,6.2832); ctx.clip();
+    ctx.drawImage(im, k*SW_TW+sx, sy, ss, ss, hx-R*S, hy-R*S, 2*R*S, 2*R*S);
+    ctx.restore();
+  }catch(e){ ctx.restore(); return false; }
+  return true;
+}
 function heroPose(sp, t, hk){
   hk=hk||heroArtKey();
   const G=HERO_HAND[hk]||HERO_HAND.hero0;
@@ -12542,11 +12674,14 @@ function drawHeroSprite(t){
   const n=S.reborn.n||0, cvv=civ();
   const hk=heroArtKey();
   const swinging=R.swingT<swingDur(), sp=swinging?R.swingT/swingDur():0;
+  /* v16.10.0 : 공격 중에는 빈손 스윙 4컷. 그림이 아직 없으면 기존 통짜 아트로 그린다. */
+  const swCut = swinging? swCutOf(sp) : -1;
+  const swIm = (swCut>=0)? swStrip(n) : null;
   /* v16.4.4 : 몸통 · 다리 · 발은 지면에 완전히 고정한다.
      숨쉬기 bob · 걸음 상하 바운스 · 피버/스핀 몸통 흔들림을 모두 없앴다 (발이 1px도 뜨지 않는다). */
   const bob=0;
   /* v16.4 : 무기 자세를 몸보다 먼저 계산한다 — 준비 동작에서는 무기가 몸 뒤로 간다 */
-  const _pose=heroPose(swinging?sp:null, t, hk);
+  const _pose = swIm ? swPoseOf(n,swCut) : heroPose(swinging?sp:null, t, hk);
   curHeroArmTh=_pose.th||0;
   const WARt=weaponOf(S.weapon.eq).art;
   ctx.save();
@@ -12659,7 +12794,8 @@ function drawHeroSprite(t){
   }else{
     /* v16.4.8 : 몸통을 먼저 그리고, 팔은 몸통 '앞'에 그린다 (무기 → 팔 순서는 아래).
        팔이 몸에 가려지지 않아 어깨 회전이 그대로 보인다. */
-    armPosePaint('body');
+    /* v16.10.0 : 스윙 4컷을 쓰는 동안에는 몸을 무기 뒤에서 그린다 (아래 drawSwingCut) */
+    if(!swIm) armPosePaint('body');
   }
   /* v16.4.8 : 팔 레이어에도 몸통과 같은 시대·스킨 색을 입힌다 (색이 어긋나지 않게) */
   const _armTints=[];
@@ -12706,8 +12842,15 @@ function drawHeroSprite(t){
      마지막에 그린 주먹이 무기 손잡이를 감싸 쥔다. */
   /* v16.5.2 : 팔·어깨 분리 레이어는 그리지 않는다 (몸통 그림에 팔이 그대로 붙어 있다).
      무기를 먼저 그리고 같은 자리에 주먹을 얹어 손가락이 손잡이를 감싸 쥔 모양을 남긴다. */
-  drawWeaponAny(WARt, hx, hy, ang);
-  handGripPaint(_armTints);
+  if(swIm){
+    /* v16.10.0 : 빈손 스윙 컷 — 몸 → 무기 → 같은 자리 주먹 순서 */
+    drawSwingCut(swIm, n, swCut);
+    drawWeaponAny(WARt, hx, hy, ang, true);
+    handGripSwing(swIm, n, swCut);
+  }else{
+    drawWeaponAny(WARt, hx, hy, ang);
+    handGripPaint(_armTints);
+  }
   /* ── v16.4.9 : 참격 궤적 — 손을 축으로 얇고 반투명한 슬래시 호 하나 ── */
   if(swinging && sp>.22){
     const L=weaponLen(WARt)*.92;
@@ -18950,7 +19093,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.9.1</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.10.0</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -19129,7 +19272,7 @@ function renderRates(kind){
         '<span class="rn" style="color:'+g.c+'">'+g.n+'</span>'+
         '<span class="rt">'+(t.length?('T'+t[0]+(t.length>1?'~'+t[t.length-1]:'')):'-')+'</span>'+
         '<span class="rv" style="color:'+g.c+'">'+rateTxt(cur[i])+'%</span>'+
-        '<span class="ro">'+oneIn(cur[i])+'</span></div>';
+        '<span class="ro">'+(cur[i]>0?oneIn(cur[i]):('Lv.'+(GRADE_UNLOCK[i]||1)+' 해금'))+'</span></div>';
     }
     h+='</div>';
     h+='<div style="overflow-x:auto;margin-top:8px"><table class="rtbl" style="min-width:520px"><thead><tr><th>소환Lv</th>';
@@ -19149,6 +19292,7 @@ function renderRates(kind){
     const lv=isAcc?GLEVEL.acc():GLEVEL.relic();
     const cur=isAcc?accRates(lv):relicRates(lv);
     const glist=isAcc?ACC_RAR_GRADE:[1,2,3,4,5];
+    const gUnlock=function(gi){ return GRADE_UNLOCK[gi-1]||1; };
     h+='<div class="hint" style="text-align:center">현재 <b>Lv.'+lv+'</b> · '+(isAcc?'장신구':'유물')+' '+glist.length+'단계 등급</div>';
     h+='<div class="rateList">';
     for(let i=0;i<glist.length;i++){
@@ -19161,7 +19305,7 @@ function renderRates(kind){
         '<span class="rn" style="color:'+rr.color+'">'+rr.name+'</span>'+
         '<span class="rt">'+(isAcc?('목걸이 · 반지 각 '+cnt):('유물 '+cnt))+'</span>'+
         '<span class="rv" style="color:'+rr.color+'">'+rateTxt(cur[i])+'%</span>'+
-        '<span class="ro">'+oneIn(cur[i])+'</span></div>';
+        '<span class="ro">'+(cur[i]>0?oneIn(cur[i]):(isAcc?('Lv.'+gUnlock(gnum)+' 해금'):''))+'</span></div>';
     }
     h+='</div>';
     h+='<div class="hint">10회 <b>영웅+</b>, 30회 <b>전설+</b> 1개 확정이에요. '+(isAcc?'장신구는 중복 획득 시 <b>합성 재료</b>가 돼요.':'유물은 중복 획득 시 <b>자동 레벨업</b>!')+'</div>';
@@ -21507,6 +21651,63 @@ const PATCH_V1656={
 /* v16.8.1 — ⏪ 버튼·UI 색감 원복 (고급 장신구 그림 · 버그 수정은 유지) */
 /* v16.9.0 — ✨ 상·하단 메뉴 버튼 개편 · ⚡ 스킬 이펙트 14종 전면 교체 */
 /* v16.9.1 — 🔧 보급 티켓 아이콘 · 강화 버튼 색 · 합성 표시 · 도감 다이아 10배 */
+/* v16.10.0 — ⚔️ 41문명 빈손 스윙 4컷 · 52종 장착 무기 · 오프라인 보상 · 소환 등급 해금 · FEVER 글씨 */
+/* v16.10.0 — 🏆 1등 감사 특별 선물 (닉네임이 정확히 '벽사신다유진수지' 인 계정에만 1회) */
+const PATCH_VIPBYEOKSA={
+  v:'🏆 1등 감사 특별 선물',
+  date:'2026-12-17',
+  sum:'저희 게임을 가장 열심히 플레이해주셔서 감사합니다!',
+  sections:[
+    {ic:'🏆', t:'1등 감사 특별 선물', items:[
+      '가장 높은 곳에서 함께해 주신 <b>1등 전사님</b>께 감사드립니다.',
+      '💎 다이아 <b>100,000</b> 을 선물로 드립니다.',
+      '이 우편은 <b>1회만</b> 지급됩니다.'
+    ]}
+  ]
+};
+const PATCH_V1610={
+  v:'v16.10.0 업데이트',
+  date:'2026-12-17',
+  sum:'전사가 공격할 때 41문명 모두 팔을 직접 휘두르고, 장착한 무기 52종이 그 손에 정확히 쥐어집니다. 오프라인 보상·소환 등급 해금·보스 접지·글씨체까지 함께 손봤습니다.',
+  sections:[
+    {ic:'⚔️', t:'41문명 빈손 스윙 + 장착 무기', items:[
+      '문명 41단계 <b>전부</b> 공격 모션이 <b>4컷 스윙</b>(① 치켜들기 → ② 정점 → ③ 임팩트 → ④ 팔로스루)으로 바뀝니다. 팔이 직접 올라갔다 내려옵니다.',
+      '컷마다 손 위치가 달라서, <b>장착한 무기 52종</b>이 컷마다 다른 손 좌표에 맞춰 쥐어집니다. 무기 그림 자체의 대각선 기울기도 보정해 손끝에서 똑바로 뻗습니다.',
+      '무기가 컷마다 모양·크기가 바뀌던 문제가 없어집니다 — 모든 컷이 <b>같은 무기 그림</b>을 씁니다.'
+    ]},
+    {ic:'🌙', t:'오프라인 보상 대폭 상향', items:[
+      '3시간 18분 비웠을 때 💎 <b>6개</b>뿐이던 오프라인 다이아가 <b>시간당 30💎</b> 안팎(스테이지·연구 보너스 포함)으로 늘어납니다.',
+      '코인 보상도 <b>3배</b>로 올렸습니다.'
+    ]},
+    {ic:'💎', t:'소환 결과창 30회 버튼', items:[
+      '다이아가 충분한데도 <b>30회 버튼이 꺼진 것처럼 어둡게</b> 보이던 문제를 고쳤습니다.',
+      '이제 살 수 있으면 <b>밝은 금빛</b>, 다이아가 모자랄 때만 어둡게 나옵니다.'
+    ]},
+    {ic:'⚖️', t:'문명 발전 조건 균형', items:[
+      '<b>자동 포탑 · 부족 캠프</b> 요구 레벨이 다른 조건(전사·공격력·체력)에 비해 너무 낮아 자동으로 충족되던 것을 <b>약 3.2배</b>로 올렸습니다.',
+      '이제 문명을 올리려면 시설도 함께 키워야 합니다.'
+    ]},
+    {ic:'🎲', t:'소환 레벨 · 등급 해금 · 확률', items:[
+      '소환 Lv.3 에 <b>태초</b>가 나오던 것을 막았습니다. 등급마다 <b>해금 소환 레벨</b>이 생겼습니다 — Lv.1 일반·고급·희귀 / Lv.2~3 영웅 / Lv.4~5 전설 / Lv.6~8 신화 / Lv.9~12 초월 / Lv.13~16 불멸 / Lv.17+ 태초.',
+      '소환 레벨업에 필요한 EXP 를 <b>2~3배</b>로 올려 레벨업 난이도를 높였습니다.',
+      '상위 등급 확률을 전체적으로 <b>크게 낮췄고</b>, 무기·장신구 <b>소환 확률표</b>도 새 해금·확률과 100% 같게 표시됩니다.'
+    ]},
+    {ic:'👹', t:'보스가 공중에 뜨던 문제', items:[
+      '그림 아래 투명 여백 때문에 일부 보스·몬스터가 <b>지면에서 떠 보이던</b> 것을, 스프라이트마다 실제 발끝을 재서 <b>지면선에 딱 붙였습니다</b> (접지 그림자 포함).'
+    ]},
+    {ic:'🧹', t:'획득 문구 정리', items:[
+      '전투 화면 가운데에 뜨던 <b>획득 문구·토스트</b>(무기·목걸이·반지 등)를 없앴습니다.',
+      '획득은 인벤토리와 알림 배지에만 조용히 반영돼 전투 시야를 가리지 않습니다.'
+    ]},
+    {ic:'🔥', t:'FEVER · 스킬 발동 글씨', items:[
+      '<b>FEVER</b> 글씨를 금속 그라데이션 + 두꺼운 외곽선 + 발광의 상용 RPG 타이틀 느낌으로 바꿨습니다.',
+      '스킬 발동 이름(<b>번개 폭풍</b> 등)도 굵은 게임 폰트 + 금빛 그라데이션 + 이중 외곽선 + 발광으로 다시 그렸습니다.'
+    ]},
+    {ic:'🏆', t:'1등 감사 특별 선물', items:[
+      '가장 오래 함께해 주신 <b>1등 전사님</b> 한 분께 💎 <b>100,000</b> 감사 우편을 드립니다. (해당 닉네임에만 1회)'
+    ]}
+  ]
+};
 const PATCH_V1691={
   v:'v16.9.1 업데이트',
   date:'2026-12-17',
@@ -22258,6 +22459,32 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.10.0 : 1등 감사 특별 선물 — 닉네임이 정확히 '벽사신다유진수지' 인 계정에만 1회 */
+  if(M.vip_byeoksa_100k!=='1'){
+    const _nick=String((S.acc&&S.acc.nick)||S.rankNick||S.nick||'').trim();
+    if(_nick==='벽사신다유진수지'){
+      M.vip_byeoksa_100k='1';
+      const hasVip=M.items.some(function(it){ return it.pnId==='vip_byeoksa_100k'; });
+      if(!hasVip){
+        mailAdd({mark:'🏆', kind:'patch', t:'🏆 1등 감사 특별 선물', pn:PATCH_VIPBYEOKSA, pnId:'vip_byeoksa_100k',
+          m:'저희 게임을 가장 열심히 플레이해주셔서 감사합니다!', rw:{g:100000}, days:3650});
+        later(.9,function(){ toast('🏆 1등 감사 특별 선물이 도착했어요!'); });
+      }
+      changed=true;
+    }
+  }
+  /* v16.10.0 : 이번 버전 소식 — 41문명 빈손 스윙 · 오프라인 보상 · 소환 등급 해금 */
+  if(M.pn30!=='v16100'){
+    M.pn30='v16100';
+    const has100=M.items.some(function(it){ return it.pnId==='v16100'; });
+    if(!has100){
+      mailAdd({mark:'⚔️', kind:'patch', t:'v16.10.0 업데이트 안내', pn:PATCH_V1610, pnId:'v16100',
+        m:'⚔️ 41문명 빈손 스윙 + 장착 무기 · 🌙 오프라인 보상 상향 · 🎲 소환 등급 해금 · 🔥 FEVER 글씨!',
+        rw:{g:8000, crystal:20, tk:6}, days:3650});
+      later(.9,function(){ toast('📬 v16.10.0 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.9.0 : 이번 버전 소식 — 상·하단 메뉴 버튼 · 스킬 14종 연출 */
   if(M.pn28!=='v1690'){
     M.pn28='v1690';
@@ -22942,6 +23169,8 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     spawnNormals:spawnNormals, startBoss:startBoss, regenKeys:regenKeys, nextKeyMs:nextKeyMs, aliveCount:aliveCount, killNeed:killNeed,
     bossPhaseCheck:bossPhaseCheck, bossBreak:bossBreak, bossStartPattern:bossStartPattern, bossPatternTick:bossPatternTick, drawBossTelegraph:drawBossTelegraph, turretMuzzle:turretMuzzle, heroPose:heroPose,
     monHp:monHp, themeOf:themeOf, stageName:stageName, bossName:bossName, civ:civ, nextCiv:nextCiv,
+    drawSkillCalls:drawSkillCalls, skillCallout:skillCallout,   /* v16.10.0 : 검증용 */
+    mailClaim:mailClaim,   /* v16.10.0 : 검증용 */
     fmt:fmt, toast:toast, stepBattle:stepBattle, hpRatio:function(){ return S.hp/G.maxHp; },
     heroTest:function(sc,civn,swing,swt){
       if(!ctx) return;
