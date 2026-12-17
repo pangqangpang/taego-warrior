@@ -22960,7 +22960,7 @@ function evtTierOf(rw){
   if(rw.rp>0 || rw.skin) return 4;
   if(rw.g>=2400) return 4;
   if(rw.wp>0 || rw.ap>0) return 3;
-  if(rw.g>=1800 || rw.tk>0) return 3;
+  if(rw.g>=1800 || rw.tk>0 || rw.key>0) return 3;
   if(rw.g>0) return 2;
   return 1;
 }
