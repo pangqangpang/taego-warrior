@@ -15844,14 +15844,14 @@ function bgSoftBake(raw, dpr, store, shadeFn, shadeKey){
 function bgUnitShade(g,W,H){
   const gy=V.GY||H;
   const rg=g.createRadialGradient(W*.44,gy-H*.10,Math.min(W,H)*.14,W*.44,gy-H*.10,Math.max(W,H)*.86);
-  rg.addColorStop(0,'rgba(6,9,14,.13)');
-  rg.addColorStop(.60,'rgba(6,9,14,.08)');
+  rg.addColorStop(0,'rgba(6,9,14,.095)');
+  rg.addColorStop(.60,'rgba(6,9,14,.05)');
   rg.addColorStop(1,'rgba(6,9,14,0)');
   g.fillStyle=rg; g.fillRect(0,0,W,gy);
 }
 function dgUnitShade(g,W,H){
   const rg=g.createRadialGradient(W*.46,H*.60,Math.min(W,H)*.12,W*.46,H*.60,Math.max(W,H)*.74);
-  rg.addColorStop(0,'rgba(4,6,10,.12)');
+  rg.addColorStop(0,'rgba(4,6,10,.085)');
   rg.addColorStop(1,'rgba(4,6,10,0)');
   g.fillStyle=rg; g.fillRect(0,0,W,H*.92);
 }
