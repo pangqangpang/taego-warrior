@@ -11793,9 +11793,11 @@ function drawSkillVfx(){
     /* 본체(over) → 얕은 광휘(lighter) 두 번 — 색을 살리면서 코어만 빛나게 (흰색으로 타는 것 방지) */
     g.globalAlpha=al*clamp(d.solid===undefined?.85:d.solid,.1,1);
     g.drawImage(im,-W/2,topY,W,H);
-    g.globalCompositeOperation='lighter';
-    g.globalAlpha=al*(d.glow===undefined?.30:d.glow);
-    g.drawImage(im,-W/2,topY,W,H);
+    if(!R.lowFx){   /* v16.12.0 : 저사양 모드에서는 광휘 한 겹을 생략해 합성 비용을 줄인다 */
+      g.globalCompositeOperation='lighter';
+      g.globalAlpha=al*(d.glow===undefined?.30:d.glow);
+      g.drawImage(im,-W/2,topY,W,H);
+    }
     g.restore();
   }
   g.restore();
