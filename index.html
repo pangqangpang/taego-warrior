@@ -5902,7 +5902,8 @@ function codexClaim(kind,id){
 }
 function codexClaimAll(){
   let n=0, g=0;
-  ['mon','wp','acc','rl'].forEach(function(k){
+  /* v16.12.1 : 화면에 없는 옛 'mon' 항목은 제외 — 도감에 보이는 무기·목걸이·반지·유물만 지급 */
+  ['wp','acc','rl'].forEach(function(k){
     for(const id in S.codex[k]){
       if(S.codex[k][id] && !codexClaimed(k,id)){ const r=codexClaim(k,id); if(r){ n++; g+=r; } }
     }
@@ -6578,6 +6579,8 @@ function addCoins(n){
 }
 /* v15 : 🍖 고기 재화 폐지 — 들어오는 고기 보상은 💎 다이아로 환산한다 */
 const MEAT2GEM=10;
+/* v16.12.1 : 폐지된 🔮 태고의 정수 보상은 💎 다이아로 환산한다 (1정수 = 30💎 — 일일 시련 정산과 같은 비율) */
+const ESS2DIA=30;
 function addMeat(n){
   n=Math.floor(n*(G.meatMul||1));
   if(n<=0) return 0;
@@ -9138,6 +9141,7 @@ function regenKeys(){
 /* v16.10.1 : 우편·교환소 보상으로 받는 🗝️ 보스 토벌전 열쇠 (20분 충전 상한과 별개로 지급) */
 function grantKeys(n){
   n=Math.max(0,Math.floor(Number(n)||0)); if(!n) return 0;
+  try{ regenKeys(); }catch(e){}   /* v16.12.1 : 쌓인 충전 시간을 먼저 반영한다 (지급 직후 타이머가 초기화되지 않게) */
   if(!S.dun || typeof S.dun!=='object') S.dun={keys:0,keyAt:nowMs(),best:0,runs:0,meatBest:0};
   S.dun.keys=Math.floor(Number(S.dun.keys)||0)+n;
   return n;
@@ -9870,14 +9874,16 @@ function endDungeon(){
       extra='목표까지 '+(100-Math.round(pct*100))+'% 남았어요';
     }
   } else if(mode==='world'){
-    // 누적 피해 보상 : 25/50/75/100% 달성마다 지급
-    const mil=[150,300,450,550];              /* v16.7.1 : 100% 달성 시 합계 1,500💎 */
+    // 누적 피해 보상 : 25/50/75/100% 달성마다 지급 — 달성한 단계까지 모두 합산한다
+    /* v16.12.1 : 마지막 달성 단계 값만 지급돼 100%에서도 600💎 이던 버그 수정 (합계 1,500💎) · 태고의 정수는 💎 환산 합산 */
+    const mil=[150,300,450,550];
     let reached=0;
     for(let i=0;i<4;i++) if(pct>=D.milestones[i]-.0001) reached=i+1;
-    gems=reached? mil[reached-1] : 0;
+    gems=0; for(let i=0;i<reached;i++) gems+=mil[i];
     if(reached>=4) gems+=50;
+    gems+=reached*ESS2DIA;
     S.world.runs=(S.world.runs||0)+1;   /* v16.4.6 : 코인 보상 제거 */
-    ess=reached;                                  /* 월드 보스 : 달성 단계만큼 태고의 정수 */
+    ess=0;
     if(Math.round(D.dmg)>(S.world.best||0)){ S.world.best=Math.round(D.dmg); extra='🌋 최고 누적 피해 갱신!'; }
     else extra='누적 피해 '+Math.round(pct*100)+'% · 달성 보상 '+reached+'/4';
   } else if(mode==='trial'){
@@ -10481,10 +10487,28 @@ function radTex(key,stops){
     return c;
   }catch(e){ return null; }
 }
+/* v16.12.1 : 색 광휘 + 흰 코어를 한 장에 미리 구워 둔 텍스처 (예전엔 광휘 blit 후 코어 원을 매 프레임 따로 그렸다) */
+const _ambTexCache={};
+function ambTex(col){
+  if(_ambTexCache[col]!==undefined) return _ambTexCache[col];
+  try{
+    const SZ=64;
+    const c=document.createElement('canvas'); c.width=c.height=SZ;
+    const g=c.getContext('2d');
+    const rg=g.createRadialGradient(SZ/2,SZ/2,0,SZ/2,SZ/2,SZ/2);
+    rg.addColorStop(0,'rgba('+col+',1)');
+    rg.addColorStop(.35,'rgba('+col+',.37)');
+    rg.addColorStop(1,'rgba('+col+',0)');
+    g.fillStyle=rg; g.fillRect(0,0,SZ,SZ);
+    g.fillStyle='rgba(255,255,255,.526)';
+    g.beginPath(); g.arc(SZ/2,SZ/2,SZ/2*0.1375,0,6.2832); g.fill();
+    _ambTexCache[col]=c; return c;
+  }catch(e){ _ambTexCache[col]=null; return null; }
+}
 function drawAmbient(t, front){
   const th=themeOf(S.stage).id, A=TART[th]||TART.jungle;
   const W=V.W, GY=V.GY, H=V.H;
-  const N=front?9:16;
+  const N=Math.max(6, Math.round((front?9:16)*(R.lowFx?0.6:1)));   /* v16.12.1 : 저사양 모드에서는 개수도 줄인다 */
   ctx.save();
   ctx.globalCompositeOperation='lighter';
   for(let i=0;i<N;i++){
@@ -10511,17 +10535,13 @@ function drawAmbient(t, front){
       a=.20+.5*Math.abs(Math.sin(t*1.1+i*.9));
     }
     const col=A.ambCol;
-    /* 방사형 그라디언트를 매 프레임 만들지 않고, 한 번 구운 64px 텍스처를 늘려 그린다 */
-    const gt=glowTex(col);
+    /* 방사형 그라디언트를 매 프레임 만들지 않고, 한 번 구운 64px 텍스처를 늘려 그린다 (코어까지 한 장) */
+    const gt=ambTex(col);
     if(gt){
       ctx.globalAlpha=a*.95;
       ctx.drawImage(gt,x-r*4,y-r*4,r*8,r*8);
       ctx.globalAlpha=1;
     }
-    ctx.globalAlpha=a*.5;
-    ctx.fillStyle='rgba(255,255,255,1)';
-    ctx.beginPath(); ctx.arc(x,y,r*.55,0,6.2832); ctx.fill();
-    ctx.globalAlpha=1;
   }
   ctx.restore();
 }
@@ -11351,6 +11371,47 @@ function addSlash(x,y,crit,dir,col){
     a0:-2.35+rnd(-.16,.16), a1:.78+rnd(-.14,.14), w:(crit?12:9)*s,
     col:c, hot:crit?1:.6, dir:dir||1});
 }
+/* v16.12.1 : 참격 호를 만들 때 한 번만 오프스크린에 굽고, 매 프레임은 drawImage 한 번으로 그린다.
+   (예전에는 참격 1개마다 호 15조각 + 코어 + 끝점 섬광을 매 프레임 다시 그려 프레임당 호 70개 이상을 그리고 있었다) */
+const _slashPool=[];
+function _slashBake(s){
+  try{
+    const pad=Math.ceil(s.w*2.4+6);
+    const rad=Math.ceil(s.r+pad);
+    const size=rad*2;
+    const idx=((R._slashPtr=(R._slashPtr||0)+1))%12;
+    let o=_slashPool[idx];
+    if(!o){ o=_slashPool[idx]={cv:document.createElement('canvas')}; o.g=o.cv.getContext('2d'); }
+    const cv=o.cv, g=o.g;
+    if(cv.width!==size||cv.height!==size){ cv.width=size; cv.height=size; }
+    g.setTransform(1,0,0,1,0,0);
+    g.clearRect(0,0,size,size);
+    g.translate(rad,rad);
+    g.globalCompositeOperation='lighter';
+    const steps=15;
+    for(let i=0;i<steps;i++){
+      const u=i/steps, u2=(i+1.15)/steps;
+      const a=lerp(s.a0,s.a1,u), b=lerp(s.a0,s.a1,Math.min(1.02,u2));
+      g.globalAlpha=Math.pow(u,1.7)*.55*s.hot;
+      g.strokeStyle=s.col;
+      g.lineWidth=Math.max(.6, s.w*(.22+u*1.05));
+      g.lineCap='round';
+      g.beginPath(); g.arc(0,0,s.r*(1-.10*u),a,b+.012); g.stroke();
+    }
+    g.globalAlpha=.85;
+    g.strokeStyle='rgba(255,250,235,.95)';
+    g.lineWidth=Math.max(.7,s.w*.20);
+    g.beginPath(); g.arc(0,0,s.r*.99,s.a0+.55*(s.a1-s.a0), s.a1); g.stroke();
+    const ex=Math.cos(s.a1)*s.r, ey=Math.sin(s.a1)*s.r;
+    const gg=g.createRadialGradient(ex,ey,0,ex,ey,s.w*2.2);
+    gg.addColorStop(0,'rgba(255,255,255,.9)');
+    gg.addColorStop(.5,s.col);
+    gg.addColorStop(1,'rgba(255,255,255,0)');
+    g.globalAlpha=.55; g.fillStyle=gg;
+    g.beginPath(); g.arc(ex,ey,s.w*2.2,0,6.2832); g.fill();
+    s.spr=o; s.rad=rad; s.size=size;
+  }catch(e){ s.spr=null; s.bakeFail=true; }
+}
 function drawSlashes(){
   if(!R.slashes||!R.slashes.length) return;
   ctx.save();
@@ -11359,6 +11420,14 @@ function drawSlashes(){
     const s=R.slashes[si];
     const k=clamp(s.t/s.life,0,1);
     const fade=1-k*k;
+    if(s.spr===undefined) _slashBake(s);
+    if(s.spr){
+      const sc=(.86+.26*k), half=s.rad*sc;
+      ctx.globalAlpha=fade;
+      ctx.drawImage(s.spr.cv, s.x-half, s.y-half, half*2, half*2);
+      continue;
+    }
+    /* 굽기 실패 시 옛 방식 그대로 */
     const rr=s.r*(.86+.26*k);
     const steps=15;
     for(let i=0;i<steps;i++){
@@ -11371,12 +11440,10 @@ function drawSlashes(){
       ctx.lineCap='round';
       ctx.beginPath(); ctx.arc(s.x,s.y,rr*(1-.10*u),a,b+.012); ctx.stroke();
     }
-    /* 화이트 코어 */
     ctx.globalAlpha=fade*.85;
     ctx.strokeStyle='rgba(255,250,235,.95)';
     ctx.lineWidth=Math.max(.7,s.w*.20*fade);
     ctx.beginPath(); ctx.arc(s.x,s.y,rr*.99,s.a0+ .55*(s.a1-s.a0), s.a1); ctx.stroke();
-    /* 끝점 섬광 */
     const ex=s.x+Math.cos(s.a1)*rr, ey=s.y+Math.sin(s.a1)*rr;
     const gg=ctx.createRadialGradient(ex,ey,0,ex,ey,s.w*2.2);
     gg.addColorStop(0,'rgba(255,255,255,'+(fade*.9).toFixed(2)+')');
@@ -12824,7 +12891,7 @@ const HERO_HAND={
   HERO_HAND.hero40={x:40.8, y:-55.8};
 })();
 /* v16.10.0 : 41문명 빈손 스윙 4컷 — 프레임 380x473(발끝 y=433), 텍스처는 컷당 209x260(0.55배) */
-const SW_TW=209, SW_TH=260, SW_FW=380, SW_FH=473, SW_FOOT=433, SW_CX=190;
+const SW_TW=380, SW_TH=473, SW_FW=380, SW_FH=473, SW_FOOT=433, SW_CX=190;   /* v16.12.1 : 텍스처를 원본 해상도(컷당 380x473)로 — 태블릿·폰에서 확대 흐림 제거 */
 const SW_S=[0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.62,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535,0.535];
 const SW_OFFC=[[-6.1,-6.1,-6.1,-6.1],[-5.4,-5.4,-5.4,-5.4],[-6.6,-6.6,-6.6,-6.6],[-7.4,-7.4,-7.4,-7.4],[-4.8,-4.8,-4.8,-4.8],[-7,-7,-7,-7],[-4.9,-4.9,-4.9,-4.9],[-4.1,-4.1,-4.1,-4.1],[-7.4,-7.4,-7.4,-7.4],[-7.4,-7.4,-7.4,-7.4],[1.5,1.5,1.5,1.5],[1.1,1.1,1.1,1.1],[-6.9,-6.9,-6.9,-6.9],[-5.9,-5.9,-5.9,-5.9],[-5.6,-5.6,-5.6,-5.6],[2.1,2.1,2.1,2.1],[2.5,2.5,2.5,2.5],[-7.5,-7.5,-7.5,-7.5],[-5.8,-5.8,-5.8,-5.8],[-4.9,-4.9,-4.9,-4.9],[-5.1,-5.1,-5.1,-5.1],[-8.5,-8.5,-8.5,-8.5],[-6.2,-6.2,-6.2,-6.2],[-8.1,-8.1,-8.1,-8.1],[-5.8,-5.8,-5.8,-5.8],[-8,-8,-8,-8],[-6.2,-6.2,-6.2,-6.2],[-13.4,-13.4,-13.4,-13.4],[-0.6,-0.6,-0.6,-0.6],[-11.9,-11.9,-11.9,-11.9],[-6.8,-6.8,-6.8,-6.8],[-9.1,-9.1,-9.1,-9.1],[-6.6,-6.6,-6.6,-6.6],[-4.4,-4.4,-4.4,-4.4],[-7.4,-7.4,-7.4,-7.4],[-7.2,-7.2,-7.2,-7.2],[-6.2,-6.2,-6.2,-6.2],[-8.2,-8.2,-8.2,-8.2],[-8.5,-8.5,-8.5,-8.5],[-1.6,-1.6,-1.6,-1.6],[-6.1,-6.1,-6.1,-6.1]];
 /* v16.10.4 : 41문명 × 4컷(164) 주먹 좌표 전수 실측 — 팔목·전완에 잡히던 손 좌표를 실제 주먹 중심으로 보정 */
@@ -16026,7 +16093,7 @@ function drawBGCached(t){
       _bgCv.width=Math.round(W*DPR); _bgCv.height=Math.round(H*DPR);
       _bgKey=''; _bgT=-9;
     }else if(key!==_bgKey){ _bgT=-9; }
-    if(t-_bgT>0.125 || t<_bgT){
+    if(t-_bgT>0.3 || t<_bgT){   /* v16.12.1 : 배경 원본 갱신 8→3.3회/초 (느린 시야 이동이라 차이 없음) */
       _bgT=t; _bgKey=key;
       const saveCtx=ctx, saveCTX=CTX;
       ctx=_bgG; CTX=null;
@@ -16040,7 +16107,7 @@ function drawBGCached(t){
     /* v16.11.4 : '톤다운 + 살짝 흐림' 캐시 — 배경 내용이 거의 변하지 않으므로 1초에 한 번(또는
        테마·크기가 바뀔 때만) 만 다시 굽는다. 흐림 필터를 매 프레임/매 8fps 베이크에 돌리면
        태블릿에서 프레임이 떨어졌다. */
-    if(!_bgSoftStore.ok || _bgSoftKey!==key || t-_bgSoftT>1.0 || t<_bgSoftT){
+    if(!_bgSoftStore.ok || _bgSoftKey!==key || t-_bgSoftT>2.2 || t<_bgSoftT){   /* v16.12.1 : 톤다운·흐림 재굽기 1초→2.2초 */
       _bgSoftKey=key; _bgSoftT=t;
       bgSoftBake(_bgCv, DPR, _bgSoftStore, bgUnitShade, key);
     }
@@ -17091,8 +17158,11 @@ function updateHUD(){
   const er=evtReadyN();
   const eDot=$('evtDot'); if(eDot) eDot.classList.toggle('on', er>0);
   const eBtn=$('btnEvent'); if(eBtn) eBtn.classList.toggle('alert', er>0);
-  try{ mailBootCheck(); }catch(e){}
-  try{ mailPatchBoot(); }catch(e){}
+  /* v16.12.1 : 우편·패치노트 점검은 저장 상태가 바뀔 때만 — HUD 갱신(110ms)마다 전체 목록을 훑지 않는다 */
+  try{
+    const _msig=(S.nameLocked?1:0)+'|'+(S.mail&&S.mail.items?S.mail.items.length:0)+'|'+(S.mail?S.mail.gift:'')+'|'+(S.bestStage||1);
+    if(_msig!==updateHUD._msig){ updateHUD._msig=_msig; mailBootCheck(); mailPatchBoot(); }
+  }catch(e){}
   const at=$('autoTag'); if(at) at.classList.toggle('on', !!S.auto);
   const snd=$('sndIc');
   if(snd) snd.classList.toggle('mute',!SFX.on);
@@ -17806,7 +17876,7 @@ function bannerHTML(kind){
   if(kind==='weapon'){
     title='⚔️ 무기 소환'; cls='bw'; curIcon='💎';
     const r=effectiveRates(lv,maxSummonTier());
-    info='전설 <b>'+rateTxt(r[4])+'%</b> · 신화 <b>'+rateTxt(r[5])+'%</b> · 태초 <b>'+rateTxt(r[8])+'%</b> · 시조 <b>'+rateTxt(r[9])+'%</b>';
+    info='전설 <b>'+rateTxt(r[4])+'%</b> · 신화 <b>'+rateTxt(r[5])+'%</b> · 태초 <b>'+rateTxt(r[8])+'%</b>';   /* v16.12.1 : 소환에 나오지 않는 시조(항상 –%) 표기 제거 */
     info2='총 <b>'+WEAPONS.length+'</b>티어 · 현재 최고 <b>'+gradeInfo(gradeOfTier(maxSummonTier())).n+'</b>';
   } else if(kind==='acc'){
     title='📿 장신구 소환'; cls='bc'; curIcon='💎';
@@ -18139,8 +18209,6 @@ function claimSupply(){
 /* v16.11.4 : 토벌 탭 상단 열쇠 현황 — 던전 탭의 티켓 칩과 같은 모양 (🗝️ 보유 열쇠 N개 + 충전 안내) */
 function keyStatusHTML(){
   const k=keyCount();
-  const ms=nextKeyMs();
-  const left=(k>=KEYMAX)?'가득 참':(dur(Math.ceil(ms/1000))+' 후 +1');
   let pend=0;
   try{
     const M=mailState();
@@ -18152,9 +18220,9 @@ function keyStatusHTML(){
       if(rw.key>0) pend+=Math.floor(Number(rw.key)||0);
     }
   }catch(e){}
+  /* v16.12.1 : 토벌 탭에서는 '다음 충전' 표시를 빼고 보유 열쇠 개수만 깔끔하게 보여 준다 (사용자 요청) */
   return '<div class="tkRow">'+
     '<div class="tkChip key"><span class="ti">🗝️</span><span class="tm"><span class="tt">보유 열쇠</span><span class="tv">'+k+'개</span></span></div>'+
-    '<div class="tkChip key"><span class="ti">⏳</span><span class="tm"><span class="tt">다음 충전</span><span class="tv">'+left+'</span></span></div>'+
     '</div>'+
     (pend>0?'<div class="hint" style="text-align:center;margin:-1px 0 7px">📬 우편함에 🗝️ <b>'+pend+'개</b>가 도착해 있어요 — 받으면 바로 늘어나요.</div>':'');
 }
@@ -19111,6 +19179,19 @@ function submitName(){
     nmErrSet('지금은 중복 확인이 안 돼요. 한 번 더 누르면 이 이름으로 시작해요.', true);
   });
 }
+/* v16.12.1 : 첫 실행 때 타이틀 화면을 출석 시트가 덮어 '게스트로 시작'을 누를 수 없던 버그 수정.
+   → 타이틀·닉네임·튜토리얼이 모두 끝난 뒤에만 7일 출석 시트를 자동으로 연다. */
+function openDayPop(){
+  if(!window.__dayPop) return;
+  try{
+    if(sheetOpen) return;
+    const tw=$('tut'); if(tw && tw.classList.contains('on')) return;
+    const nm=$('nmWrap'); if(nm && !nm.hidden) return;
+    const tv=$('title'); if(tv && !tv.hidden) return;
+    window.__dayPop=false;
+    renderDaily(); toast('오늘의 출석 보상을 챙겨요!');
+  }catch(e){}
+}
 function afterNameLocked(){
   setTimeout(function(){
     if(bootOff){
@@ -19125,6 +19206,8 @@ function afterNameLocked(){
     }
     if(!S.tut || !S.tut.done){
       setTimeout(function(){ try{ if(!sheetOpen) tutStart(); }catch(e){} }, 1100);
+    } else {
+      setTimeout(function(){ try{ openDayPop(); }catch(e){} }, 500);
     }
   }, 420);
 }
@@ -19491,6 +19574,7 @@ function tutEnd(skipped){
   S.tut.done=true; S.tut.step=tutIdx;
   save();
   if(!skipped){ sfx('level'); toast('🎓 튜토리얼 완료! 즐겁게 키워 보세요'); }
+  try{ setTimeout(function(){ openDayPop(); }, 600); }catch(e){}
 }
 /* ---------------- 설정 ---------------- */
 /* ---------------- 세이브 내보내기 / 불러오기 ---------------- */
@@ -19711,7 +19795,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.0</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.1</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -19890,7 +19974,7 @@ function renderRates(kind){
         '<span class="rn" style="color:'+g.c+'">'+g.n+'</span>'+
         '<span class="rt">'+(t.length?('T'+t[0]+(t.length>1?'~'+t[t.length-1]:'')):'-')+'</span>'+
         '<span class="rv" style="color:'+g.c+'">'+rateTxt(cur[i])+'%</span>'+
-        '<span class="ro">'+(cur[i]>0?oneIn(cur[i]):('Lv.'+(GRADE_UNLOCK[i]||1)+' 해금'))+'</span></div>';
+        '<span class="ro">'+(cur[i]>0?oneIn(cur[i]):(i>=9?'🔨 초월 제작':('Lv.'+(GRADE_UNLOCK[i]||1)+' 해금')))+'</span></div>';
     }
     h+='</div>';
     h+='<div style="overflow-x:auto;margin-top:8px"><table class="rtbl" style="min-width:520px"><thead><tr><th>소환Lv</th>';
@@ -20128,26 +20212,20 @@ function skipDungeon(mode){
   D.time=limit;
   D.t=0;
   if(mode==='trial'){
+    /* v16.12.1 : 층별 즉시 지급 + endDungeon 일괄 정산이 겹쳐 두 번 지급되던 버그 수정 */
     let left=dmg;
-    let total=D.dmg;
-    let floorNo=1;
+    let floorNo=D.trialStart||1;
     let hp=D.maxHp;
-    let cleared=0;
-    let guard=0;
-    while(left>=hp && guard++<60){
-      left-=hp;
-      cleared++;
-      S.trial.best=Math.max(S.trial.best||0, floorNo);
-      const g=1+Math.floor(floorNo/2);
-      D.loot.gems+=g; addGems(g);
-      floorNo++;
-      hp=Math.round(hp*1.3);
+    let cleared=0, guard=0;
+    while(left>=hp && guard++<60 && floorNo<TRIAL_CAP){
+      left-=hp; cleared++; floorNo++;
+      hp=trialFloorHp(floorNo);
     }
-    D.trialFloor=cleared+1;
+    D.trialCleared=cleared;
+    D.trialFloor=floorNo;
     D.maxHp=hp; D.hp=Math.max(1,hp-left);
     D.dead=cleared>0 && left>=0 && D.hp<=0;
     D.end='timeout';
-    D.dmg=total;
     D.intro=0;
     endDungeon();
     return;
@@ -20177,7 +20255,7 @@ const DUNINFO={
     desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 달성도가 높을수록 보상이 커집니다.'},
   raid:{emo:'👹',name:'보스 토벌전',time:'40초',reward:'💎 다이아 + 영구 유물',key:1,
     desc:'거대 보스와 1:1로 대결합니다. 보스도 반격합니다. 보스가 <b>⚠️ 돌진 · 강타</b>를 예고하면 스킬을 쓰거나 경고 표식을 탭해 <b>패턴을 차단</b>하면 큰 추가 피해를 줍니다. 제한 시간 안에 처치하면 영구 유물을 획득합니다.'},
-  world:{emo:'🌋',name:'월드 보스 레이드',time:'60초',reward:'💎 다이아 + 🔮 태고의 정수 (누적 피해 보상)',key:1,
+  world:{emo:'🌋',name:'월드 보스 레이드',time:'60초',reward:'💎 다이아 (누적 피해 보상)',key:1,
     desc:'60초 동안 월드 보스에 집중 공격합니다. 누적 피해 25/50/75/100%마다 보상이 지급되고 최고 누적 피해가 기록됩니다.'},
   trial:{emo:'⏳',name:'일일 시련의 탑',time:'층당 12초',reward:'💎 다이아 + 🧿 고대 결정 + 🔮 태고의 정수',key:0,
     desc:'하루 한 번 도전합니다. 층마다 보스가 등장하고 <b>12초</b> 안에 처치하면 다음 층으로 연속 도전합니다. 도전이 끝나면 돌파한 층수와 최고 기록에 따라 보상을 한꺼번에 정산합니다. 첫 도전은 1층, 다음 날부터는 이전 최고 층 근처에서 시작합니다.'},
@@ -20254,7 +20332,7 @@ function renderDungeonInfo(mode){
   if(mode==='raid' && (S.raid.tier||1)>1){
     h+='<button class="bigBtn gray small" data-act="tierdown">단계 낮추기 ('+((S.raid.tier||1)-1)+'단계)</button>';
   }
-  if(isTier && !isCry) h+='<div class="hint" style="text-align:center">티켓은 매일 6장씩 충전되고, 보스 처치·전사 레벨업에서도 가끔 떨어져요. 클리어한 단계는 <b>소탕</b>으로 바로 정산할 수 있어요.</div>';
+  if(isTier && !isCry) h+='<div class="hint" style="text-align:center">티켓은 매일 6장씩 충전되고, 컨텐츠 탭 위쪽 <b>일일 무료 보급</b>으로도 🪙·📘 1장씩 더 받아요. 클리어한 단계는 <b>소탕</b>으로 바로 정산할 수 있어요.</div>';
   if(isCry) h+='<div class="hint" style="text-align:center">'+tickIcon('c')+' 고대 결정 던전 티켓은 <b>매일 3장</b> 충전돼요. 클리어한 단계는 <b>소탕</b>으로 바로 정산할 수 있어요.</div>';
   openSheet(d.name, h);
 }
@@ -20268,8 +20346,9 @@ function sweepDungeon(mode,tier){
     S.dun.runs=(S.dun.runs||0)+1;
     S.dun.cryRuns=(S.dun.cryRuns||0)+1;
     prog('dun',1);
-    /* v16.11.0 : 소탕은 '클리어한 최고 단계'의 고정 보상으로 정산 */
-    const _ct=clamp(cdState().best||1,1,CRY_TIER_MAX);
+    /* v16.12.1 : 화면에 적힌 소탕 단계로 정산 (도전 단계가 최고 단계보다 낮을 때 최고 단계 보상이 나오던 표기 불일치 수정) */
+    const _cbest=clamp(cdState().best||1,1,CRY_TIER_MAX);
+    const _ct=clamp(Math.round(Number(tier)||0)||_cbest,1,_cbest);
     const got=cryTierReward(_ct);
     const cry=addCrystal(got);
     const gems=addGems(800);
@@ -21105,14 +21184,19 @@ function boot(){
     /* v15 : 타이틀 화면 뒤로 보상 창을 띄우지 않는다 — 게임을 시작한 뒤에 보여준다 */
     const _tv=$('title');
     if(_tv && !_tv.hidden){
-      setTimeout(function(){ if(!$('title')||$('title').hidden){ try{ offlineSheet(off); }catch(e){} } },1400);
+      /* v16.12.1 : ttEnter 가 이미 같은 창을 열었으면 다시 열지 않는다 (S.__offline 이 남아 있을 때만) */
+      setTimeout(function(){ if((!$('title')||$('title').hidden) && S.__offline && !sheetOpen){ try{ offlineSheet(S.__offline); }catch(e){} } },1400);
     } else {
       setTimeout(function(){ offlineSheet(off); },650);
     }
   } else {
     delete S.__offline;
     if(!saved) setTimeout(function(){
-      try{ if(!sheetOpen) renderDaily(); }catch(e){}
+      try{
+        const _tv=$('title');
+        if(_tv && !_tv.hidden){ window.__dayPop=true; return; }   /* v16.12.1 : 타이틀을 닫은 뒤에 연다 */
+        if(!sheetOpen) renderDaily();
+      }catch(e){}
       toast('오늘의 출석 보상을 챙겨요!');
     },850);
   }
@@ -21591,8 +21675,10 @@ function ttEnter(){
   try{ if(typeof SFX!=='undefined' && SFX.resume) SFX.resume(); }catch(e){}
   if(!S.nameLocked && !S.acct) setTimeout(function(){ try{ openNameModal(); }catch(e){} },260);
   updateHUD();
-  /* 타이틀에서 미뤄 둔 오프라인 보상 창 */
-  if(S.__offline){ const o=S.__offline; delete S.__offline; setTimeout(function(){ try{ offlineSheet(o); }catch(e){} },520); }
+  /* 타이틀에서 미뤄 둔 오프라인 보상 창 — v16.12.1 : S.__offline 을 지우지 않고 '받기'(claimOffline)에서 지급·소거한다.
+     (예전엔 여기서 delete 해 버려서 창은 뜨는데 '받기'를 눌러도 코인·다이아가 하나도 안 들어왔다) */
+  if(S.__offline){ const o=S.__offline; setTimeout(function(){ try{ if(S.__offline && !sheetOpen) offlineSheet(o); }catch(e){} },520); }
+  try{ setTimeout(function(){ openDayPop(); }, 700); }catch(e){}   /* v16.12.1 : 미뤄 둔 출석 시트 */
 }
 function accApplySave(sv){
   if(!sv || typeof sv!=='object') return false;
@@ -21799,13 +21885,12 @@ function rwText(r){
   r=r||{};
   const o=[];
   /* v16.5.4 : 보석·다이아로 나뉘던 두 표기를 💎 다이아 하나로 합친다 */
-  const _rwDia=(Number(r.g)||0)+(r.meat?meatDia(r.meat):0);
+  const _rwDia=(Number(r.g)||0)+(r.meat?meatDia(r.meat):0)+(Number(r.ess)||0)*ESS2DIA;
   if(_rwDia) o.push('💎 다이아 '+fmt(_rwDia));
   if(r.tk) o.push('🪙'+r.tk+' · 📘'+r.tk);
   if(r.tkg) o.push('🪙'+r.tkg+' (골드 던전)');
   if(r.tkx) o.push('📘'+r.tkx+' (경험치 던전)');
   if(r.tkc) o.push(tickIcon('c')+r.tkc+' (고대 결정 던전)');
-  if(r.ess) o.push('🔮'+r.ess);
   if(r.coin) o.push('🦴'+fmt(r.coin));
   if(r.xp) o.push('EXP +'+fmt(r.xp));
   if(r.wp) o.push('⚔️ 무기 '+r.wp+'회');
@@ -21844,13 +21929,12 @@ function mailGrant(it){
   const r=it.rw||{};
   const got=[];
   /* v16.5.4 : 💎 다이아 한 줄로 합산 표기 (실제 지급은 그대로) */
-  const _mDia=(r.g>0?addGems(r.g):0)+(r.meat>0?addMeat(r.meat):0);
+  const _mDia=(r.g>0?addGems(r.g):0)+(r.meat>0?addMeat(r.meat):0)+(r.ess>0?addGems(r.ess*ESS2DIA):0);
   if(_mDia>0) got.push('💎 다이아 '+fmt(_mDia));
   if(r.tk>0){ tickAdd('g',r.tk); tickAdd('x',r.tk); got.push('🪙'+r.tk+' · 📘'+r.tk); }
   if(r.tkg>0){ tickAdd('g',r.tkg); got.push('🪙'+r.tkg); }
   if(r.tkx>0){ tickAdd('x',r.tkx); got.push('📘'+r.tkx); }
   if(r.tkc>0){ tickAdd('c',r.tkc); got.push('🧿'+r.tkc); }
-  if(r.ess>0){ const e2=addEssence(r.ess); got.push('🔮'+e2); }
   if(r.coin>0){ const c=addCoins(r.coin); got.push('🦴'+fmt(c)); }
   if(r.xp>0){ const x=addExp(r.xp); got.push('EXP +'+fmt(x)); }
   if(r.crystal>0){ const cc=addCrystal(r.crystal); got.push('🧿'+cc); }
@@ -22363,6 +22447,37 @@ const PATCH_V16120={
     {ic:'🎮', t:'그대로인 것', items:[
       '데미지 · 쿨타임 · 판정 · 확률 · 성장 수치는 <b>하나도 바뀌지 않았습니다</b> (연출만 교체).',
       '발동 속도는 그대로라, 그림 14장은 게임을 켤 때 미리 불러와 끊김 없이 나옵니다.'
+    ]}
+  ]
+};
+/* v16.12.1 — 최종 전수검토: 전사 선명도·토벌 표시 정리·확률/보상 오류 수정·최적화 */
+const PATCH_V16121={
+  v:'v16.12.1 업데이트',
+  date:'2026-12-18',
+  sum:'홍보 전 최종 전수검토로 전사 캐릭터를 포탑·캠프처럼 또렷하게 다듬고, 확률·보상 코드에서 찾은 오류를 모두 고쳤습니다. 전투도 더 가볍게 최적화했습니다.',
+  sections:[
+    {ic:'🧍', t:'전사 캐릭터 선명도', items:[
+      '전사 그림을 <b>원본 해상도</b>로 다시 구워 흐릿하게 확대되던 부분을 없앴습니다.',
+      '실루엣 둘레에 <b>옅은 아이보리 테두리</b>를 그림에 미리 구워 넣어, 어두운 배경·어두운 갑옷에서도 배경과 확실히 구분됩니다. (게임 중 실시간 처리 없음)'
+    ]},
+    {ic:'🗝️', t:'토벌 탭 정리', items:[
+      '컨텐츠 → 토벌 탭에서 <b>다음 충전</b> 표시를 빼고 <b>보유 열쇠 N개</b>만 남겼습니다.'
+    ]},
+    {ic:'🎲', t:'확률 · 보상 오류 수정', items:[
+      '태고 대축제 <b>모두 받기</b>가 보상을 받고도 “받을 보상이 없어요”라고 하던 문제를 고쳤습니다.',
+      '폐지된 🔮 <b>태고의 정수</b>로만 적혀 있던 보상(축제 트랙·교환소·월드 보스)이 지급되지 않던 문제를 💎 다이아 환산으로 고쳤습니다.',
+      '월드 보스 누적 피해 보상이 <b>합산되지 않고 마지막 단계 값만</b> 나오던 계산을 바로잡았습니다.',
+      '도감 “모두 받기”에 화면에 보이지 않는 옛 몬스터 항목이 섞여 계산되던 것을 정리했습니다.',
+      '확률표의 시조 이상 등급 표기를 <b>초월 제작</b>으로 바르게 표시했습니다.',
+      '고대 결정 던전 소탕이 표시된 단계와 다른 최고 단계 보상으로 정산되던 것을 표시대로 맞췄습니다.',
+      '1등 감사 특별 우편이 게임 닉네임만 같으면 받아지던 구멍을 막아 <b>클라우드 계정</b> 기준으로만 지급되게 했습니다.',
+      '첫 실행 때 <b>7일 출석 창이 타이틀 화면을 가려</b> ★게임 시작★ 을 누를 수 없던 문제를 고쳤습니다 (타이틀·튜토리얼 뒤에 열림).',
+      '<b>오프라인 보상 "받기"</b>를 눌러도 코인·다이아가 지급되지 않던 문제를 고쳤습니다.'
+    ]},
+    {ic:'⚡', t:'최적화', items:[
+      '참격 호·환경 발광을 미리 그려 재사용해 프레임마다 다시 그리던 도형 수를 크게 줄였습니다.',
+      '배경 톤다운 캐시를 더 오래 유지해 주기적으로 걸리던 끊김을 줄였습니다.',
+      'HUD 갱신 때마다 우편·패치노트 전체를 다시 검사하던 부분을 상태가 바뀔 때만 돌게 했습니다.'
     ]}
   ]
 };
@@ -23220,17 +23335,17 @@ function mailPatchBoot(){
   /* v16.10.0 : 1등 감사 특별 선물 — 닉네임이 정확히 '벽사신다유진수지' 인 계정에만 1회
      v16.11.0 : 닉네임을 S.acct.nick / S.rankName 에서 제대로 읽는다 (예전엔 S.acc.nick·S.rankNick·S.nick 만 봐서 비어 있었다)
      v16.11.0 : 새 1등 '벽사신당수지유진' 닉네임에도 같은 10만 다이아 감사 우편을 별도 1회 지급 */
-  const _thxNick=(function(){
+  /* v16.12.1 : 예전에는 게임 닉네임(S.rankName)만 바꿔도 10만 다이아를 받을 수 있었다.
+     → 두 특별 우편 모두 '클라우드 계정 닉네임'이 정확히 일치할 때만 1회 지급한다. */
+  const _cloudNick=(function(){
     try{
       if(S.acct && S.acct.nick) return String(S.acct.nick).trim();
-      if(S.rankName) return String(S.rankName).trim();
-      if(S.acc && S.acc.nick) return String(S.acc.nick).trim();
-      if(S.nick) return String(S.nick).trim();
+      var _cs0=accSession(); if(_cs0 && _cs0.nick) return String(_cs0.nick).trim();
     }catch(e){}
     return '';
   })();
   if(M.vip_byeoksa_100k!=='1'){
-    if(_thxNick==='벽사신다유진수지'){
+    if(_cloudNick==='벽사신다유진수지'){
       M.vip_byeoksa_100k='1';
       const hasVip=M.items.some(function(it){ return it.pnId==='vip_byeoksa_100k'; });
       if(!hasVip){
@@ -23243,13 +23358,6 @@ function mailPatchBoot(){
   }
   /* v16.11.0 (보완) : '벽사신당수지유진' 은 실제 등록된 클라우드 계정이므로
      게스트가 같은 닉네임만 적어 받지 못하도록 클라우드 계정 로그인 상태(S.acct.nick)일 때만 1회 지급한다. */
-  const _cloudNick=(function(){
-    try{
-      if(S.acct && S.acct.nick) return String(S.acct.nick).trim();
-      var _cs=accSession(); if(_cs && _cs.nick) return String(_cs.nick).trim();
-    }catch(e){}
-    return '';
-  })();
   if(M.vip_byeoksa2_100k!=='1'){
     if(_cloudNick==='벽사신당수지유진'){
       M.vip_byeoksa2_100k='1';
@@ -23354,6 +23462,17 @@ function mailPatchBoot(){
       mailAdd({mark:'✨', kind:'patch', t:'✨ v16.12.0 업데이트 안내', pn:PATCH_V16120, pnId:'v16120',
         m:'스킬 14종 연출을 직접 그린 2D 이펙트 그림으로 전부 교체했습니다!', rw:{crystal:12, tk:2}, days:3650});
       later(.9,function(){ toast('📬 v16.12.0 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.12.1 : 이번 버전 소식 — 최종 전수검토 (전체 유저 1회) */
+  if(M.v16121_patch!=='v16121'){
+    M.v16121_patch='v16121';
+    const has121=M.items.some(function(it){ return it.pnId==='v16121'; });
+    if(!has121){
+      mailAdd({mark:'🧍', kind:'patch', t:'🧍 v16.12.1 업데이트 안내', pn:PATCH_V16121, pnId:'v16121',
+        m:'전사 선명도 개선 · 토벌 탭 정리 · 확률·보상 오류 수정 · 전투 최적화!', rw:{crystal:12, tk:2}, days:3650});
+      later(.9,function(){ toast('📬 v16.12.1 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -23565,9 +23684,9 @@ const EVT_TRACK=[
   {p:600,  mark:'💎', n:'다이아 2,400',       rw:function(){ return {g:2400}; }},
   {p:720,  mark:'🧿', n:'고대 결정 2',         rw:function(){ return {g:2500, crystal:2}; }},
   {p:840,  mark:'💎', n:'다이아 2,600',       rw:function(){ return {g:2600}; }},
-  {p:920,  mark:'🔮', n:'태고의 정수 30',      rw:function(){ return {g:2700, ess:30}; }},
+  {p:920,  mark:'💎', n:'다이아 3,600',        rw:function(){ return {g:3600}; }},   /* v16.12.1 : 폐지된 태고의 정수 30 → 💎900 환산 합산 */
   {p:1000, mark:'🏆', n:'한정 보상',           rw:function(){ return {g:4400, tk:6, crystal:2}; }}
-];   /* v16.7.1 : 보상 트랙 다이아 합계 25,000💎 */
+];   /* v16.7.1 : 보상 트랙 다이아 합계 25,000💎 → v16.12.1 : 정수 환산분 포함 25,900💎 */
 function evtState(){
   if(!S.evt || typeof S.evt!=='object') S.evt={wk:'', p:0, c:{}, m:{}, tr:{}};
   const e=S.evt;
@@ -23614,9 +23733,9 @@ function evtNextTier(){
 function evtClaimMission(id){
   const e=evtState();
   const r=evtStep(id);
-  if(!r.m) return;
-  if(r.done){ toast('이미 모든 단계를 완료했어요'); return; }
-  if((e.c[id]||0)<r.target){ toast('아직 목표에 도달하지 않았어요'); return; }
+  if(!r.m) return false;
+  if(r.done){ toast('이미 모든 단계를 완료했어요'); return false; }
+  if((e.c[id]||0)<r.target){ toast('아직 목표에 도달하지 않았어요'); return false; }
   const gain=r.m.pts[r.step]||0;
   e.m[id]=r.step+1;
   e.p+=gain;
@@ -23624,25 +23743,25 @@ function evtClaimMission(id){
   pulseChip('chipGem'); sfx('level');
   toast('🎪 이벤트 포인트 +'+gain+'P');
   renderEvent(true); updateHUD();
+  return true;   /* v16.12.1 : 모두 받기(evtClaimAll)가 성공 여부를 셀 수 있게 반환값 추가 */
 }
 function evtClaimTier(i){
   const e=evtState();
   const tr=EVT_TRACK[i];
-  if(!tr) return;
-  if(e.tr[i]){ toast('이미 받은 보상이에요'); return; }
-  if(e.p<tr.p){ toast('이벤트 포인트가 부족해요 ('+tr.p+'P 필요)'); return; }
+  if(!tr) return false;
+  if(e.tr[i]){ toast('이미 받은 보상이에요'); return false; }
+  if(e.p<tr.p){ toast('이벤트 포인트가 부족해요 ('+tr.p+'P 필요)'); return false; }
   e.tr[i]=1;
   const r=tr.rw();
   const got=[];
   /* v16.5.4 : 💎 다이아 한 줄로 합산 표기 (실제 지급은 그대로) */
-  const _eDia=(r.g>0?addGems(r.g):0)+(r.meat>0?addMeat(r.meat):0);
+  const _eDia=(r.g>0?addGems(r.g):0)+(r.meat>0?addMeat(r.meat):0)+(r.ess>0?addGems(r.ess*ESS2DIA):0);
   if(_eDia>0) got.push('💎 다이아 '+fmt(_eDia));
   if(r.tk>0){ tickAdd('g',r.tk); tickAdd('x',r.tk); got.push('🪙'+r.tk+' · 📘'+r.tk); }
   if(r.tkg>0){ tickAdd('g',r.tkg); got.push('🪙'+r.tkg); }
   if(r.tkx>0){ tickAdd('x',r.tkx); got.push('📘'+r.tkx); }
   if(r.tkc>0){ tickAdd('c',r.tkc); got.push('🧿'+r.tkc); }
   if(r.key>0){ grantKeys(r.key); got.push('🗝️'+r.key); }   /* v16.10.1 */
-  if(r.ess>0){ got.push('🔮'+addEssence(r.ess)); }
   if(r.coin>0){ got.push('🦴'+fmt(addCoins(r.coin))); }
   if(r.xp>0){ got.push('EXP +'+fmt(addExp(r.xp))); }
   if(r.wp>0){ try{ pendResult('weapon',summonWeapons(r.wp)); got.push('⚔️'+r.wp+'회'); }catch(err){} }
@@ -23658,6 +23777,7 @@ function evtClaimTier(i){
   toast('🎁 '+tr.n+' 수령 · '+got.join(' · '));
   renderEvent(true); updateHUD();
   flushPendingResult();
+  return true;   /* v16.12.1 : 모두 받기(evtClaimAll)가 성공 여부를 셀 수 있게 반환값 추가 */
 }
 let evtTab='track';
 /* 이벤트 교환소 : 🎟️ 포인트로 교환 */
@@ -23667,7 +23787,7 @@ const EVT_SHOP=[
   {id:'tkx',  mark:'📘', n:'경험치 던전 티켓 4장', cost:160, rw:function(){ return {tkx:4}; }},
   {id:'ticket',mark:'🗝️',n:'보스 토벌전 열쇠 6개', cost:260, rw:function(){ return {key:6}; }},
   {id:'cry',  mark:'🧿', n:'고대 결정 4',          cost:420, rw:function(){ return {crystal:4}; }},
-  {id:'ess',  mark:'🔮', n:'태고의 정수 30',       cost:480, rw:function(){ return {ess:30}; }},
+  {id:'gem3', mark:'💎', n:'다이아 3,200',         cost:480, rw:function(){ return {g:3200}; }},   /* v16.12.1 : 태고의 정수 30(지급 0) → 다이아 3,200 */
   {id:'gem',  mark:'💎', n:'다이아 2,000',         cost:300, rw:function(){ return {g:2000}; }},
   {id:'gem5', mark:'💎', n:'다이아 5,000',         cost:640, rw:function(){ return {g:5000}; }},
   {id:'gem8', mark:'💎', n:'다이아 8,000',         cost:1000,rw:function(){ return {g:8000}; }}
