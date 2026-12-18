@@ -19808,7 +19808,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.2</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.3</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -20704,6 +20704,7 @@ function bind(){
   const bsBack=$('bsBack');
   if(bsBack) bsBack.addEventListener('click', closeSheet);
   const bMail=$('btnMail'); if(bMail) bMail.addEventListener('click', function(){ renderMail(); sfx('tap'); });
+  if(bMail) bMail.addEventListener('click', function(){ try{ adminMailCheck(); }catch(e){} });   /* v16.12.3 : 우편함을 열 때 운영자 우편 즉시 확인 */
   const bEvent=$('btnEvent'); if(bEvent) bEvent.addEventListener('click', function(){ renderEvent(); sfx('tap'); });
   const bCodex=$('btnCodex'); if(bCodex) bCodex.addEventListener('click', renderCodex);
   const bStage=$('stageBtn'); if(bStage) bStage.addEventListener('click', function(){ renderStageSelect(); });
@@ -21234,7 +21235,11 @@ function boot(){
     if(typeof window.__TAGO_SAFE_TOP==='number') window.TAGO_SET_SAFE_TOP(window.__TAGO_SAFE_TOP);
   }catch(e){}
   netRefresh(true);
+  try{ adminMailCheck(); }catch(e){}   /* v16.12.3 : 게임 시작 후 운영자 우편 확인 */
   setTimeout(function(){ netSubmit(true); netRefresh(true); }, 2200);
+  /* v16.12.3 : 운영자 우편 60초마다 · 화면 복귀 시 확인 */
+  setInterval(function(){ if(!document.hidden){ try{ adminMailCheck(); }catch(e){} } }, 60000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ try{ adminMailCheck(); }catch(e){} } });
   /* 첫 튜토리얼 : 이름 등록이 끝난 뒤에만 시작 */
   if(!S.nameLocked){
     /* afterNameLocked() 가 이어서 띄운다 */
@@ -21937,6 +21942,53 @@ function mailUnread(){
   const M=mailState(); let n=0;
   for(let i=0;i<M.items.length;i++){ const it=M.items[i]; if(!it.claimed && mailAlive(it)) n++; }
   return n;
+}
+/* =========================================================
+   v16.12.3 · 📬 운영자 우편 실시간 수신
+   운영자 대시보드가 Firebase /admin_mails/<id> 에 넣어 둔 우편을 읽어,
+   전체 대상이거나 내 닉네임 대상이면 우편함으로 한 번만 옮긴다.
+   (M.adminClaimed[id] 로 기기에 한 번 받은 우편은 다시 받지 않는다)
+   ========================================================= */
+let adminMailBusy=false;
+function adminMailCheck(){
+  if(adminMailBusy) return Promise.resolve(0);
+  adminMailBusy=true;
+  return fbTry('/admin_mails.json',{cache:'no-store'}).then(function(d){
+    if(!d || typeof d!=='object') return 0;
+    const M=mailState();
+    M.adminClaimed = M.adminClaimed || {};
+    const now=Date.now();
+    let got=0;
+    for(const key in d){
+      if(!Object.prototype.hasOwnProperty.call(d,key)) continue;
+      const it=d[key];
+      if(!it || typeof it!=='object') continue;
+      const id=String(it.id || key);
+      if(M.adminClaimed[id]) continue;                 /* 이미 받은 우편 */
+      const exp=Number(it.expiresAt)||0;
+      if(exp && exp < now) continue;                    /* 기한이 지난 우편 */
+      const tt=String(it.targetType||'all');
+      const nicks=Array.isArray(it.nicks) ? it.nicks.map(function(x){ return String(x||'').trim(); }) : [];
+      if(tt!=='all'){
+        const myName=String(S.rankName||'').trim();
+        const accNick=String((S.acct&&S.acct.nick)||(S.acc&&S.acc.nick)||'').trim();
+        const hit=(myName && nicks.indexOf(myName)>=0) || (accNick && nicks.indexOf(accNick)>=0);
+        if(!hit) continue;
+      }
+      try{
+        M.adminClaimed[id]=true;
+        mailAdd({mark:'🎁', kind:'gift', t:String(it.title||'운영자 우편').slice(0,40),
+                 m:String(it.body||''), rw:{g:Number(it.gems)||0}, days:7});
+        got++;
+      }catch(e){}
+    }
+    if(got>0){
+      save();
+      try{ toast('📬 운영자 우편이 도착했어요!'); }catch(e){}
+      try{ if(isMailOpen()) renderMail(true); }catch(e){}
+    }
+    return got;
+  }).catch(function(){ return 0; }).then(function(n){ adminMailBusy=false; return n; });
 }
 function mailGrant(it){
   const r=it.rw||{};
@@ -24233,7 +24285,8 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     dunTierHp:dunTierHp, cdState:cdState, dunTierNow:dunTierNow, dungeonLimitSec:dungeonLimitSec,
     civCoinCost:civCoinCost, qaWriteBlocked:qaWriteBlocked, PATCH_VIPBYEOKSA2:PATCH_VIPBYEOKSA2,
     mailPatchBoot:mailPatchBoot, CRY_TIER_MAX:CRY_TIER_MAX, GOLD_TIER_MAX:GOLD_TIER_MAX, EXP_TIER_MAX:EXP_TIER_MAX,
-    tickDungeon:tickDungeon
+    tickDungeon:tickDungeon,
+    adminMailCheck:adminMailCheck, mailState:mailState
   };
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot);
