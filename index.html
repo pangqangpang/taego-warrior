@@ -3566,6 +3566,14 @@ html body #feverTag{width:134px;height:48px;top:31%}
 /* v16.11.0 : 장신구 확률표(9등급)가 폰 폭 안에 다 들어오도록 머리글을 살짝 줄인다 */
 html body .rtbl.tight th,html body .rtbl[style*="min-width:0"] th{font-size:7.8px!important;letter-spacing:-.5px}
 </style>
+<style id="v16114-fixes">
+/* =====================================================================
+   v16.11.4 · 컨텐츠 → 토벌 탭의 🗝️ 열쇠 현황 칩
+   — 던전 탭의 티켓 칩(tkChip)과 같은 모양, 색만 열쇠(청동·금빛)로
+   ===================================================================== */
+html body .tkChip.key{border-color:rgba(214,178,96,.55);background:linear-gradient(180deg,rgba(214,178,96,.15),var(--card))}
+html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
+</style>
 </head>
 <body>
 <svg id="v9defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs><linearGradient id="v9gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4CB"/><stop offset=".33" stop-color="#F1C97C"/><stop offset=".72" stop-color="#C88E36"/><stop offset="1" stop-color="#8B5C1B"/></linearGradient><linearGradient id="v9goldd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7BA66"/><stop offset=".48" stop-color="#B47B2A"/><stop offset="1" stop-color="#77470E"/></linearGradient><linearGradient id="v9goldl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9E2"/><stop offset=".45" stop-color="#FFE3A6"/><stop offset="1" stop-color="#E0A94C"/></linearGradient><linearGradient id="v9paper" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFFCF2"/><stop offset=".58" stop-color="#F1E0BC"/><stop offset="1" stop-color="#CBB284"/></linearGradient><linearGradient id="v9teal" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#96ECCA"/><stop offset=".42" stop-color="#35A98B"/><stop offset="1" stop-color="#0F5347"/></linearGradient><linearGradient id="v9steel" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#F8FDFF"/><stop offset=".38" stop-color="#BDCFDE"/><stop offset=".76" stop-color="#7C8FA1"/><stop offset="1" stop-color="#52606C"/></linearGradient><linearGradient id="v9steeld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9AACBC"/><stop offset=".5" stop-color="#67798A"/><stop offset="1" stop-color="#3B4753"/></linearGradient><linearGradient id="v9bronze" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#F5D39C"/><stop offset=".5" stop-color="#C08B4A"/><stop offset="1" stop-color="#77501F"/></linearGradient><linearGradient id="v9crim" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FFA184"/><stop offset=".45" stop-color="#D53C22"/><stop offset="1" stop-color="#861B0A"/></linearGradient><linearGradient id="v9violet" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#EDD6FF"/><stop offset=".34" stop-color="#B278F2"/><stop offset=".74" stop-color="#7A38C2"/><stop offset="1" stop-color="#461B80"/></linearGradient><linearGradient id="v9cyan" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#F0FCFF"/><stop offset=".38" stop-color="#7FDDFF"/><stop offset="1" stop-color="#1B7BA4"/></linearGradient><linearGradient id="v9wood" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#CD9E66"/><stop offset=".5" stop-color="#95622E"/><stop offset="1" stop-color="#57350F"/></linearGradient><linearGradient id="v9flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF7B8"/><stop offset=".38" stop-color="#FFB13A"/><stop offset=".78" stop-color="#F26312"/><stop offset="1" stop-color="#C22C05"/></linearGradient><linearGradient id="v9emerald" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#D6FFE2"/><stop offset=".5" stop-color="#46C07A"/><stop offset="1" stop-color="#12653A"/></linearGradient><linearGradient id="v9white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCEBFF"/></linearGradient></defs></svg>
@@ -15242,7 +15250,11 @@ function drawMonster(m,t){
   const lunge=m.lunge||0, tele=m.tele||0, stag=m.stagger||0;
   const sdef=sdef0;
   const shw=sdef?26*clamp(sdef.asp*0.62,.8,2.1):26;
-  el(m.x-m.knock, V.GY+2+yoff, shw*sc, 6*sc, 0, 'rgba(0,0,0,.25)');
+  /* v16.11.4 : 배경은 한 단계 가라앉히고 몬스터는 또렷하게 — 발밑 접지 그림자를 3단으로 다듬어
+     배경과의 경계를 살린다 (매 프레임 필터 없이 fill 3번이라 렉 없음) */
+  el(m.x-m.knock, V.GY+2+yoff, shw*sc, 6*sc, 0, 'rgba(0,0,0,.30)');
+  el(m.x-m.knock, V.GY+2+yoff, shw*sc*.60, 3.4*sc, 0, 'rgba(0,0,0,.34)');
+  el(m.x-m.knock, V.GY+2.6+yoff, shw*sc*.30, 1.8*sc, 0, 'rgba(0,0,0,.44)');
   CTX.save();
   CTX.translate(m.x-m.knock, V.GY+bob*.4+yoff);
   /* v16.4 : 보스 등장 — 위에서 떨어져 착지한다 */
@@ -15773,8 +15785,80 @@ function drawLoots(){
   ctx.globalAlpha=1;
 }
 /* ---------- 전투 프레임 ---------- */
+/* ══════════ v16.11.4 : 배경 톤다운 + 살짝 흐림 (오프스크린 1회 베이크 · 60fps 유지) ══════════
+   배경을 매 프레임 ctx.filter 로 흐리게 하면 태블릿에서 렉이 걸린다.
+   그래서 배경이 새로 그려질 때(또는 최초 1회) 오프스크린 캔버스에 filter 를 1번만 적용해
+   '톤다운 + 흐림' 캐시를 구워 두고, 매 프레임은 drawImage 한 번만 한다.
+   너무 어둡지 않게 — 밝기 0.90 · 채도 0.89 · 흐림 2.0px (원래 색감을 살리면서 경계만 분리). */
+const BG_SOFT_BLUR=2.0, BG_SOFT_BRIGHT=.90, BG_SOFT_SAT=.89;
+function bgSoftFilter(dpr){
+  const b=Math.round(BG_SOFT_BLUR*(dpr||1)*100)/100;
+  return 'blur('+b+'px) brightness('+BG_SOFT_BRIGHT+') saturate('+BG_SOFT_SAT+')';
+}
+/* 음영 레이어는 (크기·종류)가 같으면 한 번만 만들어 두고 굽을 때마다 blit 만 한다
+   — 소프트웨어 렌더링에서 라디얼 그라데이션 전면 채우기는 5ms 대라 매번 다시 칠하지 않는다. */
+function bgShadeLayer(store, key, dpr, W, H, drawFn){
+  try{
+    const cw=Math.max(1,Math.round(W*dpr)), ch=Math.max(1,Math.round(H*dpr));
+    if(store.shade && store.shadeKey===key && store.shade.width===cw && store.shade.height===ch) return store.shade;
+    if(!store.shade){ store.shade=document.createElement('canvas'); }
+    const c=store.shade;
+    if(c.width!==cw||c.height!==ch){ c.width=cw; c.height=ch; }
+    const g=c.getContext('2d');
+    g.setTransform(1,0,0,1,0,0); g.filter='none'; g.clearRect(0,0,cw,ch);
+    g.setTransform(dpr,0,0,dpr,0,0);
+    drawFn(g,W,H);
+    g.setTransform(1,0,0,1,0,0);
+    store.shadeKey=key;
+    return c;
+  }catch(e){ return null; }
+}
+/* raw 캔버스를 filter 로 한 번 굽는다 (1:1 blit 두 번 — 확대/축소 없이 가장 저렴하게).
+   shadeFn(g,W,H) 는 CSS 좌표로 덧그리는 음영, shadeKey 가 바뀔 때만 다시 만든다. */
+function bgSoftBake(raw, dpr, store, shadeFn, shadeKey){
+  try{
+    if(!store){ return raw; }
+    if(!store.cv){ store.cv=document.createElement('canvas'); store.g=store.cv.getContext('2d'); }
+    const cw=raw.width, ch=raw.height;
+    const g=store.g;
+    if(store.cv.width!==cw||store.cv.height!==ch){ store.cv.width=cw; store.cv.height=ch; store.ok=false; }
+    const d=dpr||1;
+    g.setTransform(1,0,0,1,0,0);
+    g.filter='none';
+    g.clearRect(0,0,cw,ch);
+    /* 1) 바탕에 원본을 1:1 로 먼저 깔아 두면, 흐린 결과의 가장자리가 투명하게 비지 않는다 */
+    g.drawImage(raw,0,0);
+    /* 2) 톤다운 + 살짝 흐림을 여기서 딱 한 번만 적용한다 */
+    g.filter=bgSoftFilter(d);
+    g.drawImage(raw,0,0);
+    g.filter='none';
+    if(shadeFn){
+      const sc=bgShadeLayer(store, shadeKey||'shade', d, cw/d, ch/d, shadeFn);
+      if(sc) g.drawImage(sc,0,0);
+    }
+    store.ok=true;
+    return store.cv;
+  }catch(e){ if(store) store.ok=false; return raw; }
+}
+/* 유닛 뒤쪽 아주 옅은 대기 음영 — 배경만 한 단계 가라앉혀 캐릭터·몬스터 경계를 살린다 */
+function bgUnitShade(g,W,H){
+  const gy=V.GY||H;
+  const rg=g.createRadialGradient(W*.44,gy-H*.10,Math.min(W,H)*.14,W*.44,gy-H*.10,Math.max(W,H)*.86);
+  rg.addColorStop(0,'rgba(6,9,14,.13)');
+  rg.addColorStop(.60,'rgba(6,9,14,.08)');
+  rg.addColorStop(1,'rgba(6,9,14,0)');
+  g.fillStyle=rg; g.fillRect(0,0,W,gy);
+}
+function dgUnitShade(g,W,H){
+  const rg=g.createRadialGradient(W*.46,H*.60,Math.min(W,H)*.12,W*.46,H*.60,Math.max(W,H)*.74);
+  rg.addColorStop(0,'rgba(4,6,10,.12)');
+  rg.addColorStop(1,'rgba(4,6,10,0)');
+  g.fillStyle=rg; g.fillRect(0,0,W,H*.92);
+}
+const _bgSoftStore={};
 /* ── 정적 배경 캐시 : 패럴랙스·지형을 8fps 로만 다시 굽고 매 프레임은 한 장만 blit ── */
 let _bgCv=null, _bgG=null, _bgKey='', _bgT=-9;
+let _bgSoftKey='', _bgSoftT=-9;
 function drawBGCached(t){
   try{
     const W=Math.max(1,Math.round(V.W)), H=Math.max(1,Math.round(V.H));
@@ -15798,7 +15882,18 @@ function drawBGCached(t){
       }catch(e){}
       ctx=saveCtx; CTX=saveCTX;
     }
-    ctx.drawImage(_bgCv,0,0,_bgCv.width,_bgCv.height,V.W,V.H);
+    /* v16.11.4 : '톤다운 + 살짝 흐림' 캐시 — 배경 내용이 거의 변하지 않으므로 1초에 한 번(또는
+       테마·크기가 바뀔 때만) 만 다시 굽는다. 흐림 필터를 매 프레임/매 8fps 베이크에 돌리면
+       태블릿에서 프레임이 떨어졌다. */
+    if(!_bgSoftStore.ok || _bgSoftKey!==key || t-_bgSoftT>1.0 || t<_bgSoftT){
+      _bgSoftKey=key; _bgSoftT=t;
+      bgSoftBake(_bgCv, DPR, _bgSoftStore, bgUnitShade, key);
+    }
+    const _src=(_bgSoftStore.ok && _bgSoftStore.cv)?_bgSoftStore.cv:_bgCv;
+    /* v16.11.4 : drawImage 인수 8개(sx,sy,sw,sh,dx,dy,dw,dh) 규격으로 고친다.
+       예전 6개짜리 호출은 브라우저가 'Overload resolution failed' 로 거부해,
+       캐시가 있어도 매 프레임 drawBG 만 다시 그려지고 있었다(캐시 blit 실패). */
+    ctx.drawImage(_src, 0,0,_src.width,_src.height, 0,0, V.W,V.H);
     return true;
   }catch(e){ return false; }
 }
@@ -16360,6 +16455,71 @@ function drawDGim(t,mx,my,S2){
     ctxD.restore();
   }
 }
+/* v16.11.4 : 던전 배경 기본 도형 — 정적이라 오프스크린에 한 번만 그리고 매 프레임 blit 한다 */
+function paintDungeonBase(g,w,h){
+  const M=D.mode;
+  let P={sky:['#241305','#4A2409','#7A3E12'], sun:'#FFD27A', far:'#2A1608', mid:'#1C0E05', accent:'#FFB84A'};
+  if(M==='crystal') P={sky:['#06121C','#0E2436','#164054'], sun:'#8AE6FF', far:'#08161F', mid:'#040C13', accent:'#5FE3FF'};
+  else if(M==='tower'||M==='trial'||M==='exp') P={sky:['#120C1E','#1E1430','#2A1C42'], sun:'#B4A0FF', far:'#1A1230', mid:'#100A1C', accent:'#C8A6FF'};
+  else if(M==='raid'||M==='promo'||M==='world') P={sky:['#22070A','#4A1210','#7A2414'], sun:'#FF8A6A', far:'#2A0C0A', mid:'#180706', accent:'#FF6A4A'};
+  const band=h/3;
+  g.fillStyle=P.sky[0]; g.fillRect(0,0,w,band+.5);
+  g.fillStyle=P.sky[1]; g.fillRect(0,band-.5,w,band+1);
+  g.fillStyle=P.sky[2]; g.fillRect(0,band*2-.5,w,h-band*2+2);
+  /* 해 */
+  g.fillStyle=P.sun; g.globalAlpha=.85;
+  g.beginPath(); g.arc(w*.72,h*.24,Math.min(w,h)*.075,0,6.2832); g.fill();
+  g.globalAlpha=1; g.strokeStyle='rgba(20,12,6,.35)'; g.lineWidth=2.5; g.stroke();
+  /* 원경 산 */
+  g.fillStyle=P.far; g.beginPath(); g.moveTo(0,h*.86);
+  for(let k=0;k<=6;k++){
+    const x=w*k/6, y=h*.86-Math.abs(Math.sin(k*1.7+1.2))*h*.16;
+    g.quadraticCurveTo(x-w/12,y-h*.03,x,y);
+  }
+  g.lineTo(w,h); g.lineTo(0,h); g.closePath(); g.fill();
+  /* 중경 기둥 */
+  g.fillStyle=P.mid;
+  for(let k=0;k<5;k++){
+    const x=w*(.08+k*.21), pw=w*.06, ph=h*(.18+((k*3)%3)*.05);
+    g.fillRect(x,h*.86-ph,pw,ph);
+    g.fillRect(x-pw*.25,h*.86-ph-h*.02,pw*1.5,h*.025);
+  }
+  /* 바닥 */
+  g.fillStyle=P.far; g.fillRect(0,h*.86,w,h*.14);
+  g.fillStyle=P.mid; g.fillRect(0,h*.86,w,h*.05);
+  g.strokeStyle='rgba(10,8,4,.55)'; g.lineWidth=2.5;
+  g.beginPath(); g.moveTo(0,h*.86); g.lineTo(w,h*.86); g.stroke();
+  /* 바닥 장식 */
+  g.fillStyle=P.accent; g.globalAlpha=.25;
+  for(let k=0;k<6;k++) g.fillRect((k*w/5.4+10)%w, h*.89+((k*11)%Math.max(4,h*.08)), w*.06, 3);
+  g.globalAlpha=1;
+}
+const _dBaseRaw={}, _dBaseSoft={};
+let _dBaseKey='';
+/* 던전 배경도 일반 전투와 같은 톤다운 + 살짝 흐림 (모드·크기가 바뀔 때만 다시 굽는다) */
+function drawDungeonBaseCached(w,h,dpr){
+  try{
+    const d=dpr||1;
+    const key=Math.round(w)+'x'+Math.round(h)+'|'+d+'|'+(D.mode||'');
+    let src=null;
+    if(key!==_dBaseKey){
+      const cw=Math.max(1,Math.round(w*d)), ch=Math.max(1,Math.round(h*d));
+      if(!_dBaseRaw.cv){ _dBaseRaw.cv=document.createElement('canvas'); _dBaseRaw.g=_dBaseRaw.cv.getContext('2d'); }
+      const raw=_dBaseRaw.cv;
+      if(raw.width!==cw||raw.height!==ch){ raw.width=cw; raw.height=ch; }
+      const rg=_dBaseRaw.g;
+      rg.setTransform(1,0,0,1,0,0); rg.filter='none'; rg.clearRect(0,0,cw,ch);
+      rg.setTransform(d,0,0,d,0,0);
+      paintDungeonBase(rg,w,h);
+      src=bgSoftBake(raw, d, _dBaseSoft, dgUnitShade, key);
+      _dBaseKey=key;
+    } else {
+      src=(_dBaseSoft.ok && _dBaseSoft.cv)?_dBaseSoft.cv:_dBaseRaw.cv;
+    }
+    ctxD.drawImage(src, 0,0,src.width,src.height, 0,0, w,h);
+    return true;
+  }catch(e){ return false; }
+}
 function drawDungeonFrame(){
   if(!ctxD||!D.on) return;
   CTX=ctxD;
@@ -16369,46 +16529,8 @@ function drawDungeonFrame(){
   const dpr=D.dpr||Math.min(2.5,window.devicePixelRatio||1);
   ctxD.setTransform(dpr,0,0,dpr,0,0);
   ctxD.clearRect(0,0,w,h);
-  /* v16 : 던전 배경도 플랫 셀 셰이딩 (그라데이션 대신 색면 · 실루엣) */
-  (function(){
-    const g=ctxD;
-    const M=D.mode;
-    let P={sky:['#241305','#4A2409','#7A3E12'], sun:'#FFD27A', far:'#2A1608', mid:'#1C0E05', accent:'#FFB84A'};
-    if(M==='crystal') P={sky:['#06121C','#0E2436','#164054'], sun:'#8AE6FF', far:'#08161F', mid:'#040C13', accent:'#5FE3FF'};
-    else if(M==='tower'||M==='trial'||M==='exp') P={sky:['#120C1E','#1E1430','#2A1C42'], sun:'#B4A0FF', far:'#1A1230', mid:'#100A1C', accent:'#C8A6FF'};
-    else if(M==='raid'||M==='promo'||M==='world') P={sky:['#22070A','#4A1210','#7A2414'], sun:'#FF8A6A', far:'#2A0C0A', mid:'#180706', accent:'#FF6A4A'};
-    const band=h/3;
-    g.fillStyle=P.sky[0]; g.fillRect(0,0,w,band+.5);
-    g.fillStyle=P.sky[1]; g.fillRect(0,band-.5,w,band+1);
-    g.fillStyle=P.sky[2]; g.fillRect(0,band*2-.5,w,h-band*2+2);
-    /* 해 */
-    g.fillStyle=P.sun; g.globalAlpha=.85;
-    g.beginPath(); g.arc(w*.72,h*.24,Math.min(w,h)*.075,0,6.2832); g.fill();
-    g.globalAlpha=1; g.strokeStyle='rgba(20,12,6,.35)'; g.lineWidth=2.5; g.stroke();
-    /* 원경 산 */
-    g.fillStyle=P.far; g.beginPath(); g.moveTo(0,h*.86);
-    for(let k=0;k<=6;k++){
-      const x=w*k/6, y=h*.86-Math.abs(Math.sin(k*1.7+1.2))*h*.16;
-      g.quadraticCurveTo(x-w/12,y-h*.03,x,y);
-    }
-    g.lineTo(w,h); g.lineTo(0,h); g.closePath(); g.fill();
-    /* 중경 기둥 */
-    g.fillStyle=P.mid;
-    for(let k=0;k<5;k++){
-      const x=w*(.08+k*.21), pw=w*.06, ph=h*(.18+((k*3)%3)*.05);
-      g.fillRect(x,h*.86-ph,pw,ph);
-      g.fillRect(x-pw*.25,h*.86-ph-h*.02,pw*1.5,h*.025);
-    }
-    /* 바닥 */
-    g.fillStyle=P.far; g.fillRect(0,h*.86,w,h*.14);
-    g.fillStyle=P.mid; g.fillRect(0,h*.86,w,h*.05);
-    g.strokeStyle='rgba(10,8,4,.55)'; g.lineWidth=2.5;
-    g.beginPath(); g.moveTo(0,h*.86); g.lineTo(w,h*.86); g.stroke();
-    /* 바닥 장식 */
-    g.fillStyle=P.accent; g.globalAlpha=.25;
-    for(let k=0;k<6;k++) g.fillRect((k*w/5.4+10)%w, h*.89+((k*11)%Math.max(4,h*.08)), w*.06, 3);
-    g.globalAlpha=1;
-  })();
+  /* v16.11.4 : 던전 배경도 같은 톤다운 + 살짝 흐림 — 정적 배경이라 최초 1회만 굽고 매 프레임 blit */
+  if(!drawDungeonBaseCached(w,h,dpr)){ try{ paintDungeonBase(ctxD,w,h); }catch(e){} }
   /* v16.4 : 던전 대기 연출 — 신광·부유 먼지·전경 바위·비네트로 깊이를 준다 */
   (function(){
     const g=ctxD, M=D.mode;
@@ -17858,6 +17980,28 @@ function claimSupply(){
   buildPanel(); updateHUD();
   return true;
 }
+/* v16.11.4 : 토벌 탭 상단 열쇠 현황 — 던전 탭의 티켓 칩과 같은 모양 (🗝️ 보유 열쇠 N개 + 충전 안내) */
+function keyStatusHTML(){
+  const k=keyCount();
+  const ms=nextKeyMs();
+  const left=(k>=KEYMAX)?'가득 참':(dur(Math.ceil(ms/1000))+' 후 +1');
+  let pend=0;
+  try{
+    const M=mailState();
+    for(let i=0;i<M.items.length;i++){
+      const it=M.items[i];
+      if(it.claimed) continue;
+      if(!mailAlive(it)) continue;
+      const rw=it.rw||{};
+      if(rw.key>0) pend+=Math.floor(Number(rw.key)||0);
+    }
+  }catch(e){}
+  return '<div class="tkRow">'+
+    '<div class="tkChip key"><span class="ti">🗝️</span><span class="tm"><span class="tt">보유 열쇠</span><span class="tv">'+k+'개</span></span></div>'+
+    '<div class="tkChip key"><span class="ti">⏳</span><span class="tm"><span class="tt">다음 충전</span><span class="tv">'+left+'</span></span></div>'+
+    '</div>'+
+    (pend>0?'<div class="hint" style="text-align:center;margin:-1px 0 7px">📬 우편함에 🗝️ <b>'+pend+'개</b>가 도착해 있어요 — 받으면 바로 늘어나요.</div>':'');
+}
 function panelContent(){
   const sub=ui().csub||'dun';
   let h='<div class="subTabs">'+
@@ -17869,7 +18013,7 @@ function panelContent(){
     '</div>';
   /* v16.5.5 : 정의만 있고 화면에 그려지지 않던 '일일 무료 보급' 배너를 컨텐츠 탭 상단에 복구 */
   h+=supplyBannerHTML();
-  const k=S.dun.keys;
+  const k=keyCount();
   const dIdx=dayNextIdx();
   /* v15.1 : 7일 출석은 우측 퀵 독(📅 출석)으로 일원화 → 컨텐츠 안의 중복 배너 제거 */
   if(sub==='dun'){
@@ -17916,7 +18060,9 @@ function panelContent(){
     h+='<div class="hint">DPS 측정은 열쇠를 사용하지 않습니다. 장비를 교체한 뒤 바로 확인해 보세요.</div>';
   } else {
     const t=S.raid.tier||1;
-    h+=contentCard({emo:'👹',name:'보스 토벌전 '+t+'단계',mode:'raid',badge:'🗝️'+k,can:k>0,
+    /* v16.11.4 : 던전 탭의 티켓 칩과 같은 모양으로 '보유 열쇠 · 다음 충전'을 항상 보이게 */
+    h+=keyStatusHTML();
+    h+=contentCard({emo:'👹',name:'보스 토벌전 '+t+'단계',mode:'raid',badge:'🗝️'+keyCount(),can:k>0,
       desc:'거대 보스와 1:1로 대결합니다. 제한 시간 안에 처치하면 💎 보상과 <b>영구 유물</b>을 획득합니다.',
       rec:'최고 단계 '+(S.raid.best||0)+' · 영구 공격력 +'+((S.raid.relics||0)*2)+'%'});
     h+='<div class="hint">열쇠 1개를 사용합니다. 실패해도 일부 보상을 획득합니다.</div>';
@@ -19409,7 +19555,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.11.3</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.11.4</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -23349,7 +23495,18 @@ function evtBuy(i){
   e.p-=it.cost;
   if(!e.shop || typeof e.shop!=='object') e.shop={};
   e.shop[i]=true;
-  mailAdd({mark:it.mark, kind:'evtshop', t:'축제 교환소 · '+it.n, m:'축제 포인트로 교환한 보상이에요.', rw:it.rw(), days:21});
+  /* v16.11.4 : 🗝️ 보스 토벌전 열쇠는 우편함을 거치지 않고 '바로' 지급한다.
+     (교환소 → 우편함 → 수령 3단계를 거치느라 "열쇠를 사도 개수가 안 늘어난다"는 제보가 있었다) */
+  const _rw=it.rw();
+  const _onlyKeys=(_rw.key>0) && !(_rw.g||_rw.meat||_rw.tk||_rw.tkg||_rw.tkx||_rw.tkc||_rw.ess||_rw.coin||_rw.xp||_rw.crystal||_rw.wp||_rw.ap||_rw.rp||_rw.skin);
+  if(_onlyKeys){
+    grantKeys(_rw.key);
+    save(); recalc(); updateHUD(); buildPanel();
+    toast('🗝️ '+it.n+' 교환 완료 · 보유 열쇠 '+S.dun.keys+'개');
+    refreshDunDot();
+    return true;
+  }
+  mailAdd({mark:it.mark, kind:'evtshop', t:'축제 교환소 · '+it.n, m:'축제 포인트로 교환한 보상이에요.', rw:_rw, days:21});
   save(); recalc(); updateHUD();
   toast('🎁 '+it.n+' 교환 완료 · 우편함으로!');
   return true;
@@ -23512,7 +23669,7 @@ function renderEvent(keep){
          '</div>';
     }
     h+='</div>';
-    h+='<div class="hint">보상은 <b>📬 우편함</b>으로 도착해요. 교환은 <b>주 1회</b>씩이고, 포인트는 <b>매주 월요일 0시</b>에 새로 시작됩니다(주간 반복 · 영구 종료 아님).</div>';
+    h+='<div class="hint">보상은 <b>📬 우편함</b>으로 도착해요. 단, <b>🗝️ 보스 토벌전 열쇠</b>는 교환하면 바로 지급돼요. 교환은 <b>주 1회</b>씩이고, 포인트는 <b>매주 월요일 0시</b>에 새로 시작됩니다(주간 반복 · 영구 종료 아님).</div>';
   } else {
     h+='<div class="evSec">🎁 보상 트랙<em>'+gotN+'/'+EVT_TRACK.length+' 수령</em></div>';
     h+='<div class="evTrack">';
