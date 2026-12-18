@@ -3466,6 +3466,16 @@ html body #tabs .tab.on i{filter:drop-shadow(0 1px 1.6px rgba(58,30,6,.8)) drop-
   html body #hud .ib .ic svg.rico{width:18px;height:18px}
 }
 </style>
+<style id="v16112-fixes">
+/* =====================================================================
+   v16.11.2 · 랭킹 '활동 중' 표시 — 최근 3분 이내 활동 기록이 있는 유저 닉네임 옆 초록 점
+   ===================================================================== */
+.rkRow .rkName .rkOn{
+  display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:4px;vertical-align:1px;
+  background:#34D399;
+  box-shadow:0 0 4px rgba(52,211,153,.95),0 0 9px rgba(52,211,153,.5);
+}
+</style>
 <style id="v1691-fixes">
 /* =====================================================================
    v16.9.1 · 메모 4건 : 합성 가능 표시(빨간 동그라미) — 나머지는 스크립트에서 고쳤다
@@ -9045,14 +9055,15 @@ const CRY_TIER_MAX=30;
    v16.11.0 · 던전 3종(골드·경험치·고대 결정) — '단계별 고정 보상 + 고정 체력' 개편
    · 예전: 보상이 현재 스테이지(monCoin·lvNeed·bestStage)와 입힌 피해에 비례, 체력도 처음 연 시점의 DPS 에 고정(anchor)
    · 이제: 단계마다 보상·체력이 정해진 고정값. 스테이지·데미지가 올라가도 같은 단계의 보상은 그대로.
-   · 체력 사다리: 1단계 500 → 단계마다 ×4 (30단계 = 500×4^29 ≈ 1.44×10^20)
-       현재 최상위 전사(dps ~1.6×10^19)가 30단계를 겨우 넘기는 수준
+   · 체력 사다리: 1단계 1,000(경험치 900) → 단계마다 ×4 (30단계 = 1,000×4^29 ≈ 2.88×10^20)
+       v16.11.2 : 난이도 상향 — 기본 체력만 2배 (보상 공식은 그대로)
    · 고대 결정 던전은 스테이지 4000 개방이라 그 뒤 구간에 맞춘 사다리(위 사다리의 31~60단계 상당)를 쓴다
    · 클리어 = 고정 보상 100%, 실패 = 입힌 피해 비율의 50% (최소 1)
    ===================================================================== */
 const DUN_TIER_MUL=4;
-const DUN_HP_GOLD_BASE=500, DUN_HP_EXP_BASE=450;
-const DUN_HP_CRY_BASE=500*Math.pow(4,30);          /* 5.764×10^20 */
+/* v16.11.2 : 던전 난이도 상향 — 보스 체력 기본값 2배 (보상은 그대로) */
+const DUN_HP_GOLD_BASE=1000, DUN_HP_EXP_BASE=900;
+const DUN_HP_CRY_BASE=1000*Math.pow(4,30);         /* 1.153×10^21 */
 function dunTierHp(mode,t){
   t=clamp(Math.floor(Number(t)||1),1,30);
   const b=(mode==='crystal')?DUN_HP_CRY_BASE:(mode==='exp'?DUN_HP_EXP_BASE:DUN_HP_GOLD_BASE);
@@ -18483,9 +18494,9 @@ function fbEntry(){
   const wk=fbWeek();
   return {name:String(S.rankName||'전사').slice(0,12), stage:Math.round(S.bestStage||1),
     power:Math.round(G.cp||0), dps:Math.round(G.dps||0), era:String((civ()&&civ().era)||''),
-    weekKey:wk.key, updatedAt:Date.now()};
+    weekKey:wk.key, updatedAt:Date.now(), at:Date.now()};
 }
-let fbSyncAt=0, fbSig='', fbDirty=false;
+let fbSyncAt=0, fbSig='', fbDirty=false, netPingAt=0;
 function fbMarkDirty(){ fbDirty=true; }
 function netSubmit(force){
   if(!S.nameLocked) return Promise.resolve();   // 이름 등록 전에는 순위에 올리지 않는다
@@ -18503,6 +18514,25 @@ function netSubmit(force){
       .then(function(){ NET.werr=''; })
       .catch(function(err){ NET.werr=String((err&&err.message)||err||'offline'); });
   }catch(e2){ NET.werr=String((e2&&e2.message)||e2); return Promise.resolve(); }
+}
+/* v16.11.2 : '활동 중' 표시용 최근 접속 시각(at) — 45~60초마다 가볍게 한 필드만 갱신.
+   · 탭이 숨겨졌을 때 · 이름 미등록 · 자동 테스트(qaWriteBlocked)에서는 절대 쓰지 않는다. */
+function netPing(){
+  try{
+    if(typeof qaWriteBlocked==='function' && qaWriteBlocked()) return Promise.resolve(false);
+    if(typeof document!=='undefined' && document.visibilityState==='hidden') return Promise.resolve(false);
+    if(!S.nameLocked || !S.rankName) return Promise.resolve(false);
+    const now=Date.now();
+    netPingAt=now;
+    return fbTry('/leaderboard/'+encodeURIComponent(fbUid())+'/at.json',
+      {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(now)})
+      .then(function(){
+        const b=NET.board||[];
+        for(let i=0;i<b.length;i++){ if(b[i].me) b[i].at=now; }
+        try{ if(typeof isRankOpen==='function' && isRankOpen()) renderRank(true); }catch(e){}
+        return true;
+      }).catch(function(){ return false; });
+  }catch(e){ return Promise.resolve(false); }
 }
 function netRefresh(force){
   const now0=Date.now();
@@ -18525,7 +18555,7 @@ function netRefresh(force){
           power:Math.max(1,Math.round(Number(v.power)||1)),
           dps:Math.max(0,Math.round(Number(v.dps)||0)),
           era:String(v.era||''), weekKey:String(v.weekKey||''),
-          updatedAt:Number(v.updatedAt)||0, me:(k===uid)});
+          updatedAt:Number(v.updatedAt)||0, at:Number(v.at)||Number(v.updatedAt)||0, me:(k===uid)});
       }
     }
     /* v16.3 : 정렬은 여기서 확정하지 않는다 — 탭(전투력·스테이지·DPS)마다
@@ -18922,6 +18952,9 @@ function isRankOpen(){
 }
 function userRowHTML(p){
   const r=p.rank||0, me=!!p.me;
+  /* v16.11.2 : 최근 3분 이내 활동(at) 이 있으면 닉네임 옆에 초록 점 */
+  const pAt=Number(p.at)||Number(p.updatedAt)||0;
+  const online=pAt>0 && (Date.now()-pAt)<=180000;
   const medal=r<=3?['🥇','🥈','🥉'][r-1]:('#'+comma(r));
   const key=(rankTab==='stage')?'stage':(rankTab==='dps'?'dps':'power');
   const main=(key==='stage')?('스테이지 '+comma(p.stage||1)):(key==='dps'? (p.dps?fmtS(p.dps):'–') : fmtS(p.power||1));
@@ -18929,7 +18962,7 @@ function userRowHTML(p){
   const sub=(key==='stage')?('전투력 '+fmtS(p.power||1)):('스테이지 '+comma(p.stage||1));
   return '<div class="rkRow'+(me?' me':'')+(r<=3?' top':'')+'">'+
     '<div class="rkN">'+medal+'</div>'+
-    '<div class="rkM"><div class="rkName">'+esc(p.name)+(me?'<i class="ub">나</i>':'')+'</div>'+
+    '<div class="rkM"><div class="rkName">'+esc(p.name)+(online?'<i class="rkOn" title="최근 3분 이내 활동" aria-label="활동 중"></i>':'')+(me?'<i class="ub">나</i>':'')+'</div>'+
       '<div class="rkSt">'+(p.era?esc(p.era)+' · ':'')+sub+'</div></div>'+
     '<div class="rkCp">'+main+(lab?('<small>'+lab+'</small>'):'')+'</div></div>';
 }
@@ -20634,7 +20667,8 @@ function stepBattle(dt, skipDraw){
   uiAcc+=dt;
   if(uiAcc>.18){ uiAcc=0; updateSkillUI(); updateAfford(); refreshRebDot(); }
   metaAcc+=dt;
-  if(metaAcc>1){ metaAcc=0; refreshDunDot(); try{ netSubmit(); }catch(e){} }
+  if(metaAcc>1){ metaAcc=0; refreshDunDot(); try{ netSubmit(); }catch(e){}
+    try{ if(Date.now()-netPingAt>=50000) netPing(); }catch(e){} }
 }
 function stepLogic(dt){ stepBattle(dt, true); }
 function frame(ts){
@@ -20811,6 +20845,7 @@ function boot(){
       if(checkDaily()){ save(); toast('📜 일일 미션이 갱신됐다!'); if(sheetOpen) renderMissions(); }
       regenKeys();
       refreshDunDot();
+      if(!document.hidden && Date.now()-netPingAt>=45000) netPing();
     }catch(e){}
   }, 60000);
   document.addEventListener('visibilitychange', function(){
@@ -20819,6 +20854,7 @@ function boot(){
       setTimeout(function(){
         if(!D.on && !S.boss && aliveCount()===0) R.spawnT=Math.min(R.spawnT||0,.2);
       },60);
+      try{ if(Date.now()-netPingAt>=45000) netPing(); }catch(e){}
     }
   });
   save();
