@@ -6678,7 +6678,7 @@ const R={lvFx:null,
   feverG:0, feverT:0, hitStop:0, killPop:0,
   zaps:[], emberT:0, emberTick:0, emberN:0, blackT:0, blackTick:0, blackX:0,
   bloodT:0, shieldT:0, shadowT:0, shadowTick:0, stride:0, workerLv:0,
-  waves:[], atkSeq:0, whirlT:0, chainT:0, comboBest:0
+  waves:[], atkSeq:0, whirlT:0, chainT:0, comboBest:0, vfx:[]
 };
 function later(sec, fn){ R.jobs.push({t:sec, fn:fn}); }
 function frontMost(){
@@ -7574,6 +7574,7 @@ function castSkill(id){
   S.skill.cd[id]=Math.max(1, def.cd*(1-(G.buildCdr||0)));
   sfx('skill');
   if(fxOn()){
+    R.vfxT=.32;   /* v16.12.0 : 이 스킬의 그림 이펙트가 도는 동안 — 옛 도형 장식은 건너뛴다 */
     const _el=(ELEM[def.el]||ELEM.none).c;
     /* v16.7.1 : 발동 섬광은 속성마다 다르되 화면을 덮지 않게 낮춘다 (0.10~0.16) */
     flashIt(def.el==='fire'?.16:(def.el==='ice'?.11:(def.el==='thunder'?.10:.11)));
@@ -7607,6 +7608,9 @@ function castSkill(id){
     addSfx('ringsharp', V.PX, V.GY-2*V.S, {size:92*V.S, life:.42, col:'rgba(255,214,150,.95)', col2:'rgba(255,236,190,.8)'});
     addSfx('impact', V.PX, V.GY-44*V.S, {size:74*V.S, life:.46, col:'rgba(255,214,140,.95)'});
     addSfx('saintring', V.PX, V.GY-2*V.S, {size:74*V.S, life:.5, col:'rgba(255,224,160,.9)'});
+    /* v16.12.0 : 휘두른 궤적을 금빛 검기 스프라이트로 — 앞을 가로지르는 큰 호 한 장 + 반 박자 늦은 잔궤적 */
+    skVfx('spin', V.PX+62*V.S, V.GY-40*V.S, {});
+    later(.10, function(){ if(!fxOn()) return; skVfx('spin', V.PX+70*V.S, V.GY-50*V.S, {rot:-.22, h:140, a:.62}); });
     /* v16.9.0 : 발밑에 돌풍 룬 고리가 돌고, 먼지가 원을 그리며 튄다 */
     addSfx('runes', V.PX, V.GY-2*V.S, {size:44*V.S, life:.6, col:'rgba(255,214,150,.85)', col2:'#FFF3D0', n:12, dir:1});
     addGroundShock(V.PX, V.GY-2*V.S, 'rgba(255,220,150,.9)', 1.6);
@@ -7643,6 +7647,8 @@ function castSkill(id){
     const pre=allTargets();
     const cx=pre.length? (pre.reduce(function(a,m){ return a+m.x; },0)/pre.length) : V.W*.62;
     addMeteor(cx);
+    /* v16.12.0 : 떨어지는 운석 본체를 그림 스프라이트로 (그림이 아직 없을 때만 옛 연출) */
+    skVfx('meteor', cx, V.GY-8*V.S, {dx:-V.W*.30, dy:-V.H*.30});
     shakeIt(3);
     /* v16.9.0 : 떨어지기 전 — 하늘에서 불티가 먼저 쏟아지고 지면에 조준 마법진이 그려진다 */
     if(fxOn()){
@@ -7711,6 +7717,9 @@ function castSkill(id){
     addShock(V.PX, V.GY-30*V.S, 'rgba(255,240,200,.5)', 4, 214*V.S, 1.16);
     /* v16.4.6 : 포효 — 공중 충격 고리 + 불꽃 파열 */
     addSfx('saintring', V.PX, V.GY-52*V.S, {size:96*V.S, life:.7, col:'rgba(255,150,80,.9)'});
+    /* v16.12.0 : 포효의 충격파를 그림 스프라이트로 (두 번째 파동은 반 박자 늦게 작게) */
+    skVfx('roar', V.PX+26*V.S, V.GY-52*V.S, {});
+    later(.18, function(){ if(!fxOn()) return; skVfx('roar', V.PX+18*V.S, V.GY-42*V.S, {h:118, a:.5, rot:.10}); });
     addSfx('ringsharp', V.PX, V.GY-2*V.S, {size:150*V.S, life:.5, col:'rgba(255,150,80,.95)', col2:'rgba(255,215,150,.85)'});
     addSfx('crescent', V.PX-6*V.S, V.GY-58*V.S, {size:70*V.S, ang:-1.1, life:.45, col:'#FF6A3D', col2:'#FFD9A0', dir:-1});
     addSfx('crescent', V.PX+6*V.S, V.GY-58*V.S, {size:70*V.S, ang:-2.0, life:.45, col:'#FF6A3D', col2:'#FFD9A0', dir:1});
@@ -7742,7 +7751,7 @@ function castSkill(id){
       }
       /* v16.9.0 : 얼어붙는 지점마다 서리 마법진 + 빙주 + 서리 안개 */
       addSfx('glyph', mx, V.GY-2*V.S, {size:36*V.S, life:.62, col:'rgba(150,225,255,.9)', n:12, dir:-1});
-      addSfx('icespike', mx, V.GY, {size:64*V.S, n:4, life:.72, seed:rnd(0,3)});
+      skVfx('freeze', mx, V.GY+3*V.S, {anchor:'feet', h:92, rot:rnd(-.14,.14)});   /* v16.12.0 : 얼어붙는 지면에 빙결 스프라이트 */
       addSfx('saintring', mx, V.GY-2*V.S, {size:52*V.S, life:.5, col:'rgba(180,240,255,.85)'});
       addSfx('elem', mx, my, {el:'ice', size:48*V.S, life:.62});
       addShock(mx, my, 'rgba(190,240,255,.9)', 6, 60*V.S, .44);
@@ -7757,7 +7766,7 @@ function castSkill(id){
     R.freezeAll=1.2;
     skillCallout('빙결 함정', '#9FE3FF');
     addShock(V.W*.62, V.GY-20*V.S, 'rgba(190,240,255,.9)', 10, 150*V.S, .8);
-    addSfx('icespike', V.W*.62, V.GY, {size:84*V.S, n:5, life:.8, seed:1.2});
+    skVfx('freeze', V.W*.62, V.GY+4*V.S, {anchor:'feet', h:168, rot:.04});   /* v16.12.0 : 화면 중앙의 큰 빙결 */
     /* v16.9.0 : 화면 전체에 걸친 거대 서리 진 + 충격 고리 */
     addSfx('glyph', V.W*.62, V.GY-2*V.S, {size:126*V.S, life:.85, col:'rgba(160,230,255,.85)', n:16, dir:-1});
     addSfx('ringsharp', V.W*.62, V.GY-2*V.S, {size:180*V.S, life:.55, col:'rgba(190,242,255,.95)', col2:'rgba(240,253,255,.85)'});
@@ -7773,12 +7782,14 @@ function castSkill(id){
     for(let i=0;i<_st.length;i++){
       const m2=_st[i];
       const mx=m2.x+rnd(-6,6), my=V.GY-54*V.S*(m2.scale||1);
-      R.bolts.push({x:mx, y:V.GY, t:0, life:.4, seed:rnd(0,6.28), w:1.18, h:V.H*.98, col:'rgba(150,215,255,.95)'});
+      /* v16.12.0 : 그림 스프라이트가 있으면 옛 줄기 대신 스프라이트가 낙뢰를 그린다 (이중 줄기 방지) */
+      if(!vfxReady('storm')) R.bolts.push({x:mx, y:V.GY, t:0, life:.4, seed:rnd(0,6.28), w:1.18, h:V.H*.98, col:'rgba(150,215,255,.95)'});
       addSfx('arcring', mx, V.GY-2*V.S, {size:(56+i*6)*V.S, life:.46, col:'rgba(190,236,255,.95)', col2:'rgba(245,253,255,.9)', n:8});
       addSfx('impact', mx, my, {size:38*V.S, life:.28, col:'rgba(210,242,255,.95)'});
       addDecal('scorch', mx, V.GY+3, 18, '', 2.0);
       addGroundShock(mx, V.GY-2*V.S, 'rgba(200,238,255,.9)', 1.2);
       addSfx('elem', mx, my, {el:'light', size:46*V.S, life:.5});
+      skVfx('storm', mx, V.GY+2*V.S, {anchor:'feet', h:430, a:.9});   /* v16.12.0 : 낙뢰 줄기를 그림 스프라이트로 */
       sparks(mx, my, 8, '#EAF6FF', 210);
     }
     shakeIt(6);
@@ -7819,6 +7830,8 @@ function castSkill(id){
         const mx=m2.x, my=V.GY-58*V.S*(m2.scale||1);
         /* v16.9.0 : 시드를 넣어 프레임마다 흔들리지 않는 다단 지그재그 */
         R.zaps.push({x1:px,y1:py,x2:mx,y2:my,t:0,life:.34,color:'#9BD8FF',w:2.2,seed:rnd(0,6.28)});
+        /* v16.12.0 : 튀는 번개 줄기를 그 구간 각도에 맞춰 그림 스프라이트로 */
+        skVfx('chain', (px+mx)/2, (py+my)/2, {rot:Math.atan2(my-py,mx-px), h:Math.max(74,Math.min(120,Math.abs(mx-px)*V.S/2.2)), a:.98});
         R.zaps.push({x1:px,y1:py,x2:mx,y2:my,t:0,life:.25,color:'#FFF2A0',w:1.1,seed:rnd(0,6.28)});
         sparks(mx,my,10,'#CFEFFF',210);
         addShock(mx,my,'rgba(150,220,255,.9)',4,44*V.S,.3);
@@ -7849,7 +7862,7 @@ function castSkill(id){
       addShock(mx, my, 'rgba(200,245,255,.95)', 8, 76*V.S, .52);
       addStar(mx, my, '#BFEFFF', 16*V.S);
       /* v16.4.6 : 거대 빙주 + 서리 고리 */
-      addSfx('icespike', mx, V.GY, {size:96*V.S, n:5, life:.9, seed:rnd(0,3)});
+      skVfx('glacier', mx, V.GY+4*V.S, {anchor:'feet', h:200, rot:rnd(-.05,.05)});   /* v16.12.0 : 꿰뚫는 거대 빙주 스프라이트 */
       addSfx('saintring', mx, V.GY-3*V.S, {size:60*V.S, life:.6, col:'rgba(180,240,255,.9)'});
       /* v16.9.0 : 얼음 마법진 + 냉기 조각 + 혹한의 서리 안개 */
       addSfx('glyph', mx, V.GY-2*V.S, {size:52*V.S, life:.8, col:'rgba(160,232,255,.85)', n:14, dir:-1});
@@ -7894,6 +7907,8 @@ function castSkill(id){
     addSfx('glyph', V.PX+26*V.S, qy, {size:120*V.S, life:.85, col:'rgba(214,176,106,.8)', n:14});
     addSfx('elem', V.PX+20*V.S, qy-8*V.S, {el:'earth', size:80*V.S, life:.7});
     addSfx('crack', V.PX+26*V.S, qy, {size:150*V.S, n:8, life:1.15, seed:rnd(0,3)});
+    /* v16.12.0 : 갈라지는 지면을 그림 스프라이트로 */
+    skVfx('quake', V.PX+86*V.S, qy+3*V.S, {anchor:'feet', h:214});
     addSfx('runes', V.PX+26*V.S, qy, {size:90*V.S, life:.7, col:'rgba(224,188,124,.75)', col2:'#FFE9C0', n:14, dir:1});
     for(let i=0;i<5;i++){
       const rx=V.PX+rnd(-40,120)*V.S;
@@ -7922,6 +7937,8 @@ function castSkill(id){
     addShock(R.blackX, V.GY-50*V.S, 'rgba(180,120,255,.9)', 8, 120*V.S, .7);
     /* v16.4.6 : 중력 나선 + 공명 고리 */
     addSfx('vortex', R.blackX, V.GY-50*V.S, {size:96*V.S, life:2.2, col:'#C08BFF'});
+    /* v16.12.0 : 소용돌이 본체를 그림 스프라이트로 (천천히 돌며 맥동) */
+    skVfx('blackhole', R.blackX, V.GY-50*V.S, {h:206});
     addSfx('saintring', R.blackX, V.GY-52*V.S, {size:70*V.S, life:.8, col:'rgba(190,140,255,.85)'});
     addGroundShock(R.blackX, V.GY-2*V.S, 'rgba(170,120,255,.8)', 1.4);
     /* v16.9.0 : 지면 마법진 + 도는 룬 + 시공 균열 + 사방에서 빨려드는 파편 */
@@ -7941,6 +7958,8 @@ function castSkill(id){
     S.hp=Math.min(G.maxHp, S.hp+G.maxHp*.15);
     skillCallout('혈광 폭주', '#FF8090');
     ring(V.PX, V.GY-60*V.S, '#FF2A4A');
+    /* v16.12.0 : 혈광 폭발을 그림 스프라이트로 */
+    skVfx('blood', V.PX+16*V.S, V.GY-54*V.S, {rot:-.06, a:.9});
     addShock(V.PX, V.GY-40*V.S, 'rgba(255,60,90,.95)', 8, 120*V.S, .6);
     /* v16.4.6 : 혈광 — 붉은 참격 례 + 피방울 */
     addSfx('crescent', V.PX+8*V.S, V.GY-54*V.S, {size:64*V.S, ang:-1.2, life:.42, col:'#FF2A4A', col2:'#FF9AB0', dir:1});
@@ -7970,12 +7989,17 @@ function castSkill(id){
     for(let i=0;i<t2.length;i++){
       const m2=t2[i], mx=m2.x, my=V.GY-56*V.S*(m2.scale||1);
       R.zaps.push({x1:mx,y1:-10,x2:mx,y2:my,t:0,life:.42,color:'#FFF2A0',w:3.4,seed:rnd(0,6.28)});
-      R.bolts.push({x:mx, y:V.GY, t:0, life:.5, seed:rnd(0,6.28), w:1.35, h:V.H*1.05, col:'rgba(255,238,170,.95)'});
+      if(!vfxReady('judge')) R.bolts.push({x:mx, y:V.GY, t:0, life:.5, seed:rnd(0,6.28), w:1.35, h:V.H*1.05, col:'rgba(255,238,170,.95)'});   /* v16.12.0 : 스프라이트가 빛기둥을 그린다 */
       addShock(mx, V.GY, 'rgba(255,240,170,.95)', 8, 96*V.S, .55);
       addStar(mx, my, '#FFE9A0', 18*V.S);
       addDecal('scorch', mx, V.GY+3, 22, '', 2.2);
       /* v16.4.6 : 천둥 심판 — 하늘 빛기둥 + 신성 고리 */
-      addSfx('pillar', mx, V.GY-2*V.S, {size:190*V.S, life:.62, col:'#FFF2A0', col2:'#FFE066', w:1.2});
+      /* v16.12.0 : 심판의 빛기둥 — 적 전체를 덮는 한 장 (적마다 겹치면 벽처럼 보인다) */
+      if(i===0){
+        let _sx=0; for(let q=0;q<t2.length;q++) _sx+=t2[q].x;
+        _sx=_sx/Math.max(1,t2.length);
+        skVfx('judge', _sx, V.GY+3*V.S, {anchor:'feet', h:V.H*.44, a:.9});
+      }
       addSfx('saintring', mx, V.GY-2*V.S, {size:70*V.S, life:.55, col:'rgba(255,238,170,.95)'});
       addSfx('ringsharp', mx, V.GY-2*V.S, {size:110*V.S, life:.46, col:'rgba(255,240,170,.95)', col2:'rgba(255,255,225,.85)'});
       addGroundShock(mx, V.GY-2*V.S, 'rgba(255,240,190,.95)', 1.5);
@@ -8000,6 +8024,7 @@ function castSkill(id){
     for(let i=0;i<Math.min(3,_t3.length);i++){
       const m3=_t3[i];
       addSfx('crescent', m3.x-10*V.S, V.GY-52*V.S*(m3.scale||1), {size:58*V.S, ang:rnd(-1.3,-.6), life:.36, col:'#B06AE8', col2:'#E8D8FF', dir:i%2?1:-1});
+      skVfx('shadowstrike', m3.x, V.GY-50*V.S*(m3.scale||1), {rot:rnd(-.3,.3), h:132, a:.96});   /* v16.12.0 */
       addSfx('crescent', m3.x+6*V.S, V.GY-40*V.S*(m3.scale||1), {size:44*V.S, ang:rnd(-1.1,-.4), life:.28, col:'#7A4BD0', col2:'#D9C6FF', dir:i%2?-1:1, w:.8});
       /* v16.9.0 : 적 뒤로 찢어지는 그림자 균열 */
       addSfx('shadowrift', m3.x, V.GY-54*V.S*(m3.scale||1), {size:60*V.S, life:.42, col:'rgba(140,80,220,.9)', col2:'rgba(232,216,255,.95)'});
@@ -8017,6 +8042,7 @@ function castSkill(id){
             const m=ts[step%ts.length];
             const hy=V.GY-56*V.S*(m.scale||1);
             addSlash(m.x+rnd(-10,10)*V.S, hy, step%2===0, step%2?1:-1, '#C8A6FF');
+            skVfx('shadowstrike', m.x, hy, {rot:step%2?.36:-.36, h:100, a:.92});   /* v16.12.0 : 5연격 잔상 */
             addSfx('crescent', m.x+rnd(-14,14)*V.S, hy, {size:(42+step*5)*V.S, ang:rnd(-1.6,1.6),
               life:.26, col:'#9B5AE8', col2:'#E6D6FF', w:.85, dir:step%2?1:-1});
             addSfx('shadowrift', m.x, hy, {size:(34+step*4)*V.S, life:.24,
@@ -8040,6 +8066,8 @@ function castSkill(id){
     /* v16.4.6 : 수호 — 신성 보호 돔 + 빛기둥 */
     addSfx('saintring', V.PX, V.GY-2*V.S, {size:96*V.S, life:.8, col:'rgba(255,236,170,.95)'});
     addSfx('pillar', V.PX, V.GY-2*V.S, {size:180*V.S, life:.7, col:'#FFE9A0', col2:'#FFF6D8'});
+    /* v16.12.0 : 신성 보호 돔을 그림 스프라이트로 */
+    skVfx('guardian', V.PX, V.GY-54*V.S, {h:176});
     /* v16.9.0 : 성스러운 마법진 + 도는 룬 + 돔을 감싸는 두 번째 광환 */
     addSfx('glyph', V.PX, V.GY-2*V.S, {size:140*V.S, life:1.0, col:'rgba(255,232,150,.8)', n:18, dir:1});
     addSfx('runes', V.PX, V.GY-2*V.S, {size:104*V.S, life:1.2, col:'rgba(255,226,140,.85)', col2:'#FFF6D8', n:16, dir:-1});
@@ -8165,8 +8193,9 @@ function tickBattle(dt){
       if(t.length){
         const m=pick(t);
         /* v16.9.0 : 한 번의 낙뢰 = 다단 지그재그 줄기 + 뇌운 번쩍임 + 지면 전격 아크 */
-        R.bolts.push({x:m.x+rnd(-6,6)*V.S, y:V.GY, t:0, life:.34,
+        if(!vfxReady('storm')) R.bolts.push({x:m.x+rnd(-6,6)*V.S, y:V.GY, t:0, life:.34,
           seed:rnd(0,6.28), w:1.05, h:V.H*.96, col:'rgba(150,215,255,.95)'});
+        skVfx('storm', m.x, V.GY+2*V.S, {anchor:'feet', h:400, a:.86});   /* v16.12.0 : 폭풍 8연타마다 낙뢰 스프라이트 */
         if(R.stormCloud) R.stormCloud.flash=1;
         flashIt(.07);
         addSfx('arcring', m.x, V.GY-2*V.S, {size:(46+rnd(0,10))*V.S, life:.4,
@@ -8199,6 +8228,8 @@ function tickBattle(dt){
         /* v16.9.0 : 불덩이가 하늘에서 실제로 떨어져 내려온다 (꼬리 + 잔불) */
         if(fxOn()){
           const fb=addSfx('fireball', tx, V.GY-4*V.S, {size:(isLast?30:23)*V.S, life:.27, col:'#FF9A3C'});
+          /* v16.12.0 : 하늘에서 떨어지는 불덩이를 그림 스프라이트로 (꼬리가 위로, 머리가 아래로) */
+          skVfx('ember', tx, V.GY-4*V.S, {anchor:'feet', h:(isLast?112:92), dy:-V.H*.92, a:.95});
           if(fb) fb.dist=V.H*.92;
           for(let j=0;j<6;j++){
             R.parts.push({x:tx+rnd(-10,10), y:-10-j*26, vx:rnd(-14,14), vy:rnd(330,470), g:120,
@@ -8286,6 +8317,7 @@ function tickBattle(dt){
       R.bloodPulse=.7;
       try{
         addSfx('runes', V.PX, V.GY-2*V.S, {size:36*V.S, life:.6, col:'rgba(255,60,96,.7)', col2:'#FFB0C0', n:12, dir:-1});
+        skVfx('blood', V.PX, V.GY-52*V.S, {h:78, life:.66, a:.5, rot:.2});   /* v16.12.0 : 유지 중 혈광 맥동 */
         for(let q=0;q<3;q++){
           const a=rnd(0,6.2832);
           R.parts.push({x:V.PX+Math.cos(a)*20*V.S, y:V.GY-rnd(4,60)*V.S, vx:rnd(-14,14),
@@ -8313,6 +8345,7 @@ function tickBattle(dt){
       R.shieldPulse=.62;
       try{
         addSfx('saintring', V.PX, V.GY-56*V.S, {size:50*V.S, life:.55, col:'rgba(255,236,170,.75)'});
+        skVfx('guardian', V.PX, V.GY-54*V.S, {h:96, life:.6, a:.42});   /* v16.12.0 : 유지 중 돔 맥동 */
         addSfx('saintring', V.PX, V.GY-2*V.S, {size:46*V.S, life:.5, col:'rgba(255,226,140,.65)'});
         for(let q=0;q<3;q++){
           const a=rnd(0,6.2832);
@@ -8536,6 +8569,7 @@ function tickBattle(dt){
   if(R.decals) for(let i=R.decals.length-1;i>=0;i--){ R.decals[i].t+=dt; if(R.decals[i].t>=R.decals[i].life) R.decals.splice(i,1); }
   if(R.meteor){ R.meteor.t+=dt; if(R.meteor.t>=R.meteor.life) R.meteor=null; }
   tickSfx(dt);
+  tickSkillVfx(dt);   /* v16.12.0 : 스킬 VFX 스프라이트 진행 */
   S.playSec=(S.playSec||0)+dt;
 }
 /* ---------------- 구매/강화 ---------------- */
@@ -10654,6 +10688,9 @@ function drawSpinFx(t){
 function addSfx(kind,x,y,o){
   o=o||{};
   if(!fxOn()) return null;
+  /* v16.12.0 : 스킬 스프라이트가 화면에 떠 있는 동안에는 옛 '도형' 장식(고리·마법진·빛기둥)을 옅게 눌러
+     그림 이펙트가 주인공이 되게 한다. 충격·파편·불티 같은 보조 연출은 그대로 둔다. */
+  if((R.vfxT>0 || (R.vfx&&R.vfx.length)) && VFX_SOFT.indexOf(kind)>=0) return null;
   if(!R.sfx) R.sfx=[];
   if(R.sfx.length>(R.lowFx?16:46)) R.sfx.shift();   /* v16.4.11 : 저사양이면 동시 이펙트 수를 줄인다 */
   const e={kind:kind, x:x, y:y, t:0, life:o.life||.6, size:o.size||60, ang:o.ang||0,
@@ -11356,7 +11393,11 @@ function addStar(x,y,col,size){
   R.parts.push({x:x,y:y,vx:0,vy:0,g:0,t:0,life:.34,color:col||'#FFE9A0',size:size||26,type:'star',rot:rnd(0,1)});
 }
 /* 충격파 */
-function addShock(x,y,col,r0,r1,life){ R.parts.push({x:x,y:y,vx:0,vy:0,g:0,t:0,life:life||.5,color:col||'#FFD98A',size:r1||80,type:'shock',r0:r0||6}); }
+function addShock(x,y,col,r0,r1,life){
+  /* v16.12.0 : 스킬 그림 이펙트가 도는 동안에는 옛 충격 고리를 옅게 (그림이 주인공) */
+  if(R.vfxT>0 || (R.vfx&&R.vfx.length)) return;
+  R.parts.push({x:x,y:y,vx:0,vy:0,g:0,t:0,life:life||.5,color:col||'#FFD98A',size:r1||80,type:'shock',r0:r0||6});
+}
 /* 바닥 흔적 */
 function addDecal(type,x,y,r,col,life){
   if(!R.decals) R.decals=[];
@@ -11495,6 +11536,7 @@ function addMeteor(x){ R.meteor={x:x, t:0, life:.52}; }
 function drawMeteor(){
   const m=R.meteor;
   if(!m) return;
+  if(vfxReady('meteor')) return;   /* v16.12.0 : 그림 스프라이트가 있으면 그쪽이 운석 본체를 그린다 */
   const k=clamp(m.t/m.life,0,1);
   const x0=m.x-V.W*.30, y0=-V.H*.30;
   const x1=m.x, y1=V.GY-10*V.S;
@@ -11646,6 +11688,117 @@ function drawBlackhole(){
   ctx.lineWidth=1.6*V.S;
   ctx.beginPath(); ctx.ellipse(x,y,26*V.S,10*V.S,t*1.1,0,6.2832); ctx.stroke();
   ctx.restore();
+}
+/* ================= v16.12.0 : 스킬 VFX 스프라이트 레이어 =================
+   14종 스킬의 주 연출을 도형 대신 직접 그린 2D 게임 이펙트 스프라이트(art/vfx_{id}.webp)로 바꾼다.
+   그림은 검은 배경에서 휘도로 알파를 뽑아 만들어서, 'over'(본체 색) + 'lighter'(코어 광휘) 두 번 겹쳐도
+   검은 사각형이 남지 않는다.
+   · VFX_IMG 사전 로드 → 발동 순간에 로딩으로 끊기지 않는다
+   · 스킬 성격별로 등장(탄성) · 이동(낙하·관통·회전) · 번쩍임 · 잔광 페이드를 다르게 준다
+   · 그리기만 담당한다 — 데미지·쿨·판정·UI 등 다른 로직은 건드리지 않는다 */
+const VFX_IMG={};
+const VFX_SOFT=['ringsharp','saintring','glyph','runes','vortex','pillar','arcring'];   /* 스킬 그림이 도는 동안 건너뛰는 옛 도형 장식 */
+const VFX_IDS=['spin','meteor','roar','freeze','storm','ember','chain','glacier','quake','blackhole','blood','judge','shadowstrike','guardian'];
+/* h: 기준 세로 길이(V.S 배율) · life: 표시 시간(초) · enter: 등장 시간 · fade: 끝 페이드
+   s0→s1: 등장 스케일 · grow: 유지 중 커지는 양 · outGrow: 사라질 때 퍼지는 양
+   dx,dy: 시작 오프셋(V.S) → 0 으로 이동 (mv:'out' 감속 / 'in' 가속) · rot,spin: 회전
+   flick: 번쩍임 · pulse: 맥동 · anchor:'feet' 면 y 를 발밑으로 · solid: over 합성 비중 */
+const VFX_DEF={
+  spin:  {h:190, life:.44, enter:.09, fade:.20, s0:.66, s1:1.06, dx:-58, mv:'out', rot:.34, rotK:-.55, a:.97, solid:.9, glow:.22},
+  meteor:{h:190, life:.56, enter:.02, fade:.14, s0:1, s1:1, mv:'in', rot:.10, a:1, solid:.92, glow:.20},
+  roar:  {h:150, life:.78, enter:.10, fade:.42, s0:.34, s1:1.24, grow:.06, rot:0, a:.95, solid:.8, glow:.28, pulse:2.2},
+  freeze:{h:100, life:.86, enter:.10, fade:.40, s0:.42, s1:1.02, grow:.03, anchor:'feet', a:.97, solid:.95, glow:.18},
+  storm: {h:470, life:.44, enter:.03, fade:.24, s0:1, s1:1, dy:-26, mv:'out', a:.99, solid:.72, glow:.38, flick:1},
+  ember: {h:100, life:.32, enter:.02, fade:.16, s0:1, s1:1.04, mv:'in', rot:1.42, a:.98, solid:.9, glow:.22},
+  chain: {h:78,  life:.30, enter:.02, fade:.16, s0:.86, s1:1.02, a:.98, solid:.55, glow:.45, flick:1},
+  glacier:{h:196, life:.90, enter:.12, fade:.42, s0:.30, s1:1.04, grow:.02, anchor:'feet', a:.98, solid:.95, glow:.18},
+  quake: {h:150, life:.86, enter:.12, fade:.40, s0:.55, s1:1.10, grow:.04, anchor:'feet', a:.98, solid:.96, glow:.18},
+  blackhole:{h:150, life:2.2, enter:.22, fade:.55, s0:.55, s1:1.0, grow:.04, spin:-1.1, a:.94, solid:.78, glow:.30, pulse:3.4},
+  blood: {h:132, life:1.02, enter:.10, fade:.46, s0:.48, s1:1.08, grow:.04, spin:.45, a:.95, solid:.85, glow:.25},
+  judge: {h:330, life:.66, enter:.04, fade:.30, s0:1, s1:1.02, dy:-56, mv:'out', a:.92, solid:.42, glow:.46, flick:1},
+  shadowstrike:{h:104, life:.32, enter:.05, fade:.18, s0:1.32, s1:1.0, rot:.06, a:.98, solid:.85, glow:.25},
+  guardian:{h:150, life:1.55, enter:.18, fade:.55, s0:.52, s1:1.02, grow:.02, a:.96, solid:.8, glow:.28, pulse:2.6}
+};
+const VFX_URL=function(id){ try{ return artPath('vfx_'+id); }catch(e){ return 'art/vfx_'+id+'.webp'; } };
+function preloadSkillVfx(){
+  for(let i=0;i<VFX_IDS.length;i++){
+    const id=VFX_IDS[i];
+    if(VFX_IMG[id]) continue;
+    try{
+      const im=new Image();
+      im.src=VFX_URL(id);
+      VFX_IMG[id]=im;
+    }catch(e){}
+  }
+}
+function vfxReady(id){
+  const im=VFX_IMG[id];
+  return !!(im && im.complete && im.naturalWidth);
+}
+function skVfx(id, x, y, o){
+  if(!fxOn()) return null;
+  const d=VFX_DEF[id];
+  if(!d || !isFinite(x) || !isFinite(y)) return null;
+  if(!R.vfx) R.vfx=[];
+  if(R.vfx.length>=(R.lowFx?10:26)) R.vfx.shift();
+  o=o||{};
+  const e={id:id, x:x, y:y, t:0, seed:Math.random()*6.283,
+    life:(o.life||d.life)*(o.ts||1), h:(o.h||d.h), a:(o.a===undefined?d.a:o.a),
+    rot:(o.rot||0), dx:(o.dx||0), dy:(o.dy||0), mv:(o.mv||d.mv||'out')};
+  R.vfx.push(e);
+  return e;
+}
+function tickSkillVfx(dt){
+  if(R.vfxT>0) R.vfxT=Math.max(0,R.vfxT-dt);
+  if(!R.vfx || !R.vfx.length) return;
+  for(let i=R.vfx.length-1;i>=0;i--){
+    const e=R.vfx[i]; e.t+=dt;
+    if(e.t>=e.life) R.vfx.splice(i,1);
+  }
+}
+function _vfxBack(x){ const p=x-1; return 1+2.70158*p*p*p+1.70158*p*p; }
+function drawSkillVfx(){
+  if(!R.vfx || !R.vfx.length) return;
+  const g=ctx; g.save();
+  /* v16.12.0 : 큰 그림을 매 프레임 축소해 그리므로 고품질 스무딩은 비싸다 — 이 레이어만 저품질로 */
+  try{ g.imageSmoothingQuality='low'; }catch(e){}
+  for(let i=0;i<R.vfx.length;i++){
+    const e=R.vfx[i], d=VFX_DEF[e.id];
+    if(!d) continue;
+    const im=VFX_IMG[e.id];
+    if(!im || !im.complete || !im.naturalWidth) continue;   /* 아직 로딩 중이면 그리지 않는다 */
+    const L=e.life, t=e.t;
+    const k=clamp(t/L,0,1);
+    const pin=d.enter>0?clamp(t/d.enter,0,1):1;
+    const pout=d.fade>0?clamp((t-(L-d.fade))/d.fade,0,1):0;
+    const mvk=e.mv==='in'?k*k:(1-Math.pow(1-k,1.7));
+    /* 등장 : 빠르게 차오르며 살짝 넘겼다 자리로 / 퇴장 : 부드럽게 번지며 사라진다 */
+    let sc=d.s0+(d.s1-d.s0)*_vfxBack(pin);
+    sc+=d.grow?d.grow*k:0;
+    sc+=d.outGrow?d.outGrow*pout*pout:0;
+    if(d.pulse) sc*=1+0.02*d.pulse*Math.sin(t*d.pulse*3.1+e.seed);
+    let al=e.a*Math.min(1,t/.045)*(1-pout*pout);
+    if(d.flick){ al*=0.42+0.58*Math.abs(Math.sin(t*34+e.seed)); }
+    if(al<=.006) continue;
+    const w0=im.naturalWidth, h0=im.naturalHeight;
+    const H=Math.max(8, e.h*V.S)*sc;
+    const W=H*w0/h0;
+    const px=e.x+(e.dx+(d.dx||0))*V.S*(1-mvk);
+    const py=e.y+(e.dy+(d.dy||0))*V.S*(1-mvk);
+    const ang=(d.rot||0)+e.rot+(d.rotK||0)*k+(d.spin||0)*t;
+    const topY=(d.anchor==='feet')?-H:-H/2;
+    g.save();
+    g.translate(px,py);
+    if(ang) g.rotate(ang);
+    /* 본체(over) → 얕은 광휘(lighter) 두 번 — 색을 살리면서 코어만 빛나게 (흰색으로 타는 것 방지) */
+    g.globalAlpha=al*clamp(d.solid===undefined?.85:d.solid,.1,1);
+    g.drawImage(im,-W/2,topY,W,H);
+    g.globalCompositeOperation='lighter';
+    g.globalAlpha=al*(d.glow===undefined?.30:d.glow);
+    g.drawImage(im,-W/2,topY,W,H);
+    g.restore();
+  }
+  g.restore();
 }
 /* ================= 무기 광채 ================= */
 function weaponGlow(hx,hy,ang,size,col,alpha){
@@ -15988,6 +16141,7 @@ function drawBattle(){
   drawShots();
   drawMeteor();
   drawBlackhole();
+  drawSkillVfx();   /* v16.12.0 : 14종 스킬 VFX 스프라이트 (파티클·잔불보다 아래) */
   drawParts();
   drawSfx();
   drawZaps();
@@ -19555,7 +19709,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.11.4</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.0</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -20715,6 +20869,7 @@ function resetBattleRuntime(){
   R.turretT=0; R.spinT=0; R.auraT=0; R.stormT=0; R.freezeAll=0; R.bossIntro=0;
   R.zaps=[]; R.emberT=0; R.emberTick=0; R.emberN=0; R.blackT=0; R.blackTick=0;
   R.bloodT=0; R.shieldT=0; R.shadowT=0; R.shadowTick=0; R.stride=0;
+  R.vfx=[]; R.vfxT=0;   /* v16.12.0 */
   R.lastHurt=9; R.tapCd=0; R.shake=0; R.flash=0; R.hurt=0; R.killFlash=0;
   R.feverG=0; R.feverT=0; R.hitStop=0;
   R.bossTL=0; R.bossRage=false;
@@ -20913,6 +21068,7 @@ function boot(){
   SFX.setVol(S.sfxVol===undefined?.35:(Number(S.sfxVol)||0));
   fitAppHeight();
   resize();
+  try{ preloadSkillVfx(); }catch(e){}   /* v16.12.0 : 14종 스킬 VFX 스프라이트 사전 로드 */
   buildSkills();
   ensureGachaState();
   setTab('up');
@@ -22191,6 +22347,23 @@ const PATCH_V16113={
     ]}
   ]
 };
+/* v16.12.0 — ✨ 스킬 14종 VFX 대개편 (전체 유저 1회) */
+const PATCH_V16120={
+  v:'v16.12.0 업데이트',
+  date:'2026-12-18',
+  sum:'14종 스킬 연출을 도형 대신 직접 그린 2D 게임 이펙트 그림으로 전부 바꿨습니다. 스킬마다 성격에 맞는 그림이 나타나고, 흔들림·회전·잔광·페이드로 자연스럽게 이어집니다.',
+  sections:[
+    {ic:'✨', t:'스킬 14종 연출 교체', items:[
+      '회전 몽둥이 · 운석 낙하 · 태고의 포효 · 빙결 함정 · 번개 폭풍 · 화염 유성 · 연쇄 번개 · 혹한 빙결 · 대지 강타 · 블랙홀 · 혈광 폭주 · 천둥 심판 · 그림자 연격 · 태고의 수호 — <b>14종 전부</b> 새 그림 연출로 바뀌었습니다.',
+      '그림이 <b>나타나고 → 움직이고 → 잔광을 남기며 사라지는</b> 흐름을 스킬마다 다르게 넣었습니다 (낙하·관통·회전·탄성).',
+      '그림을 바꾸면서 옛 <b>고리·마법진 도형</b>은 스킬이 터지는 동안만 옅게 빠져, 그림이 또렷하게 보입니다.'
+    ]},
+    {ic:'🎮', t:'그대로인 것', items:[
+      '데미지 · 쿨타임 · 판정 · 확률 · 성장 수치는 <b>하나도 바뀌지 않았습니다</b> (연출만 교체).',
+      '발동 속도는 그대로라, 그림 14장은 게임을 켤 때 미리 불러와 끊김 없이 나옵니다.'
+    ]}
+  ]
+};
 /* v16.11.3 — 💎 2등 전사님 밸런스 안내 · 감사 보상 (닉네임이 정확히 '벽사신당유진수지' 인 클라우드 계정에만 1회) */
 const PATCH_RANK2_70K={
   v:'💎 밸런스 패치 안내 · 감사 보상',
@@ -23171,6 +23344,17 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.12.0 : 이번 버전 소식 — 스킬 14종 그림 연출 교체 (전체 유저 1회) */
+  if(M.v16120_patch!=='v16120'){
+    M.v16120_patch='v16120';
+    const has120=M.items.some(function(it){ return it.pnId==='v16120'; });
+    if(!has120){
+      mailAdd({mark:'✨', kind:'patch', t:'✨ v16.12.0 업데이트 안내', pn:PATCH_V16120, pnId:'v16120',
+        m:'스킬 14종 연출을 직접 그린 2D 이펙트 그림으로 전부 교체했습니다!', rw:{crystal:12, tk:2}, days:3650});
+      later(.9,function(){ toast('📬 v16.12.0 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.11.3 : 2등 전사님(벽사신당유진수지) 밸런스 안내 · 감사 보상 70,000 다이아 (1회)
      게스트가 닉네임만 같게 적어 받지 못하도록 클라우드 계정 로그인(_cloudNick)일 때만 지급한다. */
   if(M.vip_byeoksa_rank2_70k!=='1'){
@@ -23758,6 +23942,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     accRates:accRates, ACC_RAR_GRADE:ACC_RAR_GRADE, WGRADE_TIER:WGRADE_TIER, ACC_GRADE_TIER:ACC_GRADE_TIER, isWBoundary:wBoundary, isABoundary:aBoundary,
     ACC_TIER_MAX:ACC_TIER_MAX, DAY_REWARDS:DAY_REWARDS, MISSIONS:MISSIONS, accGradeInfo:accGradeInfo, killBoss:killBoss, accArtURL:accArtURL,
     EVT_SHOP:EVT_SHOP, ACH_ROWS:ACH_ROWS, castSkill:castSkill, SKILL_ELEM:ELEM, R_RUNTIME:function(){ return R; }, addSfxTest:addSfx,
+    /* v16.12.0 : 스킬 VFX 스프라이트 검증용 */ skVfx:skVfx, VFX_IMG:VFX_IMG, VFX_DEF:VFX_DEF, vfxReady:vfxReady, preloadSkillVfx:preloadSkillVfx, drawSkillVfx:drawSkillVfx,
     evtBuy:evtBuy, evtShopBought:evtShopBought, evtTabBadges:evtTabBadges, renderDaily:renderDaily,
     unlockPillHTML:unlockPillHTML, panelGear:panelGear, crystalCount:crystalCount, addCrystal:addCrystal,
     crystalOpen:crystalOpen, tierLocked:tierLocked, GEAR_UNLOCKS:GEAR_UNLOCKS, SUMMON_CAP_TIER:SUMMON_CAP_TIER,
