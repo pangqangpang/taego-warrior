@@ -7789,7 +7789,7 @@ function castSkill(id){
       addDecal('scorch', mx, V.GY+3, 18, '', 2.0);
       addGroundShock(mx, V.GY-2*V.S, 'rgba(200,238,255,.9)', 1.2);
       addSfx('elem', mx, my, {el:'light', size:46*V.S, life:.5});
-      skVfx('storm', mx, V.GY+2*V.S, {anchor:'feet', h:430, a:.9});   /* v16.12.0 : 낙뢰 줄기를 그림 스프라이트로 */
+      skVfx('storm', mx, V.GY+2*V.S, {anchor:'feet', h:(V.H*.40)/V.S, a:.9});   /* v16.12.0 : 낙뢰 줄기를 그림 스프라이트로 (화면 높이 기준) */
       sparks(mx, my, 8, '#EAF6FF', 210);
     }
     shakeIt(6);
@@ -7998,7 +7998,7 @@ function castSkill(id){
       if(i===0){
         let _sx=0; for(let q=0;q<t2.length;q++) _sx+=t2[q].x;
         _sx=_sx/Math.max(1,t2.length);
-        skVfx('judge', _sx, V.GY+3*V.S, {anchor:'feet', h:V.H*.44, a:.9});
+        skVfx('judge', _sx, V.GY+3*V.S, {anchor:'feet', h:V.H*.41, a:.9});
       }
       addSfx('saintring', mx, V.GY-2*V.S, {size:70*V.S, life:.55, col:'rgba(255,238,170,.95)'});
       addSfx('ringsharp', mx, V.GY-2*V.S, {size:110*V.S, life:.46, col:'rgba(255,240,170,.95)', col2:'rgba(255,255,225,.85)'});
@@ -8195,7 +8195,7 @@ function tickBattle(dt){
         /* v16.9.0 : 한 번의 낙뢰 = 다단 지그재그 줄기 + 뇌운 번쩍임 + 지면 전격 아크 */
         if(!vfxReady('storm')) R.bolts.push({x:m.x+rnd(-6,6)*V.S, y:V.GY, t:0, life:.34,
           seed:rnd(0,6.28), w:1.05, h:V.H*.96, col:'rgba(150,215,255,.95)'});
-        skVfx('storm', m.x, V.GY+2*V.S, {anchor:'feet', h:400, a:.86});   /* v16.12.0 : 폭풍 8연타마다 낙뢰 스프라이트 */
+        skVfx('storm', m.x, V.GY+2*V.S, {anchor:'feet', h:(V.H*.38)/V.S, a:.86});   /* v16.12.0 : 폭풍 8연타마다 낙뢰 스프라이트 */
         if(R.stormCloud) R.stormCloud.flash=1;
         flashIt(.07);
         addSfx('arcring', m.x, V.GY-2*V.S, {size:(46+rnd(0,10))*V.S, life:.4,
