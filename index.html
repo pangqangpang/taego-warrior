@@ -10058,9 +10058,9 @@ const cv=$('cv');
 let ctx=cv?cv.getContext('2d'):null;
 const cvD=$('cvD');
 const ctxD=cvD?cvD.getContext('2d'):null;
-/* v16.11.1 : 캔버스 그리기 품질 — 확대/축소 시 부드럽게 (태블릿·폰 동일) */
-try{ if(ctx){ ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; } }catch(e){}
-try{ if(ctxD){ ctxD.imageSmoothingEnabled=true; ctxD.imageSmoothingQuality='high'; } }catch(e){}
+/* v16.11.2 : 캔버스 그리기 품질 — 태블릿(wide)은 기본값(low) 유지, 폰만 resize() 에서 high */
+try{ if(ctx){ ctx.imageSmoothingEnabled=true; } }catch(e){}
+try{ if(ctxD){ ctxD.imageSmoothingEnabled=true; } }catch(e){}
 let lastW=0, lastH=0, lastSig='';
 /* 히어로/몬스터 크기 : 화면 비율과 무관하게 폭 34% · 높이 36% 를 넘지 않게 (보스 2배도 잘리지 않게) */
 function viewScale(w,h){
@@ -10088,10 +10088,11 @@ function resize(){
   if(!cv || !ctx) return;
   const r=cv.getBoundingClientRect();
   const w=Math.max(1,r.width), h=Math.max(1,r.height);
-  /* v16.11.1 : 태블릿(레노버 샤오신 패드 등)도 폰과 똑같이 2배 해상도로 그린다.
-     (v16.11.0 까지는 넓은 화면에서 DPR 을 1.0~1.15 로 낮춰 전투 화면이 뿌옇게 보였다) */
+  const area=w*h;
+  /* v16.11.2 : 태블릿 렉 제거 — v16.11.0 의 가벼운 DPR 상한으로 원복 (그림 아이콘만 유지) */
   const wide=(w>=720);
-  DPR=Math.min(2, (window.devicePixelRatio||1));
+  const dprMax=wide ? ((w>=1000 || area>=900000) ? 1.0 : 1.15) : 2;
+  DPR=Math.min(dprMax, (window.devicePixelRatio||1));
   /* perf-lite 는 CSS 애니메이션만 끄고 캔버스 해상도·그리기 품질과는 무관하다 */
   try{ document.body.classList.toggle('perf-lite', wide); }catch(e){}
   /* v15.1 : 상단 스테이지 카드와 하단 스킬바·보스바 사이의 '실제 보이는 밴드' */
@@ -10107,8 +10108,8 @@ function resize(){
   if(Math.abs(w-lastW)<.5 && Math.abs(h-lastH)<.5 && cv.width && !vsChanged && sig===lastSig) return;
   lastW=w; lastH=h; lastSig=sig;
   cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR);
-  /* v16.11.1 : 캔버스 폭·높이를 바꾸면 컨텍스트 상태가 초기화되므로 매번 다시 켠다 */
-  try{ ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; }catch(e){}
+  /* v16.11.2 : 컨텍스트 상태가 초기화되므로 다시 켠다. 태블릿(wide)은 기본 스무딩(low) 유지 */
+  try{ ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality=wide?'low':'high'; }catch(e){}
   V.W=w; V.H=h; V.S=vs;
   /* v16.1 : 유닛 발밑에 땅이 남도록 바닥선을 조금 올린다 */
   V.GY=Math.max(band.top+90, band.bottom - Math.min(66, Math.max(16,(band.bottom-band.top)*0.14)));
@@ -10140,12 +10141,12 @@ function resizeDun(){
   if(!cvD || !ctxD) return;
   const r=cvD.getBoundingClientRect();
   const w=Math.max(1,r.width), h=Math.max(1,r.height);
-  const dpr=Math.min(2,window.devicePixelRatio||1);   /* v16.11.1 : 폰·태블릿 모두 2배 기준 */
+  const dpr=Math.min((w>=720?1.15:2.5),window.devicePixelRatio||1);   /* v16.11.2 : 태블릿은 v16.11.0 상한(1.15)으로 원복 */
   D.dpr=dpr;
   cvD.width=Math.round(w*dpr);
   cvD.height=Math.round(h*dpr);
-  /* v16.11.1 : 크기 변경으로 초기화된 컨텍스트 상태를 다시 켠다 */
-  try{ ctxD.imageSmoothingEnabled=true; ctxD.imageSmoothingQuality='high'; }catch(e){}
+  /* v16.11.2 : 크기 변경으로 초기화된 컨텍스트 상태를 다시 켠다. 태블릿은 기본 스무딩(low) 유지 */
+  try{ ctxD.imageSmoothingEnabled=true; ctxD.imageSmoothingQuality=(w>=720?'low':'high'); }catch(e){}
   D.W=w; D.H=h; D.S=clamp(h/620,.6,1.8);
 }
 let CTX=null;
@@ -19375,7 +19376,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.11.1</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.11.2</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
