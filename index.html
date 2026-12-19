@@ -9177,9 +9177,9 @@ const D={on:false, mode:'mammoth', t:0, limit:30, dmg:0, maxHp:0, hp:0, floor:1,
   gim:null, trialStart:1, trialCleared:0, trialResult:null};
 const KEYMAX=3;
 const KEYMS=20*60*1000;
-const GOLD_TIER_MAX=30;
-const EXP_TIER_MAX=30;
-const CRY_TIER_MAX=30;
+const GOLD_TIER_MAX=100;   /* v16.12.5 : 던전 3종 30단계 → 100단계 확장 */
+const EXP_TIER_MAX=100;
+const CRY_TIER_MAX=100;
 /* =====================================================================
    v16.11.0 · 던전 3종(골드·경험치·고대 결정) — '단계별 고정 보상 + 고정 체력' 개편
    · 예전: 보상이 현재 스테이지(monCoin·lvNeed·bestStage)와 입힌 피해에 비례, 체력도 처음 연 시점의 DPS 에 고정(anchor)
@@ -9193,16 +9193,21 @@ const DUN_TIER_MUL=4;
 /* v16.11.2 : 던전 난이도 상향 — 보스 체력 기본값 2배 (보상은 그대로) */
 const DUN_HP_GOLD_BASE=1000, DUN_HP_EXP_BASE=900;
 const DUN_HP_CRY_BASE=1000*Math.pow(4,30);         /* 1.153×10^21 */
-function dunTierHp(mode,t){
-  t=clamp(Math.floor(Number(t)||1),1,30);
-  const b=(mode==='crystal')?DUN_HP_CRY_BASE:(mode==='exp'?DUN_HP_EXP_BASE:DUN_HP_GOLD_BASE);
-  const v=b*Math.pow(DUN_TIER_MUL,t-1);
-  return Math.round(isFinite(v)?v:1e300);
+const DUN_SAFE_MAX=1e300;   /* v16.12.5 : 100단계 확장 — Infinity/NaN 없이 이 값으로 안전 상한 */
+function dunSafeNum(v){
+  if(!isFinite(v) || isNaN(v) || v>DUN_SAFE_MAX) return DUN_SAFE_MAX;
+  return Math.round(v);
 }
-/* 단계별 고정 보상 (단계 T → 정해진 값 하나) */
-function goldTierReward(t){ t=clamp(Math.floor(Number(t)||1),1,30); return Math.round(1000*Math.pow(4,t-1)); }      /* 🦴 1단계 1,000 → 30단계 2.88×10^20 */
-function expTierReward(t){ t=clamp(Math.floor(Number(t)||1),1,30); return Math.round(100*Math.pow(3.45,t-1)); }      /* 📘 1단계 100 → 30단계 3.9×10^17 (약 0.35레벨) */
-function cryTierReward(t){ t=clamp(Math.floor(Number(t)||1),1,30); return Math.round(15*Math.pow(1.08,t-1)); }       /* 🧿 1단계 15 → 30단계 140 */
+function dunTierCap(mode){ return mode==='crystal'?CRY_TIER_MAX:(mode==='exp'?EXP_TIER_MAX:GOLD_TIER_MAX); }
+function dunTierHp(mode,t){
+  t=clamp(Math.floor(Number(t)||1),1,dunTierCap(mode));
+  const b=(mode==='crystal')?DUN_HP_CRY_BASE:(mode==='exp'?DUN_HP_EXP_BASE:DUN_HP_GOLD_BASE);
+  return dunSafeNum(b*Math.pow(DUN_TIER_MUL,t-1));
+}
+/* 단계별 고정 보상 (단계 T → 정해진 값 하나). v16.12.5 : 1~30단계 값은 그대로, 31~100단계는 같은 곱셈으로 이어진다 */
+function goldTierReward(t){ t=clamp(Math.floor(Number(t)||1),1,GOLD_TIER_MAX); return dunSafeNum(1000*Math.pow(4,t-1)); }
+function expTierReward(t){ t=clamp(Math.floor(Number(t)||1),1,EXP_TIER_MAX); return dunSafeNum(100*Math.pow(3.45,t-1)); }
+function cryTierReward(t){ t=clamp(Math.floor(Number(t)||1),1,CRY_TIER_MAX); return dunSafeNum(15*Math.pow(1.08,t-1)); }
 function cdState(){
   if(!S.cd || typeof S.cd!=='object') S.cd={tier:1,best:0};
   S.cd.tier=clamp(Math.floor(Number(S.cd.tier)||1),1,CRY_TIER_MAX);
@@ -9279,10 +9284,11 @@ function dungeonLimitSec(mode){
    · 기준값은 저장된 뒤 다시 계산하지 않는다 → 전사가 강해지면 아래 단계는 점점 더 쉬워진다.
    · best·티켓·재화는 건드리지 않는다(세이브 호환). */
 const DUN_TIER_STEP=1.45;
-const DUN_TIER_CAP=30;
+const DUN_TIER_CAP=100;   /* v16.12.5 : 던전 3종 100단계 확장 (GOLD·EXP·CRY 모두 100) */
 function dunTierNow(mode){
   if(mode==='crystal') return clamp(cdState().tier||1,1,CRY_TIER_MAX);
-  return clamp(mode==='exp'?(S.xd.tier||1):(S.gd.tier||1),1,DUN_TIER_CAP);
+  if(mode==='exp') return clamp(S.xd.tier||1,1,EXP_TIER_MAX);
+  return clamp(S.gd.tier||1,1,GOLD_TIER_MAX);
 }
 function dunAnchor(mode){
   if(!S.dun || typeof S.dun!=='object') S.dun={keys:0,keyAt:0,best:0,runs:0,meatBest:0};
@@ -9347,7 +9353,7 @@ function startDungeon(mode){
   D.maxHp=(mode==='trial')? trialFloorHp(D.trialStart) : dungeonMaxHp(mode); D.hp=D.maxHp;
   D.parts=[]; D.texts=[]; D.rings=[]; D.hit=0; D.shake=0; D.atkT=0; D.combo=0; D.time=0; D.intro=1.2;
   D.floor=S.tower.floor||1;
-  D.tier = mode==='gold' ? (S.gd.tier||1) : (mode==='exp' ? (S.xd.tier||1) : (mode==='crystal' ? (cdState().tier||1) : (S.raid.tier||1)));
+  D.tier = mode==='gold' ? (S.gd.tier||1) : (mode==='exp' ? (S.xd.tier||1) : (mode==='crystal' ? (cdState().tier||1) : (mode==='promo' ? (S.promo.tier||1) : (S.raid.tier||1))));   /* v16.12.5 : 승급전은 승급 단계로 보스 공격·연출 계산 */
   D.chests=0; D.phases=0; D.loot={gems:0,coins:0,meat:0}; D.milestones=[];
   D.fdmg=0;   /* v16.5.3 : 층별 달성도 */
   D.swing=9; D.castT=2.4; D.cast=0; D.flyers=[]; D.slashes=[]; D.ph=1; D.shield=0; D.shieldMax=0;
@@ -10039,6 +10045,7 @@ function endDungeon(){
     const cb=(D.gim&&D.gim.cryBonus)?Math.min(6,D.gim.cryBonus):0;
     const _cFull=cryTierReward(T);
     const got=addCrystal(Math.max(1, (cleared?_cFull:Math.round(_cFull*pctC*.5)))+cb);
+    cry=got;   /* v16.12.5 : 결과창 🧿 획득량 표시 — 예전에는 cry 변수를 채우지 않아 🧿 +0 으로 보였다 */
     gems=cleared?800:500;                     /* v16.7.1 : 고대 결정 던전 800💎 */
     S.dun.cryRuns=(S.dun.cryRuns||0)+1;
     if(cleared){
@@ -18516,20 +18523,24 @@ function panelContent(){
   const dIdx=dayNextIdx();
   /* v15.1 : 7일 출석은 우측 퀵 독(📅 출석)으로 일원화 → 컨텐츠 안의 중복 배너 제거 */
   if(sub==='dun'){
+    /* v16.12.5 : 카드 기록 문구 — 100단계 상한에 닿으면 '최고 100단계 달성'으로 표시 (31·101단계 표기 방지) */
+    const gBest=clamp(Math.floor(Number(S.gd.best)||0),0,GOLD_TIER_MAX);
+    const xBest=clamp(Math.floor(Number(S.xd.best)||0),0,EXP_TIER_MAX);
+    const cBest=clamp(Math.floor(Number(cdState().best)||0),0,CRY_TIER_MAX);
     h+='<div class="tkRow">'+tickChipHTML('g')+tickChipHTML('x')+(crystalOpen()?tickChipHTML('c'):'')+'</div>';
     h+=contentCard({emo:'🪙',name:'골드 던전',mode:'gold',badge:'🪙 '+tickCount('g'),badgeCls:'tkGold',can:tickCount('g')>0,cls:'hot',
       desc:'🪙 <b>황금 갑주 맘모스</b>를 28초간 공략해 <b>단계 고정 🦴 코인</b>을 획득합니다. 🪙 <b>황금 고블린</b>을 탭하면 코인 보너스!',
-      rec:'최고 '+((S.gd.best||0)?(S.gd.best+'단계'):'미클리어')+' · 다음 '+((S.gd.best||0)+1)+'단계 도전 가능'});
+      rec:'최고 '+(gBest?(gBest+'단계'):'미클리어')+(gBest>=GOLD_TIER_MAX?' 달성':' · 다음 '+(gBest+1)+'단계 도전 가능')});
     h+=contentCard({emo:'📘',name:'경험치 던전',mode:'exp',badge:'📘 '+tickCount('x'),badgeCls:'tkExp',can:tickCount('x')>0,cls:'hot2',
       desc:'📘 <b>지혜의 토템 거신</b>을 25초간 공략해 <b>단계 고정 전사 EXP</b>를 획득합니다. 📘 <b>경험치 수정</b>을 탭하면 EXP·공속 버프!',
-      rec:'최고 '+((S.xd.best||0)?(S.xd.best+'단계'):'미클리어')+' · 지금 Lv.'+lvState().n});
+      rec:'최고 '+(xBest?(xBest+'단계'):'미클리어')+(xBest>=EXP_TIER_MAX?' 달성':'')+' · 지금 Lv.'+lvState().n});
     /* v16.4.5 : 시련의 탑은 '시련' 탭으로 이동 (던전 탭에서는 뺐다) */
     /* v16.4.4 : 🧿 고대 결정 던전 (스테이지 4000 개방) · v16.11.0 단계제 */
     if(crystalOpen()){
       const _tc=tickCount('c');
       h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:tickIcon('c')+' '+_tc+'장',badgeCls:'tkCry',can:_tc>0,cls:'hot2',
         desc:'🧿 <b>수정 결정 골렘</b>을 30초간 공략해 <b>단계 고정 🧿 고대 결정</b>을 획득합니다. 🧿 <b>맥동 방어막</b>을 깨면 과부하 폭발!<br>'+tickIcon('c')+' <b>하루 3장 충전</b> · 입장/소탕 '+tickIcon('c')+' 1장',
-        rec:'최고 '+((cdState().best||0)?(cdState().best+'단계'):'미클리어')+' · 다음 '+(Math.min(CRY_TIER_MAX,(cdState().best||0)+1))+'단계 · 보유 🧿 '+fmtS(crystalCount())});
+        rec:'최고 '+(cBest?(cBest+'단계'):'미클리어')+(cBest>=CRY_TIER_MAX?' 달성':' · 다음 '+Math.min(CRY_TIER_MAX,cBest+1)+'단계')+' · 보유 🧿 '+fmtS(crystalCount())});
     } else {
       h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🔒 스테이지 '+CRYSTAL_STAGE,can:false,cls:'lock',
         desc:'🧿 <b>수정 결정 골렘</b>을 30초간 공략해 <b>단계 고정 🧿 고대 결정</b>을 획득합니다. '+tickIcon('c')+' <b>하루 3장 충전</b> · 입장/소탕 '+tickIcon('c')+' 1장',
@@ -20120,7 +20131,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.4</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.5</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -20601,8 +20612,14 @@ function renderDungeonInfo(mode){
   const isCry=(mode==='crystal');   /* v16.6.1 : 🧿 고대 결정 던전은 전용 티켓(c)을 쓴다 */
   const isTier=(mode==='gold'||mode==='exp'||mode==='crystal');   /* v16.11.0 : 고대 결정 던전도 단계제 */
   const tkK= isCry?'c':(mode==='gold'?'g':'x');
-  const dT= mode==='gold'?(S.gd.tier||1):(mode==='exp'?(S.xd.tier||1):(isCry?(cdState().tier||1):0));
-  const best= mode==='gold'?(S.gd.best||0):(mode==='exp'?(S.xd.best||0):(isCry?(cdState().best||0):0));
+  const tMax= isCry?CRY_TIER_MAX:(mode==='gold'?GOLD_TIER_MAX:(mode==='exp'?EXP_TIER_MAX:0));   /* v16.12.5 : 100단계 상한 */
+  let dT=0, best=0;
+  if(isTier){
+    const _rawT=mode==='gold'?(S.gd.tier||1):(mode==='exp'?(S.xd.tier||1):(cdState().tier||1));
+    const _rawB=mode==='gold'?(S.gd.best||0):(mode==='exp'?(S.xd.best||0):(cdState().best||0));
+    dT=clamp(Math.floor(Number(_rawT)||1),1,tMax);
+    best=clamp(Math.floor(Number(_rawB)||0),0,tMax);
+  }
   const tk= mode==='gold'?tickCount('g'):(mode==='exp'?tickCount('x'):(isCry?tickCount('c'):0));
   let rec='';
   if(mode==='mammoth') rec='최고 피해 <b>'+fmt(S.dun.best||0)+'</b>';
@@ -20626,7 +20643,7 @@ function renderDungeonInfo(mode){
     h+='<div class="tierRow">'+
        '<button data-act="tierchg" data-m="'+mode+'" data-d="-1" class="'+(dT<=1?'no':'')+'" aria-label="단계 내리기">−</button>'+
        '<span class="tl">도전 단계</span><span class="tn">Lv.'+dT+'</span>'+
-       '<button data-act="tierchg" data-m="'+mode+'" data-d="1" class="'+(dT>best?'no':'')+'" aria-label="단계 올리기">＋</button></div>';
+       '<button data-act="tierchg" data-m="'+mode+'" data-d="1" class="'+(dT>best||dT>=tMax?'no':'')+'" aria-label="단계 올리기">＋</button></div>';   /* v16.12.5 : 100단계 상한에서는 ＋ 비활성 표시 */
   }
   h+='<div class="dl"><b>제한 시간</b><span>'+d.time+'</span><b>보상</b><span>'+d.reward+'</span>'+
      '<b>기록</b><span>'+rec+'</span>'+
@@ -22950,6 +22967,46 @@ const PATCH_V16122={
     ]}
   ]
 };
+/* v16.12.4 — 🛠️ 던전 전용 수호자 · 스테이지 스와이프 (전체 유저 1회) */
+const PATCH_V16124={
+  v:'v16.12.4 업데이트',
+  date:'2026-12-19',
+  sum:'던전 3종마다 전용 수호자와 배경을 새로 넣고, 스테이지 선택을 좌우 스와이프와 빠른 이동으로 바꿨습니다.',
+  sections:[
+    {ic:'👹', t:'던전 전용 수호자 · 배경', items:[
+      '🪙 골드 던전은 <b>황금 갑주 맘모스</b>, 📘 경험치 던전은 <b>지혜의 토템 거신</b>, 🧿 고대 결정 던전은 <b>수정 결정 골렘</b>이 등장합니다.',
+      '던전마다 전용 배경과 보상 드랍 연출, 맞았을 때의 타격감을 넣어 일반 스테이지와 분위기를 나눴습니다.'
+    ]},
+    {ic:'🗺️', t:'스테이지 선택 개편', items:[
+      '좌우로 밀거나 ◀ ▶ 화살표로 이전·다음 스테이지를 넘길 수 있습니다.',
+      '10단계 구간 · −100/−10/−1/+1/+10/+100 · 문명 점프 · 번호 직접 입력으로 1~20만 스테이지를 빠르게 이동합니다.'
+    ]},
+    {ic:'📬', t:'우편 · 운영자', items:[
+      '운영자 우편을 받으면 수령 기록이 남아, 운영자가 수령 여부를 확인할 수 있습니다.',
+      '우편함을 열거나 게임으로 돌아올 때 운영자 우편을 바로 확인합니다.'
+    ]}
+  ]
+};
+/* v16.12.5 — 🪜 던전 3종 100단계 확장 · 컨텐츠 전수 점검 (전체 유저 1회) */
+const PATCH_V16125={
+  v:'v16.12.5 업데이트',
+  date:'2026-12-19',
+  sum:'골드 · 경험치 · 고대 결정 던전이 모두 100단계까지 열렸습니다. 컨텐츠 5종을 전수 점검해 표기와 동작을 맞추고, 우편함 업데이트 내역을 최신 버전까지 채웠습니다.',
+  sections:[
+    {ic:'🪜', t:'던전 3종 100단계 확장', items:[
+      '🪙 골드 · 📘 경험치 · 🧿 고대 결정 던전의 최고 단계가 <b>30단계 → 100단계</b>로 늘어났습니다.',
+      '1~30단계의 보상과 체력은 그대로이고, 31~100단계는 단계마다 오르는 보상·체력이 이어집니다.',
+      '최고 단계에 도달하면 던전 카드에 <b>최고 100단계 달성</b>으로 표시됩니다.'
+    ]},
+    {ic:'🔍', t:'컨텐츠 전수 점검', items:[
+      '컨텐츠 탭 5종(던전 · 시련 · 승급 · DPS · 토벌)의 입장 · 소탕 · 다음 단계 · 한 번 더 · 나가기 버튼과 보상 · 티켓 · 열쇠 차감을 하나하나 확인해 고쳤습니다.',
+      '승급전 보스의 공격력과 연출이 승급 단계에 맞게 계산되도록 바로잡았습니다.'
+    ]},
+    {ic:'📋', t:'우편함 업데이트', items:[
+      '우편함 <b>업데이트</b> 탭에 v16.12.4 · v16.12.5 업데이트 내역이 추가됩니다.'
+    ]}
+  ]
+};
 /* v16.11.3 — 💎 2등 전사님 밸런스 안내 · 감사 보상 (닉네임이 정확히 '벽사신당유진수지' 인 클라우드 계정에만 1회) */
 const PATCH_RANK2_70K={
   v:'💎 밸런스 패치 안내 · 감사 보상',
@@ -23956,6 +24013,28 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.12.4 : 이번 버전 소식 — 던전 전용 수호자·배경 · 스테이지 스와이프 (전체 유저 1회) */
+  if(M.v16124_patch!=='v16124'){
+    M.v16124_patch='v16124';
+    const has124=M.items.some(function(it){ return it.pnId==='v16124'; });
+    if(!has124){
+      mailAdd({mark:'🛠️', kind:'patch', t:'🛠️ v16.12.4 업데이트 안내', pn:PATCH_V16124, pnId:'v16124',
+        m:'던전 전용 수호자·배경 · 스테이지 좌우 스와이프와 빠른 이동 · 운영자 우편 수령 기록!', rw:{g:3000}, days:3650});
+      later(.9,function(){ toast('📬 v16.12.4 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.12.5 : 이번 버전 소식 — 던전 3종 100단계 확장 · 컨텐츠 전수 점검 (전체 유저 1회) */
+  if(M.v16125_patch!=='v16125'){
+    M.v16125_patch='v16125';
+    const has125=M.items.some(function(it){ return it.pnId==='v16125'; });
+    if(!has125){
+      mailAdd({mark:'🪜', kind:'patch', t:'🪜 v16.12.5 업데이트 안내', pn:PATCH_V16125, pnId:'v16125',
+        m:'던전 3종 100단계 확장 · 컨텐츠 5종 전수 점검 · 우편함 업데이트 내역 추가!', rw:{g:3000, crystal:12, tk:2}, days:3650});
+      later(.9,function(){ toast('📬 v16.12.5 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.11.3 : 2등 전사님(벽사신당유진수지) 밸런스 안내 · 감사 보상 70,000 다이아 (1회)
      게스트가 닉네임만 같게 적어 받지 못하도록 클라우드 계정 로그인(_cloudNick)일 때만 지급한다. */
   if(M.vip_byeoksa_rank2_70k!=='1'){
@@ -24575,7 +24654,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     dGimTapWorld:dGimTapWorld, dGimSpawnGold:dGimSpawnGold, dGimSpawnExp:dGimSpawnExp, dGimHitActive:dGimHitActive,
     dGimInterrupt:dGimInterrupt, dGimStartPat:dGimStartPat, dGimFirePat:dGimFirePat, dGimCrystalBreak:dGimCrystalBreak,
     tickDGim:tickDGim, weaponCmp:weaponCmp, accCmpOf:accCmpOf, statNextN:statNextN, fmtCmpPct:fmtCmpPct, fmtMul:fmtMul,
-    PATCH_V1660:PATCH_V1660, PATCH_V1661:PATCH_V1661, TICKDAILY_C:TICKDAILY_C,
+    PATCH_V1660:PATCH_V1660, PATCH_V1661:PATCH_V1661, PATCH_V16124:PATCH_V16124, PATCH_V16125:PATCH_V16125, TICKDAILY_C:TICKDAILY_C,
     /* v16.7.0 : 검증용 — 클라우드 충돌 방지 · 비밀번호 보안 */
     PATCH_V1670:PATCH_V1670, PATCH_V1671:PATCH_V1671, PATCH_V1681:PATCH_V1681, PATCH_V1690:PATCH_V1690, PATCH_V1691:PATCH_V1691, ACC_TIER_MAX52:function(){ return ACC_TIER_MAX; },
     accCloudSave:accCloudSave, accLink:accLink, accLogin:accLogin, accSignup:accSignup,
