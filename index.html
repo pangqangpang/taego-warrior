@@ -3647,6 +3647,115 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 .stgCell10.lock{opacity:.38;color:var(--dim);background:var(--bg2)}
 .stgCell10 .crown{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--gem);box-shadow:0 0 5px rgba(110,200,240,.9)}
 </style>
+<style id="v16126-stagebar">
+/* ================= v16.12.6 · 스테이지 선택 — 컴팩트 슬라이더 바 (①안) ================= */
+.sbTopRow{display:flex;align-items:center;justify-content:space-between;margin:0 1px 6px;min-height:22px}
+.sbTopK{font:700 10px Pretendard,sans-serif;color:var(--muted);letter-spacing:.02em}
+.sbRoadBtn{position:relative;display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 9px;border-radius:8px;
+  background:linear-gradient(180deg,#332920,#241C14);border:1px solid #58422C;color:#EBD3A8;font:700 9.5px Pretendard,sans-serif;
+  box-shadow:inset 0 1px 0 rgba(255,228,180,.12),inset 0 -2px 0 rgba(0,0,0,.4),0 1px 0 #120D08}
+.sbRoadBtn:active{transform:translateY(1px)}
+.sbRoadBtn .n{min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:var(--red);color:#fff;
+  font:700 8px/14px Pretendard,sans-serif;text-align:center;margin-left:1px}
+.sbSum{position:relative;display:flex;align-items:center;gap:9px;padding:7px 10px 7px 12px;border-radius:13px;overflow:hidden;
+  background:linear-gradient(120deg,#2E261C,#1C1712);border:1px solid #54402A;
+  box-shadow:inset 0 1px 0 rgba(255,232,190,.10),inset 0 -2px 0 rgba(0,0,0,.35),0 2px 4px rgba(0,0,0,.3)}
+.sbSum::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 90% 0%,rgba(217,168,85,.2),transparent 58%)}
+.sbNum{display:flex;align-items:baseline;gap:2px;position:relative;z-index:1;flex:0 0 auto}
+.sbNum b{font:800 29px/1.05 var(--mono);color:#FFE1A0;letter-spacing:-.8px;font-variant-numeric:tabular-nums;
+  text-shadow:0 2px 12px rgba(240,180,62,.3)}
+.sbNum small{font:700 9.5px Pretendard,sans-serif;color:var(--muted);margin-left:2px}
+.sbSum.wide .sbNum b{font-size:22px;letter-spacing:-.6px}
+.sbSum.wide .sbMeta .t{font-size:10.5px}
+.sbSum.wide .sbMeta .s{font-size:8.5px}
+.sbMeta{position:relative;z-index:1;min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:2px}
+.sbMeta .t{font:800 11.5px Pretendard,sans-serif;color:#F2DEC0;display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden}
+.sbMeta .t .dot{color:#7E6B57;font-weight:700}
+.sbMeta .t em{font-style:normal;font:800 8.5px Pretendard,sans-serif;color:#2B1905;background:var(--tf-gold);border:1px solid #F8E2AC;
+  border-radius:5px;padding:1px 4px;margin-left:1px;letter-spacing:.02em}
+.sbMeta .s{font:600 9px Pretendard,sans-serif;color:#A7917A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sbMeta .s b{color:#E5C384;font-weight:700}
+.sbBest{margin-left:auto;position:relative;z-index:1;flex:0 0 auto;text-align:center;padding:3px 7px;border-radius:8px;
+  background:rgba(0,0,0,.32);border:1px solid rgba(217,168,85,.32);line-height:1.15;cursor:pointer}
+.sbBest:active{transform:scale(.95)}
+.sbBest i{display:block;font-style:normal;font-size:8.5px;color:#A7917A;font-weight:600}
+.sbBest b{font:800 10.5px var(--mono);color:var(--gold2)}
+/* 가로 슬라이더 바 */
+.sbSlRow{display:flex;align-items:center;gap:6px;margin-top:10px}
+.sbArr{flex:0 0 42px;height:64px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#332920,#241C14);border:1px solid #58422C;color:#EBD3A8;
+  box-shadow:inset 0 1px 0 rgba(255,228,180,.12),inset 0 -2px 0 rgba(0,0,0,.4),0 2px 0 #120D08,0 4px 7px rgba(0,0,0,.32)}
+.sbArr:active{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.55)}
+.sbArr .ar{font-size:14px;line-height:1}
+.sbArr em{font-style:normal;display:block;font:700 7.5px Pretendard,sans-serif;color:#A7917A;margin-top:1px;letter-spacing:.02em}
+.sbTrackWrap{flex:1 1 auto;position:relative;height:64px;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+.sbTrack{position:absolute;left:0;right:0;top:7px;height:27px;border-radius:14px;overflow:hidden;
+  background:var(--tf-groove);border:1px solid rgba(217,168,85,.34);box-shadow:inset 0 2px 3px rgba(0,0,0,.72)}
+.sbFill{position:absolute;left:2px;top:2px;bottom:2px;width:0;border-radius:11px;
+  background:linear-gradient(180deg,#F2D08B 0%,#DCAC59 34%,#BA843A 72%,#9A6A23 100%);
+  box-shadow:inset 0 1px 0 rgba(255,250,230,.68),inset 0 -2px 0 rgba(84,52,12,.45)}
+.sbFill::after{content:'';position:absolute;inset:0;border-radius:11px;
+  background:repeating-linear-gradient(90deg,rgba(74,44,12,0) 0 23px,rgba(70,42,10,.5) 23px 25px,rgba(255,238,196,0) 25px 27px)}
+.sbTicks{position:absolute;left:0;right:0;top:0;height:64px;pointer-events:none}
+.sbTick{position:absolute;top:8px;width:2px;height:25px;margin-left:-1px;border-radius:1px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(84,52,16,.72),rgba(84,52,16,.4));box-shadow:1px 0 0 rgba(255,240,200,.28);z-index:2}
+.sbKnob{position:absolute;top:20.5px;width:44px;height:44px;margin-left:-22px;margin-top:-22px;border-radius:50%;z-index:4;pointer-events:none;
+  background:radial-gradient(circle at 36% 28%,#FFF6D8 0%,#F3CD82 34%,#CE9444 68%,#8C5A1C 100%);
+  border:1.5px solid #FFE9B8;
+  box-shadow:0 0 0 3px rgba(217,168,85,.24),0 0 14px rgba(240,190,90,.55),0 3px 6px rgba(0,0,0,.55),inset 0 -2px 2px rgba(84,52,12,.5);
+  display:grid;place-items:center}
+.sbKnob i{display:block;width:14px;height:17px;border-radius:2px;opacity:.8;
+  background:repeating-linear-gradient(90deg,#7A4E18 0 2px,transparent 2px 5px)}
+.sbCivRow{position:absolute;left:0;right:0;top:43px;height:21px;pointer-events:none}
+.sbCivTick{position:absolute;top:0;width:2px;height:5px;margin-left:-1px;border-radius:1px;background:#6E5A44}
+.sbCivTick.on{background:#D9A855;box-shadow:0 0 5px rgba(217,168,85,.8)}
+.sbCivTick.key{height:7px;background:#B89463}
+.sbCivLab{position:absolute;top:6px;transform:translateX(-50%);font:700 8.5px Pretendard,sans-serif;color:#9C8568;white-space:nowrap}
+.sbCivLab.on{color:#FFE1A0}
+.sbCivLab.edgeL{transform:none}
+.sbCivLab.edgeR{transform:translateX(-100%)}
+.sbCivLab .e{font-size:8.5px;margin-right:1px}
+/* 직접 입력 */
+.sbInRow{display:flex;align-items:center;gap:6px;margin-top:9px}
+.sbNumBox{flex:1 1 auto;min-width:0;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:3px;padding:0 11px;
+  background:linear-gradient(180deg,#120E09,#1C1710);border:1px solid #5A462F;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.sbNumBox .pen{font-size:11px;opacity:.6;flex:0 0 auto}
+.sbNumBox input{flex:1 1 auto;min-width:0;width:100%;height:36px;border:0;outline:none;background:transparent;padding:0 2px;
+  font:800 18px var(--mono);color:#FFE4AC;letter-spacing:-.3px;text-align:center;font-variant-numeric:tabular-nums;-webkit-appearance:none}
+.sbNumBox input::placeholder{color:#7E6B57}
+.sbNumBox small{font:700 10px Pretendard,sans-serif;color:var(--muted);flex:0 0 auto;margin-left:1px}
+.sbGoBtn{flex:0 0 auto;height:42px;padding:0 19px;border-radius:11px;background:var(--tf-gold);border:1px solid #F8E2AC;border-bottom-color:#6E4715;
+  color:#2B1905;font:800 13px Pretendard,sans-serif;box-shadow:var(--tf-gold-3d);text-shadow:0 1px 0 rgba(255,244,210,.5);display:grid;place-items:center}
+.sbGoBtn:active{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(62,38,8,.5)}
+/* 모드 토글 */
+.sbModeRow{display:flex;gap:6px;margin-top:9px}
+.sbMode{flex:1 1 0;min-width:0;height:46px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 4px;
+  background:linear-gradient(180deg,#2A231B,#1E1812);border:1px solid #4A3826;color:#B39B7C}
+.sbMode b{font:800 11.5px Pretendard,sans-serif;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.sbMode small{font:600 8.5px Pretendard,sans-serif;opacity:.82;white-space:nowrap}
+.sbMode.on{background:var(--tf-gold);border:1px solid #F8E2AC;border-bottom-color:#6E4715;color:#2B1905;
+  box-shadow:var(--tf-gold-3d);text-shadow:0 1px 0 rgba(255,244,210,.45)}
+.sbMode.on b{color:#2B1905}
+.sbMode.on small{color:#4A2E0A;opacity:.9}
+.sbMode:active{transform:translateY(1px)}
+/* 하단 버튼 */
+.sbActRow{display:flex;gap:6px;margin-top:7px}
+.sbActBtn{height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:5px;font:800 12.5px Pretendard,sans-serif;white-space:nowrap}
+.sbActBtn:active{transform:translateY(2px)}
+.sbActBtn.pri{flex:1.28 1 0;background:var(--tf-gold);border:1px solid #F8E2AC;border-bottom-color:#6E4715;color:#2B1905;
+  box-shadow:var(--tf-gold-3d);text-shadow:0 1px 0 rgba(255,244,210,.5)}
+.sbActBtn.boss{flex:1 1 0;background:linear-gradient(180deg,#3B2C1B,#241A10);border:1px solid rgba(217,168,85,.58);color:#FFD9A0;
+  text-shadow:0 1px 0 rgba(0,0,0,.55);
+  box-shadow:inset 0 1px 0 rgba(255,232,186,.16),inset 0 -2px 0 rgba(0,0,0,.45),0 2px 0 #120D08,0 4px 7px rgba(0,0,0,.36)}
+.sbActBtn.boss.now{color:#FFB9A0;border-color:rgba(226,96,58,.55);background:linear-gradient(180deg,#3A2A1E,#22170F)}
+.sbActBtn .e{font-size:13px}
+@media (max-width:360px){
+  .sbArr{flex-basis:36px}
+  .sbMode b{font-size:10.5px}
+  .sbMode small{font-size:7.5px}
+  .sbActBtn{font-size:11.5px}
+}
+</style>
 </head>
 <body>
 <svg id="v9defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs><linearGradient id="v9gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF4CB"/><stop offset=".33" stop-color="#F1C97C"/><stop offset=".72" stop-color="#C88E36"/><stop offset="1" stop-color="#8B5C1B"/></linearGradient><linearGradient id="v9goldd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7BA66"/><stop offset=".48" stop-color="#B47B2A"/><stop offset="1" stop-color="#77470E"/></linearGradient><linearGradient id="v9goldl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9E2"/><stop offset=".45" stop-color="#FFE3A6"/><stop offset="1" stop-color="#E0A94C"/></linearGradient><linearGradient id="v9paper" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#FFFCF2"/><stop offset=".58" stop-color="#F1E0BC"/><stop offset="1" stop-color="#CBB284"/></linearGradient><linearGradient id="v9teal" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#96ECCA"/><stop offset=".42" stop-color="#35A98B"/><stop offset="1" stop-color="#0F5347"/></linearGradient><linearGradient id="v9steel" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#F8FDFF"/><stop offset=".38" stop-color="#BDCFDE"/><stop offset=".76" stop-color="#7C8FA1"/><stop offset="1" stop-color="#52606C"/></linearGradient><linearGradient id="v9steeld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9AACBC"/><stop offset=".5" stop-color="#67798A"/><stop offset="1" stop-color="#3B4753"/></linearGradient><linearGradient id="v9bronze" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#F5D39C"/><stop offset=".5" stop-color="#C08B4A"/><stop offset="1" stop-color="#77501F"/></linearGradient><linearGradient id="v9crim" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#FFA184"/><stop offset=".45" stop-color="#D53C22"/><stop offset="1" stop-color="#861B0A"/></linearGradient><linearGradient id="v9violet" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#EDD6FF"/><stop offset=".34" stop-color="#B278F2"/><stop offset=".74" stop-color="#7A38C2"/><stop offset="1" stop-color="#461B80"/></linearGradient><linearGradient id="v9cyan" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#F0FCFF"/><stop offset=".38" stop-color="#7FDDFF"/><stop offset="1" stop-color="#1B7BA4"/></linearGradient><linearGradient id="v9wood" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#CD9E66"/><stop offset=".5" stop-color="#95622E"/><stop offset="1" stop-color="#57350F"/></linearGradient><linearGradient id="v9flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF7B8"/><stop offset=".38" stop-color="#FFB13A"/><stop offset=".78" stop-color="#F26312"/><stop offset="1" stop-color="#C22C05"/></linearGradient><linearGradient id="v9emerald" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#D6FFE2"/><stop offset=".5" stop-color="#46C07A"/><stop offset="1" stop-color="#12653A"/></linearGradient><linearGradient id="v9white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCEBFF"/></linearGradient></defs></svg>
@@ -18706,37 +18815,192 @@ function stgSyncTo(n){
   n=clamp(Math.floor(Number(n)||1),1,MAX_STAGE);
   stgChap=chapterOf(n); stgPage=Math.floor((n-chapStart(stgChap))/100); stgBlk=Math.floor((n-1)/10);
 }
-/* v16.12.4 : 스테이지 선택 개편 — 좌우 스와이프 + 빠른 점프 + 문명(1~41) 점프 + 10단계 구간 */
+/* v16.12.6 : 스테이지 선택 — 컴팩트 슬라이더 바 (①안) + 기존 로드맵 탭 유지 */
+let stgSel=0;   /* v16.12.6 : 슬라이더에서 선택 중인 스테이지(미리보기). 이동/입력/최고 배지로 확정 */
+function stgBestCap(){ return Math.min(MAX_STAGE, Math.max(1, S.bestStage||1)); }
+function stgSelClamp(n){ return clamp(Math.floor(Number(n)||1), 1, stgBestCap()); }
+function stgNiceStep(best){
+  const raw=Math.max(1,(best-1)/24);
+  const p=Math.pow(10,Math.floor(Math.log10(raw)));
+  const m=raw/p;
+  return Math.max(1, Math.round((m<=1?1:m<=2?2:m<=5?5:10)*p));
+}
+function stgBarGeom(){
+  const wrap=$('sbTrackWrap'); if(!wrap) return null;
+  const W=wrap.clientWidth||1;
+  const knob=$('sbKnob'); const kw=knob?knob.offsetWidth:44;
+  const pad=Math.min(Math.max(18, kw/2), Math.max(18, W/2));
+  return {wrap:wrap, W:W, pad:pad, best:stgBestCap()};
+}
+function stgBarXOf(st,g){
+  if(g.best<=1) return g.W/2;   /* 최고 해금 1단계일 때 나눗셈 0 방지 */
+  const t=clamp((clamp(st,1,g.best)-1)/(g.best-1),0,1);
+  return g.pad + t*Math.max(1, g.W - g.pad*2);
+}
+function stgBarFromClientX(wrap, clientX){
+  const rect=wrap.getBoundingClientRect();
+  const W=rect.width||wrap.clientWidth||1;
+  const knob=wrap.querySelector('.sbKnob'); const kw=knob?knob.offsetWidth:44;
+  const pad=Math.min(Math.max(18, kw/2), Math.max(18, W/2));
+  const best=stgBestCap();
+  if(best<=1) return 1;
+  const t=clamp((clientX-rect.left-pad)/Math.max(1, W-pad*2),0,1);
+  return Math.round(1 + t*(best-1));
+}
+function stgBarSync(){
+  const n=stgSelClamp(stgSel); stgSel=n;
+  const best=stgBestCap(), farm=!!ui().farm, th=themeOf(n), ei=stgEraIdxOf(n), cv=CIV[ei]||CIV[0];
+  const sum=document.querySelector('.sbSum'); if(sum) sum.classList.toggle('wide', comma(n).length>=6);
+  const eNum=$('sbSumNum'); if(eNum) eNum.textContent=comma(n);
+  const eT=$('sbMetaT'); if(eT) eT.innerHTML=esc(th.name)+' <span class="dot">·</span> '+cv.mark+' '+esc(cv.era)+' <em>'+(farm?'파밍':'진행')+'</em>';
+  const eS=$('sbMetaS'); if(eS) eS.innerHTML='🗝️ 개방 <b>'+comma(best)+'</b>단계 · 챕터 <b>'+(chapterOf(n)+1)+'</b>/'+CHAPS.length;
+  const inp=$('stgIn'); if(inp) inp.value=String(n);
+  const g=stgBarGeom(); if(!g) return;
+  const x=stgBarXOf(n,g);
+  const knob=$('sbKnob'); if(knob) knob.style.left=x.toFixed(1)+'px';
+  const fill=$('sbFill'); if(fill) fill.style.width=(best<=1?0:Math.max(0,x-2)).toFixed(1)+'px';
+  const row=$('sbCivRow');
+  if(row){
+    const ticks=row.querySelectorAll('.sbCivTick'), labs=row.querySelectorAll('.sbCivLab');
+    for(let i=0;i<ticks.length;i++) ticks[i].classList.toggle('on', (parseInt(ticks[i].getAttribute('data-era'),10)||0)===ei);
+    for(let i=0;i<labs.length;i++) labs[i].classList.toggle('on', (parseInt(labs[i].getAttribute('data-era'),10)||0)===ei);
+  }
+}
+function stgLabW(c){
+  const t=String((c&&c.era)||''); let w=13;
+  for(let j=0;j<t.length;j++) w += t.charCodeAt(j)>255 ? 8.8 : 5.2;
+  return w;
+}
+function stgBarBuild(){
+  const g=stgBarGeom(); if(!g) return;
+  const best=g.best;
+  const ticks=$('sbTicks');
+  if(ticks){
+    let th='';
+    if(best>1){
+      const step=stgNiceStep(best);
+      for(let s=1+step; s<best; s+=step){
+        th+='<i class="sbTick" style="left:'+stgBarXOf(s,g).toFixed(1)+'px"></i>';
+      }
+    }
+    ticks.innerHTML=th;
+  }
+  const row=$('sbCivRow');
+  if(row){
+    /* 라벨 : 시작(왼쪽) · 중간(남는 틈의 가운데, 겹치면 생략) · 현재 최고 문명(오른쪽) */
+    const topEra=stgEraIdxOf(best);
+    const labs=[{i:0, pos:'L'}];
+    if(topEra>0){
+      const cTop=CIV[topEra], xTop=stgBarXOf(Math.max(1,cTop.req),g), wTop=stgLabW(cTop);
+      labs.push({i:topEra, pos:'R'});
+      const gapL=42, gapR=xTop - wTop - 4, target=(gapL+gapR)/2;
+      if(gapR - gapL >= 44){
+        let bi=-1, bd=1e9;
+        for(let i=1;i<topEra;i++){
+          const xi=stgBarXOf(Math.max(1,CIV[i].req),g), wi=stgLabW(CIV[i]);
+          if(xi - wi/2 < gapL || xi + wi/2 > gapR) continue;
+          const d=Math.abs(xi-target);
+          if(d<bd){ bd=d; bi=i; }
+        }
+        if(bi>0) labs.splice(1,0,{i:bi, pos:'C'});
+      }
+    }
+    let ch='', lastX=-999;
+    for(let i=0;i<CIV.length;i++){
+      const req=Math.max(1,CIV[i].req);
+      if(req>best) break;
+      const x=stgBarXOf(req,g);
+      const isLab=labs.some(function(L){ return L.i===i; });
+      if(!isLab && x-lastX < 7) continue;
+      lastX=x;
+      ch+='<i class="sbCivTick'+(isLab?' key':'')+'" data-era="'+i+'" style="left:'+x.toFixed(1)+'px"></i>';
+    }
+    for(let k=0;k<labs.length;k++){
+      const L=labs[k], c=CIV[L.i], req=Math.max(1,c.req);
+      const x=stgBarXOf(req,g);
+      const cls='sbCivLab'+(L.pos==='L'?' edgeL':(L.pos==='R'?' edgeR':''));
+      ch+='<div class="'+cls+'" data-era="'+L.i+'" style="left:'+(L.pos==='L'?2:x).toFixed(1)+'px"><span class="e">'+c.mark+'</span>'+esc(c.era)+'</div>';
+    }
+    row.innerHTML=ch;
+  }
+  stgBarSync();
+}
+function stgSelStep(d){
+  const cur=stgSelClamp(stgSel), best=stgBestCap();
+  const n=clamp(cur+d,1,best);
+  if(n===cur){ toast(d>0?'🔒 최고 해금 스테이지예요':'📍 첫 스테이지예요'); return false; }
+  stgSel=n; stgBarSync(); sfx('tap'); return true;
+}
+function stgBarHtml(cur,best,farm,th){
+  const ei=stgEraIdxOf(cur), cv=CIV[ei]||CIV[0];
+  const totalCh=CHAPS.length, ready=mileReadyCount();
+  const bossNow=!!S.boss;
+  let h='';
+  h+='<div class="sbTopRow">'+
+       '<span class="sbTopK">📍 스테이지 이동</span>'+
+       '<button class="sbRoadBtn" data-act="stgtab" data-v="road">🗺️ 스테이지 로드맵'+(ready?('<i class="n">'+ready+'</i>'):'')+'</button>'+
+     '</div>';
+  h+='<div class="sbSum'+(comma(cur).length>=6?' wide':'')+'">'+
+       '<div class="sbNum"><b id="sbSumNum">'+comma(cur)+'</b><small>단계</small></div>'+
+       '<div class="sbMeta">'+
+         '<div class="t" id="sbMetaT">'+esc(th.name)+' <span class="dot">·</span> '+cv.mark+' '+esc(cv.era)+' <em>'+(farm?'파밍':'진행')+'</em></div>'+
+         '<div class="s" id="sbMetaS">🗝️ 개방 <b>'+comma(best)+'</b>단계 · 챕터 <b>'+(chapterOf(cur)+1)+'</b>/'+totalCh+'</div>'+
+       '</div>'+
+       '<button class="sbBest" data-act="stgbest" aria-label="최고 해금 스테이지로 이동"><i>최고</i><b>'+comma(best)+'</b></button>'+
+     '</div>';
+  h+='<div class="sbSlRow">'+
+       '<button class="sbArr" data-act="stgstep" data-d="-1" aria-label="1단계 이전"><span class="ar">◀</span><em>−1</em></button>'+
+       '<div class="sbTrackWrap" id="sbTrackWrap">'+
+         '<div class="sbTrack"><div class="sbFill" id="sbFill"></div></div>'+
+         '<div class="sbTicks" id="sbTicks"></div>'+
+         '<div class="sbKnob" id="sbKnob"><i></i></div>'+
+         '<div class="sbCivRow" id="sbCivRow"></div>'+
+       '</div>'+
+       '<button class="sbArr" data-act="stgstep" data-d="1" aria-label="1단계 다음"><span class="ar">▶</span><em>+1</em></button>'+
+     '</div>';
+  h+='<div class="sbInRow">'+
+       '<div class="sbNumBox"><span class="pen">✏️</span><input id="stgIn" inputmode="numeric" pattern="[0-9]*" value="'+cur+'" aria-label="스테이지 번호" autocomplete="off" enterkeyhint="go"><small>단계</small></div>'+
+       '<button class="sbGoBtn" data-act="stggoto">이동</button>'+
+     '</div>';
+  h+='<div class="sbModeRow">'+
+       '<button class="sbMode'+(farm?'':' on')+'" data-act="stgmode" data-v="auto"><b>➡️ 자동 진행</b><small>보스 잡으면 다음 스테이지</small></button>'+
+       '<button class="sbMode'+(farm?' on farm':'')+'" data-act="stgmode" data-v="farm"><b>🔁 반복 파밍</b><small>이 스테이지에 머물기</small></button>'+
+     '</div>';
+  h+='<div class="sbActRow">'+
+       '<button class="sbActBtn pri" data-act="sbmove"><span class="e">🎯</span>이 스테이지로 이동</button>'+
+       '<button class="sbActBtn boss'+(bossNow?' now':'')+'" data-act="stgboss"><span class="e">👑</span>'+(bossNow?'보스 전투 중':'보스 도전')+'</button>'+
+     '</div>';
+  return h;
+}
 function renderStageSheet(keepScroll){
-  const cur=S.stage, best=Math.min(MAX_STAGE,Math.max(1,S.bestStage||1)), farm=!!ui().farm;
-  const th=themeOf(cur);
+  const cur=S.stage, best=stgBestCap(), farm=!!ui().farm;
   const prevScroll=(keepScroll && $('bsBody'))? $('bsBody').scrollTop : 0;
   const totalCh=CHAPS.length;
   if(!keepScroll){
     stgChap=chapterOf(cur);
     stgPage=Math.floor((Math.max(1,cur)-chapStart(stgChap))/100);
     stgBlk=Math.floor((Math.max(1,cur)-1)/10);
+    stgSel=clamp(Math.floor(Number(cur)||1),1,best);
   }
+  stgSel=clamp(Math.floor(Number(stgSel)||1),1,best);
   if(stgChap<0) stgChap=0;
   if(stgChap>totalCh-1) stgChap=totalCh-1;
   if(stgPage<0) stgPage=0;
   stgBlk=clamp(stgBlk|0,0,stgBlkMax());
-  let h='';
-  /* 상단 요약 */
-  h+='<div class="stgHero">'+
-      '<div class="stgNum">'+cur+'<small>단계</small></div>'+
-      '<div class="stgMeta">'+
-        '<div class="t">'+th.name+' · '+civ().era+' <em>'+(farm?'파밍':'진행')+'</em></div>'+
-        '<div class="s">🗝️ 개방 <b>'+best+'</b>단계 · 챕터 <b>'+(chapterOf(cur)+1)+'</b>/'+totalCh+'</div>'+
-      '</div></div>';
-  /* 탭 */
-  h+='<div class="stgTabs">'+
-     '<button data-act="stgtab" data-v="move" class="'+(stgTab==='move'?'on':'')+'">🎯 스테이지 이동</button>'+
-     '<button data-act="stgtab" data-v="road" class="'+(stgTab==='road'?'on':'')+'">🗺️ 스테이지 로드맵'+
-       (mileReadyCount()?('<i class="n">'+mileReadyCount()+'</i>'):'')+'</button>'+
-     '</div>';
   if(stgTab==='road'){
-    /* 로드맵 탭 */
+    const th=themeOf(cur);
+    let h='';
+    h+='<div class="stgHero">'+
+        '<div class="stgNum">'+cur+'<small>단계</small></div>'+
+        '<div class="stgMeta">'+
+          '<div class="t">'+th.name+' · '+civ().era+' <em>'+(farm?'파밍':'진행')+'</em></div>'+
+          '<div class="s">🗝️ 개방 <b>'+best+'</b>단계 · 챕터 <b>'+(chapterOf(cur)+1)+'</b>/'+totalCh+'</div>'+
+        '</div></div>';
+    h+='<div class="stgTabs">'+
+       '<button data-act="stgtab" data-v="move">🎯 스테이지 이동</button>'+
+       '<button data-act="stgtab" data-v="road" class="on">🗺️ 스테이지 로드맵'+
+         (mileReadyCount()?('<i class="n">'+mileReadyCount()+'</i>'):'')+'</button>'+
+       '</div>';
     h+='<div class="mileTop"><span>도달한 스테이지 보상</span>'+
        '<button data-act="mileall" class="'+(mileReadyCount()?'':'no')+'">보상 모두 받기'+(mileReadyCount()?(' · '+mileReadyCount()):'')+'</button></div>';
     for(let i=0;i<MILE.length;i++){
@@ -18755,88 +19019,10 @@ function renderStageSheet(keepScroll){
     openSheet('🎯 스테이지 선택', h, prevScroll);
     return;
   }
-  /* 이동 탭 : 자동/파밍 */
-  h+='<div class="stgMode">'+
-      '<button data-act="stgmode" data-v="auto" class="'+(farm?'':'on')+'"><b>➡️ 자동 진행</b>보스 잡으면 다음 스테이지</button>'+
-      '<button data-act="stgmode" data-v="farm" class="'+(farm?'on farm':'')+'"><b>🔁 반복 파밍</b>이 스테이지에 머물기</button>'+
-      '</div>';
-  /* v16.12.4 : 좌우 스와이프 스테이지 카드 (◀ ▶ 화살표 + 터치 스와이프) */
-  const canPrev=cur>1, canNext=cur<best;
-  h+='<div class="stgSwipe'+(stgAnim?(' anim-'+stgAnim):'')+'" id="stgSwipe" data-cur="'+cur+'" data-best="'+best+'">'+
-       '<button class="swArr" data-act="stgstep" data-d="-1"'+(canPrev?'':' disabled')+' aria-label="이전 스테이지">◀</button>'+
-       '<div class="swCard">'+
-         '<div class="swK">📍 현재 스테이지</div>'+
-         '<div class="swN">'+comma(cur)+'<small>단계</small></div>'+
-         '<div class="swSub">'+th.name+' · '+civ().era+' · 챕터 '+(chapterOf(cur)+1)+'/'+totalCh+'</div>'+
-         '<div class="swDrag"><span>◀ 이전</span><em>좌우로 밀어서 이동</em><span>다음 ▶</span></div>'+
-       '</div>'+
-       '<button class="swArr" data-act="stgstep" data-d="1"'+(canNext?'':' disabled')+' aria-label="다음 스테이지">▶</button>'+
-     '</div>';
-  stgAnim='';
-  /* 빠른 이동 : -100 · -10 · -1 · +1 · +10 · +100 + 직접 입력 + 최고 스테이지 */
-  h+='<div class="stgQuick">'+
-      '<div class="qRow">'+
-        '<button data-act="stgjump" data-d="-100">-100</button>'+
-        '<button data-act="stgjump" data-d="-10">-10</button>'+
-        '<button data-act="stgjump" data-d="-1">-1</button>'+
-        '<button data-act="stgjump" data-d="1">+1</button>'+
-        '<button data-act="stgjump" data-d="10">+10</button>'+
-        '<button data-act="stgjump" data-d="100">+100</button>'+
-      '</div>'+
-      '<div class="qRow2">'+
-        '<input id="stgIn" inputmode="numeric" pattern="[0-9]*" value="'+cur+'" aria-label="스테이지 번호">'+
-        '<button class="go" data-act="stggoto">이동</button>'+
-        '<button class="best" data-act="stgbest"'+(cur>=best?' disabled':'')+'>🏆 최고</button>'+
-      '</div>'+
-     '</div>';
-  /* 문명(1~41) 점프 */
-  const curEra=stgEraIdxOf(cur);
-  h+='<div class="stgSecT"><span>🧭 문명 점프 <em style="font-style:normal;opacity:.7;font-size:9px">(스테이지 기준)</em></span><span>'+(curEra+1)+' / '+CIV.length+' · '+esc(CIV[curEra].era)+'</span></div>'+
-     '<div class="eraStrip" id="eraStrip">';
-  for(let i=0;i<CIV.length;i++){
-    const c=CIV[i], req=Math.max(1,c.req);
-    const reach=(req<=best)&&(req<=MAX_STAGE);
-    h+='<button class="eraChip'+(i===curEra?' on':'')+(reach?'':' lock')+'" data-act="stgera" data-n="'+i+'"'+(reach?'':' disabled')+'>'+
-        '<b>'+(i+1)+' '+esc(c.era)+'</b><em>'+comma(Math.min(MAX_STAGE,req))+'</em></button>';
-  }
-  h+='</div>';
-  /* 구간(10단계) 스트립 + 해당 구간 10칸 */
-  const blkMax=stgBlkMax(), curBlk=Math.floor((cur-1)/10);
-  const b0=Math.max(0,stgBlk-14), b1=Math.min(blkMax,stgBlk+14);
-  h+='<div class="stgSecT"><span>🗂️ 구간 선택 · 10단계</span><span>'+comma(stgBlk*10+1)+' ~ '+comma(Math.min(MAX_STAGE,stgBlk*10+10))+'</span></div>';
-  h+='<div class="blkWrap">';
-  h+='<button class="blkArr" data-act="stgblk" data-b="'+(stgBlk-1)+'"'+(stgBlk<=0?' disabled':'')+' aria-label="이전 구간">◀</button>';
-  h+='<div class="blkStrip" id="blkStrip">';
-  for(let b=b0;b<=b1;b++){
-    const s0=b*10+1, s1=Math.min(MAX_STAGE,b*10+10);
-    const lock=s0>best;
-    h+='<button class="blkBtn'+(b===stgBlk?' on':'')+(b===curBlk?' cur':'')+(lock?' lock':'')+'" data-act="stgblk" data-b="'+b+'">'+
-        comma(s0)+'<em>~'+comma(s1)+(lock?' 🔒':'')+'</em></button>';
-  }
-  h+='</div>';
-  h+='<button class="blkArr" data-act="stgblk" data-b="'+(stgBlk+1)+'"'+(stgBlk>=blkMax?' disabled':'')+' aria-label="다음 구간">▶</button>';
-  h+='</div>';
-  const st0=stgBlk*10+1, st1=Math.min(MAX_STAGE, st0+9);
-  h+='<div class="stgGrid10">';
-  for(let s2=st0;s2<=st1;s2++){
-    const un=stageUnlocked(s2), isCur=s2===cur;
-    const mile=MILE.some(function(m){ return m.s===s2; });
-    h+='<button class="stgCell10 '+(isCur?'cur':(un?'done':'lock'))+'" data-act="stgj" data-n="'+s2+'" '+(un?'':'disabled')+'>'+
-        (un?'':'🔒 ')+comma(s2)+(isCur?'<i>📍</i>':'')+(mile?'<span class="crown"></span>':'')+'</button>';
-  }
-  h+='</div>';
-  if(S.boss){
-    h+='<button class="stgBoss now" data-act="stgboss">👑 '+bossName(cur)+' 전투 중 <small>처치하면 보상</small></button>';
-  } else {
-    h+='<button class="stgBoss" data-act="stgboss">👑 보스 도전 <small>· 지금 바로 소환</small></button>';
-  }
-  h+='<div class="stgHint">좌우로 <b>밀어서</b> 이전·다음 스테이지로 이동하거나 <b>-100/-10/+10/+100</b>·<b>문명 점프</b>·<b>직접 입력</b>으로 1~20만 스테이지 어디든 바로 갈 수 있어요. 해금된 스테이지(<b>'+comma(best)+'</b>단계)까지만 이동할 수 있어요.</div>';
+  const th=themeOf(stgSel);
+  const h=stgBarHtml(stgSel, best, farm, th);
   openSheet('🎯 스테이지 선택', h, prevScroll);
-  /* 스트립을 현재 위치로 부드럽게 이동 */
-  try{
-    const es=$('eraStrip'); if(es){ const ea=es.querySelector('.eraChip.on'); if(ea) es.scrollLeft=Math.max(0, ea.offsetLeft-es.clientWidth/2+ea.offsetWidth/2); }
-    const bls=$('blkStrip'); if(bls){ const ba=bls.querySelector('.blkBtn.on'); if(ba) bls.scrollLeft=Math.max(0, ba.offsetLeft-bls.clientWidth/2+ba.offsetWidth/2); }
-  }catch(e){}
+  stgBarBuild();
 }
 function stgStepMove(d){
   const cur=S.stage||1, best=Math.min(MAX_STAGE,Math.max(1,S.bestStage||1));
@@ -19071,7 +19257,7 @@ let stgChap=0;
 let stgPage=0;
 let stgBlk=-1;   /* v16.12.4 : 선택한 10단계 구간 */
 let stgAnim='';  /* v16.12.4 : 스와이프 방향 슬라이드 애니메이션 'l'|'r' */
-function renderStageSelect(keepScroll){ renderStageSheet(keepScroll); }
+function renderStageSelect(keepScroll){ if(!keepScroll) stgTab='move'; renderStageSheet(keepScroll); }
 function doMileClaim(s, quiet){
   const m=MILE.find(function(x){ return x.s===s; });
   if(!m) return 0;
@@ -20131,7 +20317,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.5</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.6</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -20847,7 +21033,7 @@ function bind(){
     'rkrefresh','wclaim','ach','achall','dayclaim','savex','saveload','savesel','logout','acclink','algo','review',
     'reviewclaim','cloudsync','cfcowrite','cfload','lccLoad','lccOverwrite','opentitle','openday','netretry','tutorial','again','mergemini','bestgear','gdone','snd',
     'opt','skineq','skinbuy','sleep','speed','autotog','opencodex','cxtab','ml','mldel','mltab','mlall','evm','evtab',
-    'evall','evbuy','evt','openevt','stgjump','stggoto','stgstep','stgbest','stgblk','stgera','qtab'];
+    'evall','evbuy','evt','openevt','stgjump','stggoto','stgstep','stgbest','stgblk','stgera','sbmove','qtab'];
   const bs=$('bsBody');
   if(bs) bs.addEventListener('click', function(e){
     if(e.__act) return;
@@ -20857,11 +21043,16 @@ function bind(){
     if(BS_ACTS.indexOf(act)>=0) e.__act=act;
     if(act==='stgj'){ const n=parseInt(b.getAttribute('data-n'),10); if(goStage(n)){ stgSyncTo(n); renderStageSheet(true); } }
     else if(act==='stgstep'){
-      stgStepMove(parseInt(b.getAttribute('data-d'),10)||0);
+      stgSelStep(parseInt(b.getAttribute('data-d'),10)||0);
+    }
+    else if(act==='sbmove'){
+      const n=stgSelClamp(stgSel);
+      if(goStage(n)){ stgSyncTo(n); stgSel=n; renderStageSheet(true); sfx('tap'); }
     }
     else if(act==='stgbest'){
-      const nb=Math.min(MAX_STAGE,Math.max(1,S.bestStage||1));
-      if(goStage(nb,true)){ stgSyncTo(nb); renderStageSheet(true); sfx('tap'); }
+      const nb=stgBestCap();
+      if((S.stage||1)===nb){ stgSel=nb; stgBarSync(); toast('🏆 이미 최고 해금 스테이지예요'); }
+      else if(goStage(nb,true)){ stgSyncTo(nb); stgSel=nb; renderStageSheet(true); sfx('tap'); toast('🏆 최고 해금 스테이지 '+comma(nb)+'단계로 이동'); }
     }
     else if(act==='stgblk'){
       const bb2=parseInt(b.getAttribute('data-b'),10);
@@ -20884,10 +21075,10 @@ function bind(){
       const el2=$('stgIn');
       const v=Math.floor(Number(String((el2&&el2.value)||'').replace(/[^0-9]/g,''))||0);
       if(!v){ toast('스테이지 번호를 입력해 주세요'); return; }
-      const _bestG=Math.min(MAX_STAGE, Math.max(1,S.bestStage||1));
-      const n=clamp(v, 1, _bestG);
+      const _bestG=stgBestCap();
       if(v>_bestG){ toast('🔒 최고 해금 스테이지('+comma(_bestG)+'단계)까지만 이동할 수 있어요'); return; }
-      if(goStage(n,true)){ stgSyncTo(n); renderStageSheet(true); sfx('tap'); }
+      const n=clamp(v, 1, _bestG);
+      if(goStage(n)){ stgSyncTo(n); stgSel=n; renderStageSheet(true); sfx('tap'); }
       else toast('🔒 아직 잠긴 스테이지예요');
     }
     else if(act==='stgmode'){ setFarmMode(b.getAttribute('data-v')==='farm'); renderStageSheet(true); }
@@ -20904,8 +21095,11 @@ function bind(){
     else if(act==='chcur'){ stgChap=chapterOf(S.stage); stgPage=Math.floor((S.stage-chapStart(stgChap))/100); renderStageSheet(false); }
     else if(act==='mileall'){ claimAllMiles(); }
     else if(act==='stgboss'){
+      if(S.boss){ closeSheet(); toast('👑 이미 보스와 싸우는 중!'); return; }
+      /* v16.12.6 : 슬라이더로 고른 스테이지를 먼저 확정한 뒤 보스 소환 */
+      const n=stgSelClamp(stgSel);
+      if(n!==(S.stage||1)){ if(!goStage(n,true)){ toast('🔒 아직 잠긴 스테이지예요'); return; } stgSyncTo(n); stgSel=n; }
       closeSheet();
-      if(S.boss){ toast('👑 이미 보스와 싸우는 중!'); return; }
       S.waveKills=killNeed();
       startBoss();
     }
@@ -21048,45 +21242,46 @@ function bind(){
     else if(act==='evt'){ evtClaimTier(parseInt(b.getAttribute('data-i'),10)); }
     else if(act==='openevt'){ closeSheet(); setTimeout(function(){ renderEvent(); },120); }
   });
-  /* v16.12.4 : 스테이지 스와이프 — 좌우로 밀면 이전/다음 스테이지로 (세로 스크롤은 그대로) */
+  /* v16.12.6 : 스테이지 슬라이더 바 — 터치/마우스 좌우 드래그로 실시간 선택 (세로 스크롤과 분리) */
   (function(){
-    let sw=null;
-    const endSw=function(e){
-      if(!sw || (e && e.pointerId!==undefined && e.pointerId!==sw.id)) return;
-      const q=sw; sw=null;
-      try{ q.card.style.transition=''; q.card.style.transform=''; q.card.style.opacity=''; }catch(err){}
-      if(!q.lock) return;
-      if(q.dx<=-34) stgStepMove(1);
-      else if(q.dx>=34) stgStepMove(-1);
+    let drag=null;
+    const endDrag=function(e){
+      if(!drag || (e && e.pointerId!==undefined && e.pointerId!==drag.id)) return;
+      drag=null;
     };
     if(bs){
       bs.addEventListener('pointerdown', function(e){
         if(e.pointerType==='mouse' && e.button!==0) return;
-        const host=e.target && e.target.closest ? e.target.closest('#stgSwipe') : null;
-        if(!host) return;
-        if(e.target.closest && e.target.closest('button')) return;   /* 화살표 버튼은 클릭으로 처리 */
-        const card=host.querySelector('.swCard'); if(!card) return;
-        sw={host:host, card:card, id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, lock:false};
-        try{ host.setPointerCapture(e.pointerId); }catch(err){}
+        const wrap=e.target && e.target.closest ? e.target.closest('#sbTrackWrap') : null;
+        if(!wrap) return;
+        drag={wrap:wrap, id:e.pointerId};
+        try{ wrap.setPointerCapture(e.pointerId); }catch(err){}
+        stgSel=stgBarFromClientX(wrap, e.clientX);
+        stgBarSync(); sfx('tap');
+        if(e.cancelable) e.preventDefault();
       });
       bs.addEventListener('pointermove', function(e){
-        if(!sw || e.pointerId!==sw.id) return;
-        const dx=e.clientX-sw.x, dy=e.clientY-sw.y;
-        if(!sw.lock){
-          if(Math.abs(dx)<7 && Math.abs(dy)<7) return;
-          if(Math.abs(dy)>Math.abs(dx)){ sw=null; return; }
-          sw.lock=true;
-          try{ sw.card.style.transition='none'; }catch(err){}
-        }
-        sw.dx=dx;
-        const lim=Math.max(-90, Math.min(90, dx));
-        sw.card.style.transform='translateX('+(lim*.55)+'px) rotate('+(lim*.012)+'deg)';
-        sw.card.style.opacity=String(1-Math.min(.30, Math.abs(lim)/280));
+        if(!drag || e.pointerId!==drag.id) return;
+        stgSel=stgBarFromClientX(drag.wrap, e.clientX);
+        stgBarSync();
         if(e.cancelable) e.preventDefault();
       }, {passive:false});
-      bs.addEventListener('pointerup', endSw);
-      bs.addEventListener('pointercancel', endSw);
+      bs.addEventListener('pointerup', endDrag);
+      bs.addEventListener('pointercancel', endDrag);
+      bs.addEventListener('lostpointercapture', endDrag);
+      /* 직접 입력칸 : Enter 로도 이동 */
+      bs.addEventListener('keydown', function(e){
+        const t=e.target;
+        if(t && t.id==='stgIn' && (e.key==='Enter' || e.keyCode===13)){
+          e.preventDefault();
+          const gb=bs.querySelector('.sbGoBtn'); if(gb) gb.click();
+        }
+      });
     }
+    /* 화면 회전·크기 변경 시 슬라이더 눈금·마커 재배치 */
+    window.addEventListener('resize', function(){
+      try{ if($('sbTrackWrap') && sheetOpen) stgBarBuild(); }catch(e){}
+    });
   })();
   const bsX=$('bsX');
   if(bsX) bsX.addEventListener('click', closeSheet);
