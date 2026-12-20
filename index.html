@@ -140,9 +140,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .bossBar{height:7px;border-radius:5px;background:rgba(0,0,0,.62);border:1px solid rgba(255,200,120,.42);overflow:hidden;
   box-shadow:0 0 10px rgba(255,150,60,.25)}
 .bossBar>i{display:block;height:100%;background:linear-gradient(90deg,#FFBB2E,#E2531F);transition:width .12s}
-#toast{position:absolute;left:0;right:0;top:22%;text-align:center;pointer-events:none;z-index:4;
+#toast{position:fixed;left:0;right:0;top:22%;text-align:center;pointer-events:none;z-index:130;
   font:600 17px Pretendard,sans-serif;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85),0 0 20px rgba(255,150,60,.6);
   opacity:0;padding:0 12px}
+body>#toast{top:20%}
 #toast.show{animation:toastPop 1.7s ease-out}
 @keyframes toastPop{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.05)}70%{opacity:1;transform:scale(1)}
   100%{opacity:0;transform:scale(1.02) translateY(-8px)}}
@@ -369,14 +370,21 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .gbtns button.p10{background:linear-gradient(180deg,#F0A03A,#B4680F);border-color:#FFC46A}
 .gbtns button.p30{background:linear-gradient(180deg,#B45CE0,#6A2AA0);border-color:#D89CFF}
 .gbtns button.no{filter:grayscale(.8);opacity:.5}
-/* v16.12.9 : 직접 수량 입력 소환 — [10회][30회][수량+뽑기] 3칸이 390px 안에 딱 맞는다 */
-.gbtns .gpullCustom{flex:1.28 1 0;min-width:0;display:flex;gap:3px;align-items:stretch}
-.gbtns .pQty{flex:1 1 0;min-width:0;width:100%;padding:0 2px;border-radius:10px;border:1px solid var(--gold);
-  background:rgba(0,0,0,.42);color:#FFF3DC;font:700 12px Pretendard,sans-serif;text-align:center;outline:none;
+/* v16.12.10 : 직접 수량 입력 소환 — [10회][30회][수량·비용·뽑기 일체형 골드 카드] 3칸이 390px 안에 딱 맞는다 */
+.gbtns .gpullCustom{flex:1.34 1 0;min-width:0;display:flex;align-items:stretch;gap:3px;padding:3px 3px 3px 4px;
+  border-radius:10px;box-sizing:border-box;overflow:hidden}
+.gbtns .pQtyBox{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:1px 0}
+.gbtns .pQtyLine{width:100%;min-width:0;display:flex;align-items:center;gap:2px;height:21px;padding:0 4px;box-sizing:border-box;
+  border-radius:7px;background:linear-gradient(180deg,#160F08,#261B10);border:1px solid rgba(255,236,190,.62);
+  box-shadow:inset 0 2px 3px rgba(0,0,0,.55)}
+.gbtns .pQty{flex:1 1 auto;min-width:0;width:100%;padding:0 1px;border:0;background:transparent;outline:none;
+  color:#FFF2DC;font:800 13px/1 Pretendard,sans-serif;text-align:center;caret-color:#FFD98A;
   -moz-appearance:textfield;appearance:textfield}
 .gbtns .pQty::-webkit-outer-spin-button,.gbtns .pQty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-.gbtns .pQty::placeholder{color:#9c8a72;font-weight:600;font-size:10px}
-.gbtns button.pcustom{flex:0 0 46%;min-width:0;padding:7px 1px;display:flex;flex-direction:row;align-items:center;justify-content:center;font-size:11.5px}
+.gbtns .pQty::placeholder{color:#B8A58A;font-weight:600;font-size:10px}
+.gbtns .pQtyLine i{flex:0 0 auto;font:700 10.5px Pretendard,sans-serif;font-style:normal;color:#FFE3AE;opacity:.92}
+.gbtns .pQtyCost{display:flex;align-items:center;gap:2px;font:700 8.5px/9px Pretendard,sans-serif;font-style:normal;opacity:.95;height:9px}
+.gbtns button.pcustom{flex:0 0 38px;width:38px;min-width:38px;padding:0 1px;display:flex;flex-direction:row;align-items:center;justify-content:center;font-size:11.5px;box-sizing:border-box}
 /* 컨텐츠 카드 */
 .cCard{display:flex;align-items:center;gap:9px;padding:10px;border-radius:13px;margin-bottom:7px;
   background:linear-gradient(140deg,var(--card2),var(--card));border:1px solid var(--line);position:relative;overflow:hidden}
@@ -1832,6 +1840,7 @@ body.tago-fs{ --satMin:20px; }
 .srgStar{position:relative;margin-top:2px;font:700 11px/1 Pretendard,sans-serif;letter-spacing:7px;color:#FFC85A;
   text-shadow:0 0 10px rgba(255,190,70,.65),0 1px 3px #000}
 .srgSub{position:relative;margin-top:4px;font:600 9.5px Pretendard,sans-serif;color:#9FB0C0}
+.srgNote{position:relative;margin-top:4px;font:700 10px Pretendard,sans-serif;color:#FFE3A8;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .srgGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 6px}
 .srgCell{display:flex;flex-direction:column;align-items:center;gap:2px;
   animation:srgIn .28s cubic-bezier(.2,1.5,.4,1) both}
@@ -3016,13 +3025,26 @@ body{
 .gbtns button.p30 em{color:#3B2208!important}
 .gbtns button.no{background:linear-gradient(180deg,#2A231B,#1C1710)!important;border-color:#3E3227!important;
   color:#8E7C68!important;box-shadow:inset 0 1px 0 rgba(255,232,190,.05)!important;filter:none!important}
-/* v16.12.9 : 직접 입력 소환칸·뽑기 버튼 테마 */
-.gbtns .pQty{background:linear-gradient(180deg,#120E09,#1E1811)!important;border-color:#D9A855!important;color:#FFF2DC!important;
+/* v16.12.10 : 직접 입력 소환 일체형 카드 테마 — 10회·30회와 같은 골드/브라운 톤 */
+.gbtns .gpullCustom{background:linear-gradient(180deg,#E6BE83 0%,#CD9B52 32%,#A66F31 70%,#7E511D 100%)!important;
+  border:1px solid #F3DCAE!important;box-shadow:var(--tf-gold-3d)!important}
+.gbtns .gpullCustom.no{background:linear-gradient(180deg,#2A231B,#1C1710)!important;border-color:#3E3227!important;
+  box-shadow:inset 0 1px 0 rgba(255,232,190,.05)!important}
+.gbtns .pQtyLine{background:linear-gradient(180deg,#150E07,#271B10)!important;border-color:rgba(255,236,190,.62)!important;
   box-shadow:inset 0 2px 3px rgba(0,0,0,.6)!important}
-.gbtns button.pcustom{background:var(--tf-gold)!important;border:1px solid #F8E2AC!important;color:#2B1905!important;
-  box-shadow:var(--tf-gold-3d)!important;text-shadow:0 1px 0 rgba(255,244,210,.5)!important}
+.gbtns .pQtyLine:focus-within{border-color:#FFF0CC!important;box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 0 0 1.5px rgba(255,233,184,.8)!important}
+.gbtns .pQty{background:transparent!important;border:0!important;color:#FFF2DC!important}
+.gbtns .pQtyLine i{color:#FFE3AE!important}
+.gbtns .pQtyCost{color:#3B2208!important;text-shadow:0 1px 0 rgba(255,244,210,.4)!important}
+.gbtns .gpullCustom.no .pQtyCost{color:#8E7C68!important;text-shadow:none!important}
+.gbtns .gpullCustom.no .pQtyLine{border-color:#3E3227!important}
+.gbtns button.pcustom{background:linear-gradient(180deg,#5E3D14 0%,#432B0D 55%,#2E1D08 100%)!important;
+  border:1px solid #FFE6B4!important;color:#FFE9B8!important;border-radius:7px!important;
+  box-shadow:inset 0 1px 0 rgba(255,236,190,.25),inset 0 -2px 0 rgba(0,0,0,.45),0 1px 0 rgba(60,36,8,.6)!important;
+  text-shadow:0 1px 1px rgba(0,0,0,.55)!important}
+.gbtns button.pcustom:active{transform:scale(.94)}
 .gbtns button.pcustom.no{background:linear-gradient(180deg,#2A231B,#1C1710)!important;border-color:#3E3227!important;
-  color:#8E7C68!important;box-shadow:inset 0 1px 0 rgba(255,232,190,.05)!important}
+  color:#8E7C68!important;box-shadow:inset 0 1px 0 rgba(255,232,190,.05)!important;text-shadow:none!important}
 /* 소환 결과 */
 .gRow{background:linear-gradient(180deg,#2A231B,#1E1812)!important;border-color:#483725!important}
 .gRow.best{background:linear-gradient(90deg,rgba(217,168,85,.2),#241D16)!important;border-color:rgba(217,168,85,.55)!important}
@@ -4219,18 +4241,36 @@ const ACC_PULL_COST={1:200, 10:1800, 30:5000};
 const PULL_COST={1:200, 10:1800, 30:5000};
 const RELIC_PULL_COST={1:200, 10:1800, 30:5000};
 const GACHA_COST={weapon:PULL_COST, acc:ACC_PULL_COST, relic:RELIC_PULL_COST};
-/* ══════════ v16.12.9 : 직접 수량 입력 소환 ══════════
+/* ══════════ v16.12.10 : 직접 수량 입력 소환 ══════════
    · 1회 200 / 10회 1,800(180단가) / 30회 5,000(166.7단가) 구간을 그대로 쓰고, 임의 수량도 같은 단가로 계산
    · 다음 소환 레벨업까지 남은 횟수를 넘기면 그 횟수까지만 뽑는다(레벨업 후 새 확률로 다시 뽑도록)
-   · 최고 레벨(MAX)이면 보유 다이아 내에서 최대 1,000회까지 */
+   · 최고 레벨(MAX)이면 보유 다이아 내에서 최대 1,000회까지
+   · v16.12.10 : 잘못된 수량(NaN·0·음수·소수)이나 오염된 다이아 값으로는 절대 소환되지 않게 원천 차단.
+     비용표는 단조 증가로 정리(29회 5,220💎 > 30회 5,000💎 이던 가격 역전 제거 → 최대 보유 다이아 계산도 정확) */
 const PULL_CUSTOM_MAX=1000;
+const PULL_QTY_DIGITS=4;
+function pullCountValid(v){
+  if(typeof v==='string'){ v=v.trim(); if(!/^[0-9]+$/.test(v)) return 0; }
+  else if(typeof v!=='number') return 0;   /* v16.12.10 : true·배열·객체 같은 값은 숫자로 변환하지 않고 거부 */
+  const n=Number(v);
+  if(!isFinite(n) || Math.floor(n)!==n || n<1) return 0;
+  return n;
+}
+function gemBal(){
+  const g=Number(S && S.gems);
+  if(!isFinite(g) || g<0){ try{ if(S) S.gems=0; }catch(e){} return 0; }
+  return Math.floor(g);
+}
 function pullCostOf(kind,n){
-  n=clamp(Math.floor(Number(n)||1),1,PULL_CUSTOM_MAX);
+  const q=pullCountValid(n);
+  if(!(q>=1)) return Infinity;             /* 잘못된 수량은 살 수 없는 가격 → 소환 차단 */
+  n=Math.min(q, PULL_CUSTOM_MAX);
   if(n===1) return 200;
+  if(n<10) return n*200;
   if(n===10) return 1800;
+  if(n<30) return Math.min(5000, n*180);   /* 28~29회가 30회(5,000)보다 비싸지 않게 */
   if(n===30) return 5000;
-  const unit=n>=30?(5000/30):(n>=10?180:200);
-  return Math.max(1, Math.round(n*unit));
+  return Math.round(n*(5000/30));
 }
 function summonLevelRemainPulls(kind){
   try{
@@ -4248,8 +4288,9 @@ function summonLevelRemainPulls(kind){
 }
 function pullMaxAfford(kind,maxN){
   maxN=clamp(Math.floor(Number(maxN)||1),1,PULL_CUSTOM_MAX);
+  const have=gemBal();
   let lo=1, hi=maxN, best=0;
-  while(lo<=hi){ const mid=(lo+hi)>>1; if(pullCostOf(kind,mid)<=S.gems){ best=mid; lo=mid+1; } else hi=mid-1; }
+  while(lo<=hi){ const mid=(lo+hi)>>1; const c=pullCostOf(kind,mid); if(isFinite(c) && c>0 && c<=have){ best=mid; lo=mid+1; } else hi=mid-1; }
   return best;
 }
 function pullCustomCap(kind){
@@ -4260,18 +4301,69 @@ function pullCustomCap(kind){
   }catch(e){ return 1; }
 }
 function clampCustomPull(kind,req){
-  let n=Math.floor(Number(req)||0);
-  if(!(n>=1)) return {n:0, bad:true};
+  const r=pullCountValid(req);
+  if(!(r>=1)) return {n:0, bad:true};
   const lv=GLEVEL[kind]();
-  let cap=Math.min(PULL_CUSTOM_MAX, lv>=SLEVEL_MAX?PULL_CUSTOM_MAX:summonLevelRemainPulls(kind));
-  let limited=false;
-  if(n>cap){ n=cap; limited=true; }
-  if(lv>=SLEVEL_MAX){
-    const aff=pullMaxAfford(kind, PULL_CUSTOM_MAX);
-    if(aff<1) return {n:0, noGem:true, limited:true};
-    if(n>aff){ n=aff; limited=true; }
+  const isMax=(lv>=SLEVEL_MAX);
+  const remain=isMax?PULL_CUSTOM_MAX:Math.min(PULL_CUSTOM_MAX, summonLevelRemainPulls(kind));
+  const afford=pullMaxAfford(kind, PULL_CUSTOM_MAX);
+  if(afford<1) return {n:0, noGem:true, limited:true, remain:remain, afford:0, req:r};
+  let n=Math.min(r, remain, PULL_CUSTOM_MAX);
+  const byLevel=(!isMax && r>remain);
+  const byMax=(isMax && r>PULL_CUSTOM_MAX);
+  let byGem=false;
+  if(n>afford){ n=afford; byGem=true; }
+  n=Math.max(1, Math.min(PULL_CUSTOM_MAX, n));
+  return {n:n, limited:(r>n), byLevel:byLevel, byMax:byMax, byGem:byGem, remain:remain, afford:afford, req:r};
+}
+/* 입력칸에 적힌 숫자를 실제로 뽑지 않고 '이만큼 뽑으면 몇 회·얼마인지'만 미리 계산(실시간 비용 표시용) */
+function quoteCustomPull(kind,raw){
+  const s=String(raw==null?'':raw).replace(/[^0-9]/g,'').slice(0,PULL_QTY_DIGITS+2);
+  let req=parseInt(s,10); if(!(req>=1)) req=0;
+  if(req>999999) req=999999;
+  const lv=GLEVEL[kind]();
+  const isMax=(lv>=SLEVEL_MAX);
+  const remain=isMax?PULL_CUSTOM_MAX:Math.min(PULL_CUSTOM_MAX, summonLevelRemainPulls(kind));
+  const aff=pullMaxAfford(kind, PULL_CUSTOM_MAX);
+  const want=req>=1?Math.min(req, remain, PULL_CUSTOM_MAX):Math.min(1, remain);
+  const n=Math.min(want, aff);
+  const cost=pullCostOf(kind, Math.max(1, n));
+  return {req:req, n:n, cost:(isFinite(cost)&&cost>0)?cost:pullCostOf(kind,1), noGem:(aff<1), empty:req<1,
+          byGem:(req>=1 && want>aff), byLevel:(!isMax && req>remain), byMax:(isMax && req>remain)};
+}
+function pullDraft(){
+  const u=ui();
+  if(!u.pullQty || typeof u.pullQty!=='object') u.pullQty={weapon:'',acc:'',relic:''};
+  ['weapon','acc','relic'].forEach(function(k){ if(typeof u.pullQty[k]!=='string') u.pullQty[k]=(u.pullQty[k]==null?'':String(u.pullQty[k])); });
+  return u.pullQty;
+}
+function refreshPullQuote(inp){
+  if(!inp) return;
+  const k=inp.getAttribute('data-k');
+  const wrap=(inp.closest?inp.closest('.gpullCustom'):null);
+  if(!wrap || !k) return;
+  const q=quoteCustomPull(k, inp.value);
+  const costEl=wrap.querySelector('.pQtyCost');
+  if(costEl) costEl.textContent='💎 '+fmt(q.cost);
+  const btn=wrap.querySelector('.pcustom');
+  if(btn) btn.classList.toggle('no', !!q.noGem);
+  wrap.classList.toggle('no', !!q.noGem);
+}
+function onPullQtyInput(inp){
+  /* 입력 중에는 계산·강제 덮어쓰기 없이 숫자만 남기고(커서 유지) 비용 글자만 갱신한다 */
+  if(!inp) return;
+  const k=inp.getAttribute('data-k');
+  const v=String(inp.value||'');
+  const s=v.replace(/[^0-9]/g,'').slice(0,PULL_QTY_DIGITS);
+  if(s!==v){
+    let pos=inp.selectionStart; if(pos==null) pos=v.length;
+    const kept=v.slice(0,pos).replace(/[^0-9]/g,'').length;
+    inp.value=s;
+    const np=Math.min(s.length, kept);
+    try{ inp.setSelectionRange(np,np); }catch(e){}
   }
-  return {n:Math.max(1,Math.min(PULL_CUSTOM_MAX,n)), limited:limited};
+  try{ pullDraft()[k]=inp.value; }catch(e){}
+  refreshPullQuote(inp);
 }
 function gradeOfTier(t){ return WGRADE_TIER[clamp(t,1,Math.max(1,WEAPONS.length))-1]||1; }
 function gradeOfWeapon(id){ return gradeOfTier(tierOf(id)); }
@@ -6167,6 +6259,11 @@ function fixWeapons(){
     if(Number(S.meat)>0){ addGems(Math.max(1, Math.round(Number(S.meat)/40))); S.meat=0; }
     if(!isFinite(Number(S.meat))) S.meat=0;
   }catch(e){}
+  try{
+    /* v16.12.10 : 다이아 값이 NaN·문자·음수로 오염돼도 소환이 뚫리지 않게 저장값을 항상 정수 ≥ 0 으로 정리 */
+    const _gN=Number(S.gems);
+    S.gems=(isFinite(_gN) && _gN>0) ? Math.floor(_gN) : 0;
+  }catch(e){ try{ S.gems=0; }catch(e2){} }
 }
 function codexCount(){
   /* v15 : 도감에서 '야수'를 없앴다 → 무기 · 목걸이 · 반지 · 유물만 센다 */
@@ -7880,6 +7977,18 @@ const TOASTQ=[]; let toastBusy=false, toastTimer=null;
 function toast(txt){
   const el=$('toast');
   if(!el) return;
+  /* v16.12.10 : 바텀시트·결과창(z60)이 열려 있을 때는 #arena(isolation:isolate) 안의 토스트가 가려진다.
+     시트가 열려 있을 때만 body 로 올려(고정 위치·z130) 토스트가 항상 위에 보이게 하고, 닫혀 있으면 원래 자리로 되돌린다. */
+  try{
+    const bs=$('bsWrap');
+    const sheetVis=!!(bs && !bs.hidden);
+    if(sheetVis){
+      if(el.parentNode && el.parentNode.id==='arena' && document.body) document.body.appendChild(el);
+    } else {
+      const arena=$('arena');
+      if(arena && el.parentNode===document.body) arena.appendChild(el);
+    }
+  }catch(e){}
   TOASTQ.push(String(txt));
   while(TOASTQ.length>5) TOASTQ.shift();
   if(!toastBusy) runToast();
@@ -9160,11 +9269,14 @@ function summonWeapons(n){
   return out;
 }
 function pullWeapon(count){
-  count=clamp(Math.floor(Number(count)||1),1,PULL_CUSTOM_MAX);
-  const cost=pullCostOf('weapon',count);
-  if(S.gems<cost) return null;
-  S.gems-=cost;
-  const res=summonWeapons(count);
+  /* v16.12.10 : 0·음수·소수·NaN·1,000 초과 수량은 거부, 다이아도 다시 검증 */
+  const n=pullCountValid(count);
+  if(!(n>=1) || n>PULL_CUSTOM_MAX) return null;
+  const cost=pullCostOf('weapon',n);
+  const have=gemBal();
+  if(!(isFinite(cost) && cost>0) || !(have>=cost)) return null;
+  S.gems=have-cost;
+  const res=summonWeapons(n);
   pulseChip('chipGem');
   return res;
 }
@@ -9208,11 +9320,14 @@ function summonAcc(n){
   return out;
 }
 function pullAcc(count){
-  count=clamp(Math.floor(Number(count)||1),1,PULL_CUSTOM_MAX);
-  const cost=pullCostOf('acc',count);
-  if(S.gems<cost) return null;
-  S.gems-=cost;
-  const res=summonAcc(count);
+  /* v16.12.10 : 0·음수·소수·NaN·1,000 초과 수량은 거부, 다이아도 다시 검증 */
+  const n=pullCountValid(count);
+  if(!(n>=1) || n>PULL_CUSTOM_MAX) return null;
+  const cost=pullCostOf('acc',n);
+  const have=gemBal();
+  if(!(isFinite(cost) && cost>0) || !(have>=cost)) return null;
+  S.gems=have-cost;
+  const res=summonAcc(n);
   pulseChip('chipGem');
   return res;
 }
@@ -9251,18 +9366,22 @@ function summonRelics(n){
   return out;
 }
 function pullRelic(count){
-  count=clamp(Math.floor(Number(count)||1),1,PULL_CUSTOM_MAX);
-  const cost=pullCostOf('relic',count);
-  if(S.gems<cost) return null;
-  S.gems-=cost;
-  const res=summonRelics(count);
+  /* v16.12.10 : 0·음수·소수·NaN·1,000 초과 수량은 거부, 다이아도 다시 검증 */
+  const n=pullCountValid(count);
+  if(!(n>=1) || n>PULL_CUSTOM_MAX) return null;
+  const cost=pullCostOf('relic',n);
+  const have=gemBal();
+  if(!(isFinite(cost) && cost>0) || !(have>=cost)) return null;
+  S.gems=have-cost;
+  const res=summonRelics(n);
   pulseChip('chipGem');
   return res;
 }
 function pull(kind,count){
   if(kind==='acc') return pullAcc(count);
   if(kind==='relic') return pullRelic(count);
-  return pullWeapon(count);
+  if(kind==='weapon') return pullWeapon(count);
+  return null;
 }
 function toggleSkill(id){
   if(!S.skill.owned[id]) return false;
@@ -17701,6 +17820,9 @@ function ui(){
   if(!S.ui.selA || typeof S.ui.selA!=='object') S.ui.selA={neck:'',ring:''};
   if(S.ui.selA.neck===undefined) S.ui.selA.neck='';
   if(S.ui.selA.ring===undefined) S.ui.selA.ring='';
+  /* v16.12.10 : 직접 입력 소환칸 임시값(종류별) — 패널이 다시 그려져도 타이핑 중인 숫자를 보존 */
+  if(!S.ui.pullQty || typeof S.ui.pullQty!=='object') S.ui.pullQty={weapon:'',acc:'',relic:''};
+  ['weapon','acc','relic'].forEach(function(k2){ if(typeof S.ui.pullQty[k2]!=='string') S.ui.pullQty[k2]=(S.ui.pullQty[k2]==null?'':String(S.ui.pullQty[k2])); });
   return S.ui;
 }
 function civEmoji(){
@@ -18543,7 +18665,7 @@ function bannerHTML(kind){
     const r=relicRates(lv);
     info='영웅 <b>'+rateTxt(r[2])+'%</b> · 전설 <b>'+rateTxt(r[3])+'%</b> · 신화 <b>'+rateTxt(r[4])+'%</b> · 수집 <b>'+uniqueRelics()+'/'+POOL.all.length+'</b>';
   }
-  const have=S.gems;
+  const have=gemBal();
   const bIcon=kind==='weapon'?'⚔️':(kind==='acc'?'📿':'🏺');
   const bSub=kind==='weapon'?(WEAPONS.length+'티어 · '+NG+'등급')
             :(kind==='acc'?('목걸이 '+accOwnedCount('neck')+'/'+ACC_TIER_MAX+' · 반지 '+accOwnedCount('ring')+'/'+ACC_TIER_MAX)
@@ -18567,9 +18689,18 @@ function bannerHTML(kind){
   }
   const capN=pullCustomCap(kind);
   const capAttr=Math.max(1,capN);
-  h+='<span class="gpullCustom">'+
-      '<input class="pQty" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="'+capAttr+'" placeholder="수량" autocomplete="off" enterkeyhint="go" data-k="'+kind+'" aria-label="'+title+' 직접 소환 수량 (최대 '+capAttr+'회)">'+
-      '<button class="pcustom '+(have>=pullCostOf(kind,1)?'':'no')+'" data-act="pulln" data-k="'+kind+'">뽑기</button>'+
+  const draft=String(pullDraft()[kind]||'').slice(0,PULL_QTY_DIGITS);
+  const q0=quoteCustomPull(kind, draft);
+  /* v16.12.10 : 10회·30회와 같은 톤의 일체형 골드 카드 — 안쪽에 수량 입력칸 + 회 + 실시간 💎비용 + 뽑기 */
+  h+='<span class="gpullCustom'+(q0.noGem?' no':'')+'">'+
+      '<span class="pQtyBox">'+
+        '<span class="pQtyLine">'+
+          '<input class="pQty" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="'+PULL_QTY_DIGITS+'" placeholder="수량" autocomplete="off" enterkeyhint="go" data-k="'+kind+'" value="'+esc(draft)+'" aria-label="'+esc(title)+' 직접 소환 수량 (최대 '+capAttr+'회)">'+
+          '<i>회</i>'+
+        '</span>'+
+        '<em class="pQtyCost">'+curIcon+' '+fmt(q0.cost)+'</em>'+
+      '</span>'+
+      '<button class="pcustom'+(q0.noGem?' no':'')+'" data-act="pulln" data-k="'+kind+'">뽑기</button>'+
      '</span>';
   h+='</div>'
     +'<div class="bInfo" style="margin:6px 0 0">'+(kind==='weapon'?'10회 <b>고급+</b>·30회 <b>희귀+</b> 확정':(kind==='acc'?('10회 <b>'+WGRADES[Math.min(4,Math.min(summonUnlockedGrade(lv),ACC_RAR_GRADE.length))-1].n+'+</b>·30회 <b>'+WGRADES[Math.min(5,Math.min(summonUnlockedGrade(lv),ACC_RAR_GRADE.length))-1].n+'+</b> 확정'):'10회 <b>영웅+</b>·30회 <b>전설+</b> 확정'))+' · 직접 입력 <b>최대 '+capN+'회</b>'+(lv>=SLEVEL_MAX?' (최고 소환 레벨)':' (다음 레벨업 전까지)')+'</div>'
@@ -18961,12 +19092,30 @@ function panelContent(){
 }
 function buildPanel(){
   const p=$('panel'); if(!p) return;
+  /* v16.12.10 : 직접 입력칸에 입력 중이면 패널이 다시 그려져도 포커스·커서 위치를 그대로 되돌린다(입력값은 ui().pullQty 초안에 보존) */
+  let _qFocus=null;
+  try{
+    const ae=document.activeElement;
+    if(ae && ae.classList && ae.classList.contains('pQty')) _qFocus={k:ae.getAttribute('data-k'), s:ae.selectionStart, e:ae.selectionEnd};
+  }catch(e){}
   if(tab==='gear') p.innerHTML=panelGear();
   else if(tab==='skill') p.innerHTML=panelSkill();
   else if(tab==='summon') p.innerHTML=panelSummon();
   else if(tab==='content') p.innerHTML=panelContent();
   else p.innerHTML=panelUp();
   updateAfford();
+  if(_qFocus && tab==='summon'){
+    try{
+      const inp=p.querySelector('.pQty[data-k="'+_qFocus.k+'"]');
+      if(inp){
+        inp.focus();
+        const L=String(inp.value).length;
+        const s=(_qFocus.s==null?L:Math.min(_qFocus.s,L));
+        const e=(_qFocus.e==null?L:Math.min(_qFocus.e,L));
+        inp.setSelectionRange(Math.min(s,e), Math.max(s,e));
+      }
+    }catch(e){}
+  }
 }
 function updateAfford(){
   const p=$('panel'); if(!p) return;
@@ -20595,7 +20744,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.9</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.10</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -20901,6 +21050,7 @@ function showResult(kind,res){
       '<div class="srgTtl">소환 완료</div>'+
       '<div class="srgStar">★ ★ ★</div>'+
       '<div class="srgSub">'+res.length+'회 소환 · NEW '+newCnt+'</div>'+
+      (res.__note?'<div class="srgNote">'+esc(res.__note)+'</div>':'')+
      '</div>';
   /* ── 4열 결과 그리드 (동일 항목 합산) ── */
   h+='<div class="srgGrid">';
@@ -20953,18 +21103,28 @@ function flushPendingResult(){
   return false;
 }
 /* ---------------- 소환 실행 ---------------- */
-function doPull(kind,count){
-  /* v16.12.9 : 임의 수량(직접 입력 포함)도 같은 경로로 처리 — 비용은 pullCostOf */
-  count=clamp(Math.floor(Number(count)||1),1,PULL_CUSTOM_MAX);
-  const cost=pullCostOf(kind,count);
-  const have=S.gems;
-  if(!(count>0) || have<cost){ toast('💎 다이아가 부족해요'); return false; }
-  const res = kind==='acc'?pullAcc(count):(kind==='relic'?pullRelic(count):pullWeapon(count));
-  if(!res) return false;
-  showResult(kind,res);
-  buildPanel(); buildSkills(); updateHUD();
-  try{ accCloudSave(true); }catch(e){}
-  return true;
+let _pullBusy=false;   /* v16.12.10 : 패널 재렌더·연타 중 중복 소환 차단 */
+function doPull(kind,count,note){
+  /* v16.12.10 : 모든 소환의 단일 진입점 — 수량·다이아를 여기서 한 번 더 엄격 검증한다.
+     0·음수·소수·NaN 같은 잘못된 수량은 절대 1회로 바꿔 뽑지 않고 그대로 소환 0회 처리. */
+  if(_pullBusy) return false;
+  if(kind!=='weapon' && kind!=='acc' && kind!=='relic') return false;
+  const raw=pullCountValid(count);
+  if(!(raw>=1)) return false;
+  const n=Math.min(raw, PULL_CUSTOM_MAX);
+  const cost=pullCostOf(kind,n);
+  const have=gemBal();
+  if(!(isFinite(cost) && cost>0) || !(have>=cost)){ toast('💎 다이아가 부족해요'); return false; }
+  _pullBusy=true;
+  try{
+    const res = kind==='acc'?pullAcc(n):(kind==='relic'?pullRelic(n):pullWeapon(n));
+    if(!res) return false;
+    if(note) res.__note=String(note);
+    showResult(kind,res);
+    buildPanel(); buildSkills(); updateHUD();
+    try{ accCloudSave(true); }catch(e){}
+    return true;
+  } finally { _pullBusy=false; }
 }
 function doWeaponPull(n){ doPull('weapon',n); }
 /* ---------------- 합성 ---------------- */
@@ -21306,23 +21466,28 @@ function bind(){
     }
     else if(act==='pull'){ doPull(b.getAttribute('data-k'), parseInt(b.getAttribute('data-c'),10)); }
     else if(act==='pulln'){
-      /* v16.12.9 : 직접 입력 수량 소환 — 다음 소환 레벨업까지 남은 횟수(MAX 레벨이면 보유 다이아·1,000회) 안으로 제한 */
+      /* v16.12.10 : 직접 입력 수량 소환 — 입력 중에는 아무것도 바꾸지 않고, 뽑기를 눌렀을 때만 계산한다.
+         요청 수량이 소환 레벨 한도를 넘으면 (보유 다이아로 가능한 최대치와 다음 레벨까지 남은 횟수 중 작은 값)을
+         막힘 없이 바로 최대치까지 뽑고 토스트로 안내한다. */
       const k=b.getAttribute('data-k');
+      if(k!=='weapon' && k!=='acc' && k!=='relic') return;
       const wrap=b.closest('.gpullCustom');
       const inp=wrap?wrap.querySelector('.pQty'):null;
       const raw=inp?String(inp.value||''):'';
       const req=parseInt(raw.replace(/[^0-9]/g,''),10);
       if(!(req>=1)){ toast('1회 이상 수량을 입력해 주세요'); try{ if(inp) inp.focus(); }catch(e){} return; }
       const cl=clampCustomPull(k, req);
-      if(cl.noGem){ toast('💎 다이아가 부족해요'); return; }
-      if(!(cl.n>=1)){ toast('💎 다이아가 부족해요'); return; }
-      if(inp) inp.value=String(cl.n);
+      if(cl.noGem || !(cl.n>=1)){ toast('💎 다이아가 부족해요'); return; }
+      let note='';
+      if(cl.byGem) note='💎 보유 다이아로 최대 '+cl.n+'회 소환!';
+      else if(cl.byLevel) note='다음 소환 레벨까지 최대 '+cl.n+'회 소환!';
+      else if(cl.byMax) note='한 번에 최대 '+cl.n+'회까지 소환!';
       if(cl.limited){
-        const lvv=GLEVEL[k]();
-        toast(lvv>=SLEVEL_MAX?('💎 보유 다이아로 최대 '+cl.n+'회까지 뽑을 수 있어요'):('최대 '+cl.n+'회까지만 뽑을 수 있어요 (다음 소환 레벨업 전까지)'));
+        try{ pullDraft()[k]=String(cl.n); }catch(e){}
+        if(inp) inp.value=String(cl.n);
       }
-      if(k==='acc'){ /* 장신구는 목걸이·반지도 함께 오른다 */ }
-      doPull(k, cl.n);
+      const ok=doPull(k, cl.n, note);
+      if(ok && note) toast(note);
     }
     else if(act==='rate'){ renderRates(b.getAttribute('data-k')); }
     else if(act==='cinfo'){ renderDungeonInfo(b.getAttribute('data-m')); }
@@ -21349,6 +21514,11 @@ function bind(){
       const w=t.closest('.gpullCustom'); const gb=w?w.querySelector('.pcustom'):null;
       if(gb) gb.click();
     }
+  });
+  /* v16.12.10 : 직접 입력 소환칸 — 입력 중에는 패널을 다시 그리거나 값을 계산하지 않고 숫자만 다듬은 뒤 비용 글자만 갱신 */
+  if(panel) panel.addEventListener('input', function(e){
+    const t=e.target;
+    if(t && t.classList && t.classList.contains('pQty')) onPullQtyInput(t);
   });
   document.addEventListener('click', panelActHandler);
   /* 시트(#bsBody)가 직접 처리하는 액션 목록 — 여기 없는 액션은 아래 document 위임이 받는다 */
@@ -21520,7 +21690,7 @@ function bind(){
     else if(act==='openday'){ renderDaily(); }
     else if(act==='netretry'){ netRefresh(true); setTimeout(function(){ if(isRankOpen()) renderRank(true); }, 900); toast('기록 새로고침 중…'); }
     else if(act==='tutorial'){ closeSheet(); setTimeout(function(){ tutStart(); },220); }
-    else if(act==='again'){ const k=b.getAttribute('data-k'); const c=parseInt(b.getAttribute('data-c'),10); const cost=GACHA_COST[k][c]; const have=S.gems; if(have<cost){ toast('재화가 부족해요'); return; } doPull(k,c); }
+    else if(act==='again'){ const k=b.getAttribute('data-k'); const c=parseInt(b.getAttribute('data-c'),10); const cost=pullCostOf(k,c); const have=gemBal(); if(!(isFinite(cost) && cost>0) || !(have>=cost)){ toast('💎 다이아가 부족해요'); return; } doPull(k,c); }
     else if(act==='mergemini'){ doMergeAll(); buildPanel(); }   /* v16.7.0 : 무기 탭 전체 일괄 합성은 무기만 */
     else if(act==='bestgear'){
       autoEquipBest();
