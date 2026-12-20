@@ -4091,18 +4091,11 @@ function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 function easeOut(t){ t=clamp(t,0,1); return 1-Math.pow(1-t,3); }
 function nowMs(){ return Date.now(); }
 /* ── 숫자 표기 : 10^4 단위 한국어 압축 (2단위 표기) ── */
-/* ── 큰 수 단위 : 만·억·조·경·해·자·양·구·간·정·재·극 까지, 그 뒤로는 가·나·다… ── */
-const NUMU_KO=['','만','억','조','경','해','자','양','구','간','정','재','극'];
-/* v16 : 극 다음은 가·나·다 … 하 → 갸·냐·댜 … 햐 → 거·너·더 … 순서로 이어진다.
-   초성 14개 × 모음 계열(ㅏ·ㅑ·ㅓ·ㅕ·ㅗ·ㅛ·ㅜ·ㅠ·ㅡ·ㅣ) 순환. */
-const NUMU_CHO=[0,2,3,5,6,7,9,11,12,14,15,16,17,18];   /* ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ */
-const NUMU_JUNG=[0,2,4,6,8,12,13,17,18,20];            /* ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ */
-const NUMU_SYL=[];
-(function(){
-  for(let v=0;v<NUMU_JUNG.length;v++) for(let c=0;c<NUMU_CHO.length;c++){
-    NUMU_SYL.push(String.fromCharCode(0xAC00 + (NUMU_CHO[c]*21 + NUMU_JUNG[v])*28));
-  }
-})();
+/* ── 큰 수 단위 (v16.12.11) : 만(10^4)·억(10^8)·조(10^12)·경(10^16) 다음 10^20부터
+   가·나·다·라·마·바·사·아·자·차·카·타·파·하(10^72) → 그 다음은 2글자 조합 가가(10^76)·가나(10^80)·가다… 로
+   무제한 이어진다 (운영자 앱과 100% 동일). ── */
+const NUMU_KO=['','만','억','조','경'];
+const NUMU_SYL=['가','나','다','라','마','바','사','아','자','차','카','타','파','하'];   /* 초성 ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ (ㅏ) */
 function unitName(k){
   if(!k || k<=0) return '';
   if(k<NUMU_KO.length) return NUMU_KO[k];
@@ -20744,7 +20737,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.10</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.11</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
