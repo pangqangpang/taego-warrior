@@ -25324,7 +25324,8 @@ function v127SwEnsureSheet(sheet){
       let cv=SW_IMG[c];
       if(!(cv && cv._v127)){ cv=document.createElement('canvas'); cv.width=SW_TW*4; cv.height=SW_TH; cv._v127=1; SW_IMG[c]=cv; }
       const g=cv.getContext('2d');
-      const col=ci%10, row=Math.floor(ci/10);
+      const li=ci-base;   /* v16.12.7 : 시트 안 인덱스(0~79) → 10열 × 8행 */
+      const col=li%10, row=Math.floor(li/10);
       try{ g.drawImage(im, col*380, row*473, 380, 473, k*380, 0, 380, 473); }catch(e){}
     }
     V127_SW_SHEET[sheet]=1;
@@ -26783,6 +26784,24 @@ function v127AssetCheck(cb){
   });
 }
 try{ if(window.__CAVE__) window.__CAVE__.v127AssetCheck=v127AssetCheck; }catch(e){}
+
+/* 41~119 문명 스윙 스트립(아틀라스 슬라이스) 검사 */
+function v127SwCivCheck(c){
+  const cv=v127SwStrip(c);
+  const out={c:c, ready:!!cv, cuts:[0,0,0,0]};
+  if(!cv) return out;
+  try{
+    const t=document.createElement('canvas'); t.width=38; t.height=48; const g=t.getContext('2d');
+    for(let k=0;k<4;k++){
+      g.clearRect(0,0,38,48);
+      g.drawImage(cv, k*380, 0, 380, 473, 0, 0, 38, 48);
+      const d=g.getImageData(0,0,38,48).data; let a=0; for(let i=3;i<d.length;i+=4) if(d[i]>8) a++;
+      out.cuts[k]=Math.round(a/(d.length/4)*1000)/1000;
+    }
+  }catch(e){ out.err=String(e); }
+  return out;
+}
+try{ if(window.__CAVE__) window.__CAVE__.v127SwCivCheck=v127SwCivCheck; }catch(e){}
 
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot);
 else boot();
