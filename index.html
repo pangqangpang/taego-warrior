@@ -370,6 +370,9 @@ body>#toast{top:7%}
 .gbtns button.p10{background:linear-gradient(180deg,#F0A03A,#B4680F);border-color:#FFC46A}
 .gbtns button.p30{background:linear-gradient(180deg,#B45CE0,#6A2AA0);border-color:#D89CFF}
 .gbtns button.no{filter:grayscale(.8);opacity:.5}
+/* v16.12.12 : [10회][30회][300회] 3버튼 — 300회 버튼 톤 */
+.gbtns button.p300{background:linear-gradient(180deg,#2FA8E0,#155C86);border-color:#9BE0FF}
+.gbtns button.p300 em{font:600 8.5px Pretendard;font-style:normal;opacity:.95;color:#EAF8FF}
 /* v16.12.10 : 직접 수량 입력 소환 — [10회][30회][수량·비용·뽑기 일체형 골드 카드] 3칸이 390px 안에 딱 맞는다 */
 .gbtns .gpullCustom{flex:1.34 1 0;min-width:0;display:flex;align-items:stretch;gap:3px;padding:3px 3px 3px 4px;
   border-radius:10px;box-sizing:border-box;overflow:hidden}
@@ -3023,6 +3026,14 @@ body{
   border-color:#F3DCAE!important;color:#2A1705!important;box-shadow:var(--tf-gold-3d)!important;
   text-shadow:0 1px 0 rgba(255,244,210,.5)!important}
 .gbtns button.p30 em{color:#3B2208!important}
+/* v16.12.12 : 300회 버튼 — 30회와 구분되는 청동빛 황금 */
+.gbtns button.p300{background:linear-gradient(180deg,#F3D596 0%,#DFA64C 34%,#B06D20 74%,#80470E 100%)!important;
+  border-color:#FFE9BC!important;color:#2A1504!important;box-shadow:var(--tf-gold-3d)!important;
+  text-shadow:0 1px 0 rgba(255,244,210,.5)!important}
+.gbtns button.p300 em{color:#3B1E05!important}
+.gbtns button.p300.no{background:linear-gradient(180deg,#2A231B,#1C1710)!important;border-color:#3E3227!important;
+  color:#8E7C68!important;box-shadow:inset 0 1px 0 rgba(255,232,190,.05)!important;filter:none!important}
+.gbtns button.p300.no em{color:#8E7C68!important}
 .gbtns button.no{background:linear-gradient(180deg,#2A231B,#1C1710)!important;border-color:#3E3227!important;
   color:#8E7C68!important;box-shadow:inset 0 1px 0 rgba(255,232,190,.05)!important;filter:none!important}
 /* v16.12.10 : 직접 입력 소환 일체형 카드 테마 — 10회·30회와 같은 골드/브라운 톤 */
@@ -4091,16 +4102,27 @@ function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 function easeOut(t){ t=clamp(t,0,1); return 1-Math.pow(1-t,3); }
 function nowMs(){ return Date.now(); }
 /* ── 숫자 표기 : 10^4 단위 한국어 압축 (2단위 표기) ── */
-/* ── 큰 수 단위 (v16.12.11) : 만(10^4)·억(10^8)·조(10^12)·경(10^16) 다음 10^20부터
-   가·나·다·라·마·바·사·아·자·차·카·타·파·하(10^72) → 그 다음은 2글자 조합 가가(10^76)·가나(10^80)·가다… 로
-   무제한 이어진다 (운영자 앱과 100% 동일). ── */
-const NUMU_KO=['','만','억','조','경'];
-const NUMU_SYL=['가','나','다','라','마','바','사','아','자','차','카','타','파','하'];   /* 초성 ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ (ㅏ) */
+/* ── 큰 수 단위 (v16.12.12) : 만(10^4)·억(10^8)·조(10^12)·경(10^16)·해(10^20)·자·양·구·간·정·재·극(10^48)
+   → 극 다음부터는 ㅏ계열 가~하(10^52~), ㅑ계열 갸~햐, ㅓ계열 거~허, ㅕ계열 겨~혀, ㅗ계열 고~호, ㅛ·ㅜ·ㅠ·ㅡ·ㅣ 순서로
+   한 글자씩 이어지고(10^612 히까지), 그 위로는 2글자 조합 가가·가나… 로 무제한 이어진다. ── */
+const NUMU_KO=['','만','억','조','경','해','자','양','구','간','정','재','극'];   /* k=0..12 (10^48) */
+const NUMU_CHO=[0,2,3,5,6,7,9,11,12,14,15,16,17,18];   /* 초성 ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ */
+const NUMU_JUNG=[0,2,4,6,8,12,13,17,18,20];            /* 중성 ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ */
+const NUMU_SYL=['가','나','다','라','마','바','사','아','자','차','카','타','파','하'];   /* 폴백(그 이상) */
 function unitName(k){
   if(!k || k<=0) return '';
   if(k<NUMU_KO.length) return NUMU_KO[k];
-  let n=k-(NUMU_KO.length-1), out='';
+  const idx=k-NUMU_KO.length;
+  const jungIdx=Math.floor(idx/NUMU_CHO.length), choIdx=idx%NUMU_CHO.length;
+  if(jungIdx<NUMU_JUNG.length){
+    return String.fromCharCode(0xAC00 + (NUMU_CHO[choIdx]*21 + NUMU_JUNG[jungIdx])*28);
+  }
+  /* 10^612(히) 이후는 2글자 조합 가가·가나·가다… 로 무제한 */
+  let n=k-(NUMU_KO.length+NUMU_CHO.length*NUMU_JUNG.length);
+  if(!(n>=1)) n=1;
+  let out='';
   while(n>0){ const r=(n-1)%NUMU_SYL.length; out=NUMU_SYL[r]+out; n=Math.floor((n-1)/NUMU_SYL.length); }
+  while(out.length<2) out=NUMU_SYL[0]+out;
   return out;
 }
 const NUMU=NUMU_KO;   /* 하위 호환 */   /* v14 : 15시대까지 표기 가능하게 확장 */
@@ -4230,9 +4252,10 @@ const WGRADE_TIER=[1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,7,8,8,8
 const ROMAN=['Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ'];
 const SLEVEL_MAX=40;
 /* v16 : 무기 · 목걸이/반지 · 유물 소환 가격을 같은 값으로 통일 */
-const ACC_PULL_COST={1:200, 10:1800, 30:5000};
-const PULL_COST={1:200, 10:1800, 30:5000};
-const RELIC_PULL_COST={1:200, 10:1800, 30:5000};
+/* v16.12.12 : 직접 입력 삭제 → 300회 버튼 추가 (300회 = 5000/30×300 = 50,000💎) */
+const ACC_PULL_COST={1:200, 10:1800, 30:5000, 300:50000};
+const PULL_COST={1:200, 10:1800, 30:5000, 300:50000};
+const RELIC_PULL_COST={1:200, 10:1800, 30:5000, 300:50000};
 const GACHA_COST={weapon:PULL_COST, acc:ACC_PULL_COST, relic:RELIC_PULL_COST};
 /* ══════════ v16.12.10 : 직접 수량 입력 소환 ══════════
    · 1회 200 / 10회 1,800(180단가) / 30회 5,000(166.7단가) 구간을 그대로 쓰고, 임의 수량도 같은 단가로 계산
@@ -5298,30 +5321,36 @@ const CIV=[
       aura:x[2], mark:x[3], desc:x[0]+' 문명에 도달한 자'});
   }
 })();
-/* 문명 발전 복합 조건 : 문명 n 으로 올라갈 때 필요한 항목 */
+/* v16.12.12 : 문명 발전 이득 대폭 상향 — 문명이 오를 때마다 공격·체력 배율이 크게 점프한다.
+   (1~27문명 ×1.6 · 28~41문명 ×1.45 · 42~120문명 ×1.32 — 기존 1.3/1.18보다 훨씬 큰 성장) */
+(function(){
+  let m=1;
+  for(let i=0;i<CIV.length;i++){
+    if(i===0){ CIV[i].mul=1; continue; }
+    m*= (i<=27 ? 1.6 : (i<=41 ? 1.45 : 1.32));
+    CIV[i].mul=Math.round(m*10)/10;
+  }
+})();
+/* 문명 보너스 : 코인·EXP 획득 배율도 문명마다 곱연산으로 크게 점프 (기존 선형 → 복합 성장) */
+function civMulOf(n){ n=clamp(Math.floor(Number(n)||0),0,CIV.length-1); return CIV[n].mul; }
+function mulTxt(m){ m=Number(m)||1; if(Math.abs(m)<10000) return String(Math.round(m*10)/10); return fmtS(m); }
+function civCoinMul(n){ n=clamp(Math.floor(Number(n)||0),0,CIV.length-1); return Math.min(1e5, (1+0.6*n)*Math.pow(1.12,n)); }
+function civExpMul(n){ n=clamp(Math.floor(Number(n)||0),0,CIV.length-1); return Math.min(1500, (1+0.45*n)*Math.pow(1.07,n)); }
+/* 문명 발전 복합 조건 : 문명 n 으로 올라갈 때 필요한 항목
+   v16.12.12 : 요구 레벨 전면 하향·완만화 — 스테이지 성장률(≈1.04배/스테이지)에 맞춰
+   비용이 같은 속도로만 늘고(기존 1.06·1.16^L 폭주 제거), 후반은 1e300을 넘지 않는 안전 상한에서 멈춘다. */
 function civCondOf(n){
   const c=CIV[clamp(n|0,0,CIV.length-1)];
   const i=c.n, req=Math.max(1,c.req);
-  /* v16.11.0 : 밸런스 전수 점검 — 조건마다 '그 스테이지의 코인 수급량 × 약 5분'이 되도록
-     강화·포탑·캠프 비용 곡선의 역함수로 레벨을 구한다.
-     (기존: atk = req×0.40 · hp = req×0.34 · turret = req×0.244-10 · camp = req×0.255-11 로
-      선형이라 — 코인 수급은 스테이지마다 1.06배씩 느는데 비용은 1.16^L / 1.27^L 로 커져
-      후반 문명에서 공격력·캠프는 수만 분치로 폭주하고 체력은 거의 공짜가 되었다.
-      이제 네 항목 모두 같은 '분량의 사냥'으로 맞물린다.) */
-  const logHp=Math.log(26)+(req-1)*Math.log(MON_GROW);          /* 그 스테이지 몬스터 고정 체력 곡선 (로그) */
-  const logBudget=logHp+Math.log(.30*60*5)-Math.log(Math.max(.1,monTtk(req)));   /* 5분치 코인 (로그) */
-  function lvOfCost(base, cmul){                                 /* 총비용 base*(cmul^L-1)/(cmul-1) ≤ 예산 인 최대 L */
-    const lg=logBudget+Math.log(cmul-1)-Math.log(base);
-    if(lg<20) return Math.max(0, Math.floor(Math.log(1+Math.exp(lg))/Math.log(cmul)));
-    return Math.max(0, Math.floor(lg/Math.log(cmul)));
-  }
+  const atkK=Math.log(1.04)/Math.log(1.16), hpK=Math.log(1.04)/Math.log(1.15);
+  const turK=Math.log(1.04)/Math.log(1.27), camK=Math.log(1.04)/Math.log(1.26);
   return {
     stage: c.req,
-    lvl:  Math.max(6, Math.round(8 + i*8.4),  Math.round(req*0.30)),   /* 전사 레벨 */
-    atk:  Math.max(4, lvOfCost(ST.atk.cost, ST.atk.cmul)),              /* 공격력 강화 */
-    hp:   Math.max(4, lvOfCost(ST.hp.cost,  ST.hp.cmul)),               /* 체력 강화 */
-    turret: i>=3? Math.max(3, lvOfCost(1200, 1.27)) : 0,               /* 자동 포탑 (FAC_COST.turret) */
-    camp:   i>=4? Math.max(3, lvOfCost(900, 1.26)) : 0                 /* 부족 캠프 (FAC_COST.camp) */
+    lvl:  Math.min(4200, Math.max(6, Math.round(8 + i*6), Math.round(req*0.24))),
+    atk:  Math.min(3200, Math.max(4, Math.round(req*atkK + 2))),
+    hp:   Math.min(3400, Math.max(4, Math.round(req*hpK + 2))),
+    turret: i>=3 ? Math.min(2400, Math.max(3, Math.round((req-120)*turK + 2))) : 0,
+    camp:   i>=4 ? Math.min(2500, Math.max(3, Math.round((req-210)*camK + 2))) : 0
   };
 }
 /* v16.4 : 다음 문명까지 조건 달성률 (카드·모달에 같은 값 표시) */
@@ -5388,15 +5417,34 @@ function civReady(n){
 }
 function civ(){ return CIV[Math.min(S.reborn.n||0, CIV.length-1)]; }
 function nextCiv(){ const n=(S.reborn.n||0)+1; return n<CIV.length? CIV[n] : null; }
-/* 문명 발전 비용 : 목표 스테이지의 처치 보상 × 계수 → 어느 구간에서나 "몇 분치 사냥" 수준 */
+/* 문명 발전 비용 (v16.12.12) : 스테이지 코인 곡선으로 계산 → 모든 구간에서 약 1.6분치 사냥.
+   기존에는 몬스터 체력 밴드(DPS 비례)에 묶여 후반 코인 수급이 요구 레벨 비용을 따라가지 못했다. */
+const COIN_GROW_DAMP=Math.log(1.04)/Math.log(1.06);   /* 1.06^(DAMP) ≈ 1.04 : 스테이지당 코인 성장 */
+const COIN_EARLY_K=0.5;
+const COIN_CAP=1e280;
+function coinUnit(stage){
+  const s=Math.max(1, Math.floor(Number(stage)||1));
+  let v;
+  try{ v=0.30*26*Math.pow(1.06, (s-1)*COIN_GROW_DAMP)*COIN_EARLY_K; }catch(e){ v=COIN_CAP; }
+  if(!isFinite(v)||v>COIN_CAP) v=COIN_CAP;
+  return Math.max(9, v);
+}
+function civEvolveKills(n){
+  const c=CIV[clamp(n|0,0,CIV.length-1)];
+  const S=Math.max(1,c.req);
+  const ttk=(typeof monTtk==='function')?monTtk(S):3.6;
+  const Kk=(typeof stageKills==='function')?stageKills(S):6;
+  const stageT=Kk*ttk*1.28 + Math.min(42, 10.24*ttk);
+  const killsPerMin=Math.max(4, (Kk+10)/stageT*60);
+  return Math.max(8, Math.round(killsPerMin*1.6));   /* 약 1.6분치 코인 */
+}
 function civCoinCost(n){
   const c=CIV[clamp(n|0,0,CIV.length-1)];
   if(!c || !c.coinK) return 0;
-  /* v16.11.0 : monHp(c.req) 는 전사 DPS 에 보정(밴드)되므로 연구·강화로 화력만 올려도 발전 비용이 따라 올랐다
-     → 문명 연구(+1P)를 눌러도 변하지 않도록 고정 체력 곡선(monHpCurve) 기준으로 계산한다. */
-  const hp=monHpCurve(Math.max(1,c.req));
-  const coin=Math.max(9, Math.round((isFinite(hp)?hp:1e18)*.30));
-  return Math.max(1, Math.round(coin*c.coinK));
+  const k=(n>=1? n-1 : 0);
+  let v=coinUnit(Math.max(1,c.req))*civCoinMul(k)*civEvolveKills(n);
+  if(!isFinite(v)||v>1e300) v=1e300;
+  return Math.max(1, Math.round(v));
 }
 function civStageOk(){ const nx=nextCiv(); return !!nx && (S.bestStage||1)>=nx.req; }
 function civCoinOk(){ const nx=nextCiv(); return !!nx && S.coins>=civCoinCost(nx.n); }
@@ -5425,7 +5473,8 @@ function legacyBonus(id){
   return t? legacyLv(id)*t.per : 0;
 }
 function legacyGain(){
-  return Math.max(2, Math.floor((S.bestStage||1)/25) + (S.reborn.n||0)*3 + 1);
+  /* v16.12.12 : 문명 발전 연구 보상 대폭 상향 (약 2.5배) */
+  return Math.max(4, Math.round((S.bestStage||1)/12) + (S.reborn.n||0)*10 + 3);
 }
 function legacyBuy(id){
   const t=LEGACY.find(function(x){ return x.id===id; });
@@ -6410,14 +6459,14 @@ function recalc(){
   G.lvHp=1+.018*(_lvN-1);
   G.lvCrit=Math.min(20,.16*(_lvN-1));
   /* 문명이 오를수록 경험치 획든량도 영구 증가 */
-  G.expMul=1+.35*(S.reborn.n||0);
+  G.expMul=(typeof civExpMul==='function')?civExpMul(S.reborn.n||0):(1+.35*(S.reborn.n||0));
   G.petAtk=(typeof petAtkMul==='function')?petAtkMul():1;   /* v16.12.7 : 드래곤 펫 공격력 배율 */
   G.atk=ST.atk.base*Math.pow(ST.atk.mul, S.stats.atk-1)*G.wmul*(1+b.atk)*G.rb*G.towerAtk*G.raidAtk*G.promoAtk*G.wOwn*G.aOwn*G.cx*G.legAtk*G.skinAtk*G.lvAtk*G.petAtk;
   /* v15 : 해금한 동료의 공격력 보너스 */
   const _cpb=compBonus();
   G.compAtk=_cpb.atk; G.compCount=_cpb.n;
   if(_cpb.atk>0) G.atk*=(1+_cpb.atk);
-  G.maxHp=ST.hp.base*Math.pow(ST.hp.mul, S.stats.hp-1)*(1+b.hp)*(1+(G.rb-1)*.5)*G.towerHp*G.cx*G.skinHp*G.lvHp;
+  G.maxHp=ST.hp.base*Math.pow(ST.hp.mul, S.stats.hp-1)*(1+b.hp)*G.rb*G.towerHp*G.cx*G.skinHp*G.lvHp;   /* v16.12.12 : 문명 체력 배율도 공격력과 같은 폭으로 (기존 ½ 할인 제거) */
   const bb=buildBonus(), syn=elemSyn();
   /* v14 : 특수 스탯 5종 → 실제 전투·보상 계산에 직접 연결 */
   const _sLv=function(k){ const q=Number(S.stats&&S.stats[k]); return (isFinite(q)&&q>0)?Math.floor(q):1; };
@@ -6449,7 +6498,7 @@ function recalc(){
   G.turretDps=G.turretLv>0 ? G.atk*(.35+.055*(G.turretLv-1))/1.15 : 0;
   G.compDps=G.atk*_cpb.dps;
   G.dps=G.atk*G.spdTotal*(1+G.crit/100*(G.critMul-1))+G.turretDps+G.compDps;
-  G.coinMul=(1+.4*(S.reborn.n||0))*(1+.02*(S.tower.atk||0))*(1+.03*(S.raid.relics||0))*(1+b.coin)*(1+ab.coin/100)*G.legCoin*G.statCoin;
+  G.coinMul=(typeof civCoinMul==='function'?civCoinMul(S.reborn.n||0):(1+.4*(S.reborn.n||0)))*(1+.02*(S.tower.atk||0))*(1+.03*(S.raid.relics||0))*(1+b.coin)*(1+ab.coin/100)*G.legCoin*G.statCoin;
   G.meatMul=(1+b.meat)*(1+ab.meat/100)*G.legCoin;
   G.cb=G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1;
   G.cp=cpOf(G.cb);
@@ -6505,9 +6554,9 @@ function monDmg(stage){
 }
 /* v15.3 : 스테이지 몬스터 코인 드롭 +22% (전투 템포가 느려진 만큼 파밍 체감을 올린다) */
 function monCoin(stage){
-  const hp=monHp(stage);
-  /* v16.5.3 : 코인이 너무 빨리 쌓이던 문제 — 몬스터 코인 드롭을 절반 이하로 낮췄다 */
-  return Math.max(9, Math.round((isFinite(hp)?hp:1e300)*.30));   /* v16.4.11 : 무한 방지 · v16.11.0 : 1e18→1e300 */
+  /* v16.12.12 : 코인 수급량 상향 — 몬스터 체력 밴드(DPS 비례) 대신 스테이지 코인 곡선(coinUnit) 기준.
+     약한 전사도 스테이지 값을 받아 빠르게 따라잡고, 강한 전사는 더 빨리 잡아 더 많이 법니다. */
+  return Math.max(9, Math.round(coinUnit(stage)));
 }
 function monMeat(stage){ return 1+Math.floor(stage/4); }
 function bossHp(stage){
@@ -6977,9 +7026,12 @@ function sfx(name,arg){
 }
 /* ---------------- 저장/보상 ---------------- */
 function addCoins(n){
-  n=Math.floor(n*(G.coinMul||1));
-  if(n<=0) return 0;
-  S.coins+=n; return n;
+  let c=Number(n)*(G.coinMul||1);
+  if(!isFinite(c) || c>1e305) c=1e305;   /* v16.12.12 : 큰 수 오버플로 방지 */
+  c=Math.floor(c);
+  if(!(c>0)) return 0;
+  S.coins=Math.min(1e305, (Number(S.coins)||0)+c);
+  return c;
 }
 /* v15 : 🍖 고기 재화 폐지 — 들어오는 고기 보상은 💎 다이아로 환산한다 */
 const MEAT2GEM=10;
@@ -7579,6 +7631,7 @@ function playerDown(){
   R.deadT=2.6;
   R.monsters=[]; R.bossM=null; S.boss=false; R.spawnT=99; S.waveKills=0;
   R.bossTL=0; R.bossRage=false;
+  try{ v127PetCancel(); }catch(e){}
   bossWarnClear();
   R.combo=0;
   /* 되살아날 때 전 스테이지로 내려간다 (파밍 중이면 그대로) */
@@ -9513,7 +9566,8 @@ function offlineReward(){
      시간당 30💎 × 스테이지 보너스(최대 +25%) × 연구 보너스, 코인도 3배 */
   const hours=sec/3600;
   const stageK=1+Math.min(.20, Math.max(0,S.stage||1)/5000);
-  const coins=Math.floor(monCoin(S.stage)*kps*sec*1.65*_lo);
+  let coins=Math.floor(monCoin(S.stage)*kps*sec*1.65*_lo);
+  if(!isFinite(coins)||coins>1e300) coins=1e300;   /* v16.12.12 : 초후반 오프라인 코인 오버플로 방지 */
   const meat=Math.floor(hours*(4+Math.max(0,S.stage||1)/450)*_lo);
   const gems=Math.max(1, Math.floor(hours*20*stageK*_lo));
   /* v16.5.4 : 고기→다이아로 합산 지급되므로 화면에도 💎 다이아 한 값으로 보여 준다 */
@@ -9774,6 +9828,7 @@ function startDungeon(mode){
   D.trialStart=trialStartFloor(); D.trialFloor=D.trialStart; D.trialCleared=0; D.trialResult=null;
   D.maxHp=(mode==='trial')? trialFloorHp(D.trialStart) : dungeonMaxHp(mode); D.hp=D.maxHp;
   D.parts=[]; D.texts=[]; D.rings=[]; D.hit=0; D.shake=0; D.atkT=0; D.combo=0; D.time=0; D.intro=1.2;
+  try{ v127PetCancel(); }catch(e){}   /* v16.12.12 : 던전 진입 시 남아 있던 펫 화염구 이펙트 정리 */
   try{ v127DunStart(mode); }catch(e){}   /* v16.12.7 : 전용 배경·걸어 등장 인트로 */
   D.floor=S.tower.floor||1;
   D.tier = mode==='gold' ? (S.gd.tier||1) : (mode==='exp' ? (S.xd.tier||1) : (mode==='crystal' ? (cdState().tier||1) : (mode==='promo' ? (S.promo.tier||1) : (S.raid.tier||1))));   /* v16.12.5 : 승급전은 승급 단계로 보스 공격·연출 계산 */
@@ -10636,7 +10691,7 @@ function evolve(){
   legacyState().pts+=_gain;
   S.reborn.n=Math.min(CIV.length-1,nx.n);
   /* v15 : 복합 조건을 채운 보상 — 문명이 오를수록 커지는 💎 보너스 */
-  const _civGem=Math.min(400, 50+(S.reborn.n||0)*22);
+  const _civGem=Math.min(600, 60+(S.reborn.n||0)*28);
   addGems(_civGem);
   S.reborn.fame=(S.reborn.fame||0)+5+(S.bestStage||1);
   recalc(); save();
@@ -16786,7 +16841,7 @@ function drawBattle(){
   if(R.bossM) drawMonster(R.bossM, t);
   drawCompanions(t);
   drawHero(t);
-  try{ v127DrawPet(ctx,V,t); }catch(e){}
+  try{ if(!WALK.on) v127DrawPet(ctx,V,t); }catch(e){}   /* v16.12.12 : 걷기 전환 중에는 펫·잔여 화염구 이펙트를 숨김 */
   drawSpinFx(t);
   drawWaves();
   drawSlashes();
@@ -18131,7 +18186,7 @@ function panelUp(){
        '<div class="cvRow">'+
          '<div class="cvIcon">'+civEmoji()+'</div>'+
          '<div class="cvMain">'+
-           '<div class="cvTop"><b>'+civ().title+'</b><em>'+civ().era+' '+(n+1)+'/'+CIV.length+' · ×'+civ().mul+'</em></div>'+
+           '<div class="cvTop"><b>'+civ().title+'</b><em>'+civ().era+' '+(n+1)+'/'+CIV.length+' · ×'+mulTxt(civ().mul)+'</em></div>'+
            '<div class="cvLv"><b id="cvLvN">발전 조건 '+(cp0?cp0.ok:0)+'/'+(cp0?cp0.total:0)+'</b><span class="cvBar"><i id="cvLvFill" style="width:'+(cp0?cp0.pct:0)+'%"></i></span><span id="cvLvPct">'+(cp0?cp0.pct:0)+'%</span></div>'+
          '</div>'+
          '<button class="cvGo'+(canDo?' ready':'')+'" data-act="openevolve">🏛️ 문명</button>'+
@@ -18672,31 +18727,17 @@ function bannerHTML(kind){
     '<div class="bInfo">'+info+'</div>'+
     (info2?'<div class="bInfo" style="margin-top:-3px;opacity:.78">'+info2+'</div>':'')+
     '<div class="gbtns">';
-  /* v16.12.9 : 1회 버튼 제거 → [10회][30회][직접 입력 + 뽑기] 3칸 (390px 가로 넘침 0) */
-  const label=['10회','30회'];
-  const cls2=['p10','p30'];
-  for(let i=0;i<2;i++){
-    const c=[10,30][i];
-    const cost=costs[c];
+  /* v16.12.12 : 직접 입력 카드 삭제 → [10회][30회][300회] 3버튼 (390px 가로 넘침 0) */
+  const label=['10회','30회','300회'];
+  const cls2=['p10','p30','p300'];
+  const counts=[10,30,300];
+  for(let i=0;i<3;i++){
+    const c=counts[i];
+    const cost=costs[c]||pullCostOf(kind,c);
     h+='<button class="'+cls2[i]+' '+(have>=cost?'':'no')+'" data-act="pull" data-k="'+kind+'" data-c="'+c+'">'+label[i]+'<em>'+curIcon+' '+fmt(cost)+'</em></button>';
   }
-  const capN=pullCustomCap(kind);
-  const capAttr=Math.max(1,capN);
-  const draft=String(pullDraft()[kind]||'').slice(0,PULL_QTY_DIGITS);
-  const q0=quoteCustomPull(kind, draft);
-  /* v16.12.10 : 10회·30회와 같은 톤의 일체형 골드 카드 — 안쪽에 수량 입력칸 + 회 + 실시간 💎비용 + 뽑기 */
-  h+='<span class="gpullCustom'+(q0.noGem?' no':'')+'">'+
-      '<span class="pQtyBox">'+
-        '<span class="pQtyLine">'+
-          '<input class="pQty" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="'+PULL_QTY_DIGITS+'" placeholder="수량" autocomplete="off" enterkeyhint="go" data-k="'+kind+'" value="'+esc(draft)+'" aria-label="'+esc(title)+' 직접 소환 수량 (최대 '+capAttr+'회)">'+
-          '<i>회</i>'+
-        '</span>'+
-        '<em class="pQtyCost">'+curIcon+' '+fmt(q0.cost)+'</em>'+
-      '</span>'+
-      '<button class="pcustom'+(q0.noGem?' no':'')+'" data-act="pulln" data-k="'+kind+'">뽑기</button>'+
-     '</span>';
   h+='</div>'
-    +'<div class="bInfo" style="margin:6px 0 0">'+(kind==='weapon'?'10회 <b>고급+</b>·30회 <b>희귀+</b> 확정':(kind==='acc'?('10회 <b>'+WGRADES[Math.min(4,Math.min(summonUnlockedGrade(lv),ACC_RAR_GRADE.length))-1].n+'+</b>·30회 <b>'+WGRADES[Math.min(5,Math.min(summonUnlockedGrade(lv),ACC_RAR_GRADE.length))-1].n+'+</b> 확정'):'10회 <b>영웅+</b>·30회 <b>전설+</b> 확정'))+' · 직접 입력 <b>최대 '+capN+'회</b>'+(lv>=SLEVEL_MAX?' (최고 소환 레벨)':' (다음 레벨업 전까지)')+'</div>'
+    +'<div class="bInfo" style="margin:6px 0 0">'+(kind==='weapon'?'10회 <b>고급+</b>·30회 <b>희귀+</b> 확정':(kind==='acc'?('10회 <b>'+WGRADES[Math.min(4,Math.min(summonUnlockedGrade(lv),ACC_RAR_GRADE.length))-1].n+'+</b>·30회 <b>'+WGRADES[Math.min(5,Math.min(summonUnlockedGrade(lv),ACC_RAR_GRADE.length))-1].n+'+</b> 확정'):'10회 <b>영웅+</b>·30회 <b>전설+</b> 확정'))+' · 300회 <b>대량 소환</b></div>'
     +'</div>';
   return h;
 }
@@ -19803,6 +19844,39 @@ function fbEntry(){
 }
 let fbSyncAt=0, fbSig='', fbDirty=false, netPingAt=0;
 function fbMarkDirty(){ fbDirty=true; }
+/* v16.12.12 : 이용 제한(차단) 계정 — /banned/<uid>.json 이 true 면 랭킹 PUT(기록·활동핑)을 전면 차단한다 */
+const BAN={known:false, banned:false, at:0, busy:null, noticeAt:0};
+function banStateReset(){ BAN.known=false; BAN.banned=false; BAN.at=0; BAN.busy=null; BAN.noticeAt=0; }
+function banNotice(){
+  const now=Date.now();
+  if(now-(BAN.noticeAt||0)<8000) return;
+  BAN.noticeAt=now;
+  try{ toast('🚫 이용이 제한된 계정이에요 · 랭킹에 기록되지 않아요'); }catch(e){}
+}
+function banEnsure(force){
+  const now=Date.now();
+  if(!force && BAN.known && now-BAN.at<60000) return Promise.resolve(BAN.banned);
+  if(!force && BAN.busy) return BAN.busy;
+  let p;
+  try{
+    p=fbTry('/banned/'+encodeURIComponent(fbUid())+'.json',{cache:'no-store'}).then(function(v){
+      BAN.banned=!!(v===true || (v && (v.banned===true || v.banned===1 || v.banned==='true' || v.banned==='1')));
+      BAN.known=true; BAN.at=Date.now();
+      if(BAN.banned) banNotice();
+      if(BAN.busy===p) BAN.busy=null;
+      return BAN.banned;
+    }).catch(function(){
+      BAN.known=true; BAN.at=Date.now();
+      if(BAN.busy===p) BAN.busy=null;
+      return BAN.banned;
+    });
+  }catch(e){
+    BAN.known=true; BAN.at=Date.now();
+    return Promise.resolve(BAN.banned);
+  }
+  BAN.busy=p;
+  return p;
+}
 function netSubmit(force){
   if(!S.nameLocked) return Promise.resolve();   // 이름 등록 전에는 순위에 올리지 않는다
   const now=Date.now();
@@ -19812,13 +19886,16 @@ function netSubmit(force){
     if(sig===fbSig && !fbDirty) return Promise.resolve();   // 바뀐 내용이 없으면 쓰지 않는다
     if(now-fbSyncAt<30000){ fbDirty=true; return Promise.resolve(); }   // 플레이 중 최대 30초에 한 번
   }
-  fbSyncAt=now; fbDirty=false; fbSig=sig;
-  try{
-    return fbTry('/leaderboard/'+encodeURIComponent(fbUid())+'.json',
-      {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(e)})
-      .then(function(){ NET.werr=''; })
-      .catch(function(err){ NET.werr=String((err&&err.message)||err||'offline'); });
-  }catch(e2){ NET.werr=String((e2&&e2.message)||e2); return Promise.resolve(); }
+  return banEnsure(false).then(function(banned){
+    if(banned){ fbDirty=false; fbSig=sig; NET.werr='banned'; try{ banNotice(); }catch(e2){} return; }
+    fbSyncAt=now; fbDirty=false; fbSig=sig;
+    try{
+      return fbTry('/leaderboard/'+encodeURIComponent(fbUid())+'.json',
+        {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(e)})
+        .then(function(){ NET.werr=''; })
+        .catch(function(err){ NET.werr=String((err&&err.message)||err||'offline'); });
+    }catch(e2){ NET.werr=String((e2&&e2.message)||e2); return; }
+  });
 }
 /* v16.11.2 : '활동 중' 표시용 최근 접속 시각(at) — 45~60초마다 가볍게 한 필드만 갱신.
    · 탭이 숨겨졌을 때 · 이름 미등록 · 자동 테스트(qaWriteBlocked)에서는 절대 쓰지 않는다. */
@@ -19829,14 +19906,17 @@ function netPing(){
     if(!S.nameLocked || !S.rankName) return Promise.resolve(false);
     const now=Date.now();
     netPingAt=now;
-    return fbTry('/leaderboard/'+encodeURIComponent(fbUid())+'/at.json',
-      {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(now)})
-      .then(function(){
-        const b=NET.board||[];
-        for(let i=0;i<b.length;i++){ if(b[i].me) b[i].at=now; }
-        try{ if(typeof isRankOpen==='function' && isRankOpen()) renderRank(true); }catch(e){}
-        return true;
-      }).catch(function(){ return false; });
+    return banEnsure(false).then(function(banned){
+      if(banned) return false;
+      return fbTry('/leaderboard/'+encodeURIComponent(fbUid())+'/at.json',
+        {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(now)})
+        .then(function(){
+          const b=NET.board||[];
+          for(let i=0;i<b.length;i++){ if(b[i].me) b[i].at=now; }
+          try{ if(typeof isRankOpen==='function' && isRankOpen()) renderRank(true); }catch(e){}
+          return true;
+        }).catch(function(){ return false; });
+    });
   }catch(e){ return Promise.resolve(false); }
 }
 function netRefresh(force){
@@ -20018,6 +20098,33 @@ function nmCount(){
   if(!inp || !c) return;
   c.textContent=String(inp.value||'').trim().length+'/'+NICK_MAX;
 }
+/* v16.12.12 : 닉네임 비속어·욕설 필터 — 공백·기호·숫자·반복문자를 정리해 우회 표기까지 막는다 */
+const NICK_BAD_KO=['시발','씨발','시팔','씨팔','시벌','씨벌','쉬발','쉐발','십팔','좆','좃','존나','좆나','졸라','쫄라','씹','씹년','씹놈','씹새','씹할','개새끼','개색끼','개세끼','개시키','개시끼','새끼','쌔끼','병신','븅신','빙신','지랄','지럴','쥐랄','염병','느금마','니미','니애미','애미','개년','개놈','걸레','창녀','매춘','강간','화냥','호로새끼','뒈진','뒈질'];
+const NICK_BAD_JJ=['ㅅㅂ','ㅆㅂ','ㅅㅄㅂ','ㅄ','ㅂㅅ','ㅂㅅㄲ','ㅂㅆ','ㅈㄹ','ㅈㄴ','ㅁㅊ','ㅁㅊㄴ','ㄲㅈ','ㄱㅅㄲ','ㅅㄲ','ㅗ','ㅈ같','ㄴㄱㅁ','ㅅㅂㄴ','ㅅㅂㄹ'];
+const NICK_BAD_EN=['fuck','fck','fack','phuck','motherfuck','fucker','fucked','fucking','fuq','shit','bullshit','bitch','asshole','asshat','bastard','dick','dickhead','cocksuck','pussy','cunt','whore','slut','nigger','nigga','faggot','fag','retard','dumbass','jackass','wanker','twat','prick','penis','vagina','porn','rapist','boob','cumshot'];
+function nickFilterVariants(v){
+  const s=String(v==null?'':v).toLowerCase();
+  const leet=s.replace(/@/g,'a').replace(/\$/g,'s').replace(/!/g,'i').replace(/\|/g,'i')
+    .replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s')
+    .replace(/6/g,'g').replace(/7/g,'t').replace(/8/g,'b').replace(/9/g,'g');
+  const strip=function(x){ return x.replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-z]/g,''); };
+  const col=function(x){ return x.replace(/(.)\1+/g,'$1'); };
+  const t1=strip(s), t2=strip(leet);
+  return [t1, col(t1), t2, col(t2)];
+}
+function nickBadword(v){
+  const raw=String(v==null?'':v);
+  if(!raw.trim()) return false;
+  const vars=nickFilterVariants(raw);
+  for(let vi=0;vi<vars.length;vi++){
+    const t=vars[vi]; if(!t) continue;
+    const tt=t.replace(/(시|씨|쉬|쉐|샤|셰|지|찌)[이으]+(?=(발|팔|벌|불|랄))/g,'$1');
+    for(let i=0;i<NICK_BAD_KO.length;i++) if(tt.indexOf(NICK_BAD_KO[i])>=0) return true;
+    for(let i=0;i<NICK_BAD_JJ.length;i++) if(tt.indexOf(NICK_BAD_JJ[i])>=0) return true;
+    for(let i=0;i<NICK_BAD_EN.length;i++) if(tt.indexOf(NICK_BAD_EN[i])>=0) return true;
+  }
+  return false;
+}
 function cleanNick(v){
   return String(v==null?'':v)
     .replace(/[<>{}]/g,'')
@@ -20069,6 +20176,11 @@ function closeNameModal(){
   if(inp){ try{ inp.blur(); }catch(e){} }
 }
 function lockName(v){
+  if(typeof nickBadword==='function' && nickBadword(v)){
+    try{ toast('사용할 수 없는 단어가 포함된 닉네임이에요'); }catch(e){}
+    try{ nmErrSet('사용할 수 없는 단어가 포함된 닉네임이에요'); }catch(e){}
+    return false;
+  }
   S.rankName=v;
   S.nameLocked=true;
   fbSig=''; fbMarkDirty=true;
@@ -20088,6 +20200,13 @@ function submitName(){
   const v=cleanNick(inp?inp.value:'');
   if(inp && inp.value!==v) inp.value=v;
   nmCount();
+  if(typeof nickBadword==='function' && nickBadword(v)){
+    nmErrSet('사용할 수 없는 단어가 포함된 닉네임이에요');
+    try{ toast('사용할 수 없는 단어가 포함된 닉네임이에요'); }catch(e){}
+    if(inp) inp.classList.add('bad');
+    nmShake();
+    return;
+  }
   if(v.length<NICK_MIN){
     nmErrSet('닉네임은 '+NICK_MIN+'~'+NICK_MAX+'자로 입력해 주세요.');
     if(inp) inp.classList.add('bad');
@@ -20737,7 +20856,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.11</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.12</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -20833,7 +20952,7 @@ function renderEvolve(){
        '<div class="cvTop"><b>'+cur.era+' · '+cur.title+'</b><em>문명 '+(n+1)+'/'+CIV.length+'</em></div>'+
        '<div class="cvSub">'+cur.desc+'</div>'+
      '</div></div>'+
-     '<div class="cvVals"><i>공격·체력<b>×'+cur.mul+'</b></i><i>코인<b>×'+(1+.4*n).toFixed(1)+'</b></i><i>EXP<b>×'+(1+.35*n).toFixed(2)+'</b></i><i>연구<b>'+fmtS(legacyPts())+'P</b></i></div>'+
+     '<div class="cvVals"><i>공격·체력<b>×'+mulTxt(cur.mul)+'</b></i><i>코인<b>×'+fmtS(civCoinMul(n))+'</b></i><i>EXP<b>×'+fmtS(civExpMul(n))+'</b></i><i>연구<b>'+fmtS(legacyPts())+'P</b></i></div>'+
      '</div>';
   /* 다음 문명 미리보기 */
   if(next){
@@ -20842,9 +20961,9 @@ function renderEvolve(){
          '<div class="ncT"><b>다음 문명</b><span>'+next.era+' · '+next.title+'</span></div>'+
          '<span class="ncNo">문명 '+(next.n+1)+'</span></div>'+
        '<div class="ncStats">'+
-         '<div><i>공격 · 체력</i><b>×'+next.mul+'</b></div>'+
-         '<div><i>코인</i><b>×'+(1+.4*(n+1)).toFixed(1)+'</b></div>'+
-         '<div><i>EXP</i><b>×'+(1+.35*(n+1)).toFixed(2)+'</b></div>'+
+         '<div><i>공격 · 체력</i><b>×'+mulTxt(next.mul)+'</b></div>'+
+         '<div><i>코인</i><b>×'+fmtS(civCoinMul(n+1))+'</b></div>'+
+         '<div><i>EXP</i><b>×'+fmtS(civExpMul(n+1))+'</b></div>'+
          '<div><i>연구</i><b>+'+legacyGain()+'P</b></div>'+
        '</div></div>';
   }
@@ -20868,7 +20987,7 @@ function renderEvolve(){
     h+='<div class="dl" style="margin-top:6px"><b>획득 연구</b><span style="color:#CFA6FF">🔮 +'+legacyGain()+'P</span>'+
        '<b>발전 비용</b><span style="color:'+(coinOk?'var(--green)':'#FFB9A0')+'">🦴 '+fmt(cost)+'</span></div>';
     h+='<button class="bigBtn '+(can?'':'gray')+'" data-act="evolve" style="margin-bottom:9px">'+
-       (can?('🏛️ '+next.era+' 문명으로 발전 · 💎'+Math.min(400,50+(next.n)*22)):('🚫 '+(doneN>=list.length?'발전 준비 중…':'조건 '+(list.length-doneN)+'개 남았어요')))+'</button>';
+       (can?('🏛️ '+next.era+' 문명으로 발전 · 💎'+Math.min(600,60+(next.n)*28)):('🚫 '+(doneN>=list.length?'발전 준비 중…':'조건 '+(list.length-doneN)+'개 남았어요')))+'</button>';
   } else {
     h+='<button class="bigBtn gray" style="margin-bottom:9px">🏆 최종 문명 · '+CIV[CIV.length-1].era+' '+CIV[CIV.length-1].title+'</button>';
   }
@@ -20895,7 +21014,7 @@ function renderEvolve(){
       '<div class="ei">'+(c.mark||'🪨')+'</div>'+
       '<div class="em"><div class="en">'+(i+1)+'. '+c.era+' · '+c.title+(i===n?' <em style="color:var(--gold)">현재</em>':(i<n?' <em>완료</em>':''))+'</div>'+
         '<div class="ed">'+c.desc+'</div>'+
-        '<div class="ed">영구 배율 <b style="color:var(--gold2)">×'+c.mul+'</b>'+(i>0?(' · 스테이지 '+c.req):' · 시작 문명')+'</div></div>'+
+        '<div class="ed">영구 배율 <b style="color:var(--gold2)">×'+mulTxt(c.mul)+'</b>'+(i>0?(' · 스테이지 '+c.req):' · 시작 문명')+'</div></div>'+
       '</div>';
   }
   openSheet('🏛️ 문명 발전', h);
@@ -21655,6 +21774,7 @@ function bind(){
       const nick=(($('alNick')||{}).value)||'', pw=(($('alPw')||{}).value)||'';
       const msg=$('alMsg');
       if(String(nick).trim().length<2){ if(msg){ msg.className='svStatus warn'; msg.textContent='닉네임은 2자 이상 입력해 주세요'; } return; }
+      if(typeof nickBadword==='function' && nickBadword(nick)){ if(msg){ msg.className='svStatus warn'; msg.textContent='사용할 수 없는 단어가 포함된 닉네임이에요'; } try{ toast('사용할 수 없는 단어가 포함된 닉네임이에요'); }catch(e){} return; }
       if(String(pw).length<4){ if(msg){ msg.className='svStatus warn'; msg.textContent='비밀번호는 4자 이상 입력해 주세요'; } return; }
       if(msg){ msg.className='svStatus'; msg.textContent='연동 중…'; }
       b.classList.add('busy');
@@ -22345,6 +22465,7 @@ function boot(){
     if(typeof window.__TAGO_SAFE_TOP==='number') window.TAGO_SET_SAFE_TOP(window.__TAGO_SAFE_TOP);
   }catch(e){}
   netRefresh(true);
+  try{ banEnsure(true); }catch(e){}   /* v16.12.12 : 시작 시 차단 계정 여부 확인 */
   try{ adminMailCheck(); }catch(e){}   /* v16.12.3 : 게임 시작 후 운영자 우편 확인 */
   setTimeout(function(){ netSubmit(true); netRefresh(true); }, 2200);
   /* v16.12.3 : 운영자 우편 60초마다 · 화면 복귀 시 확인 */
@@ -22830,6 +22951,7 @@ function accApplySave(sv){
   }catch(e){ return false; }
 }
 function accSignup(nick,pw,done){
+  if(typeof nickBadword==='function' && nickBadword(nick)){ done(false,'사용할 수 없는 단어가 포함된 닉네임이에요'); try{ toast('사용할 수 없는 단어가 포함된 닉네임이에요'); }catch(e){} return; }
   accFailReset(nick);
   accGet(nick).then(function(ex){
     if(ex && ex.pwHash) throw new Error('이미 사용 중인 닉네임이에요');
@@ -22899,6 +23021,7 @@ function accLink(nick,pw,done){
       });
     }
     /* 계정이 없으면 지금 기기의 진행도로 새로 만든다 (항상 p2$ 해시) */
+    if(typeof nickBadword==='function' && nickBadword(nick)) throw new Error('사용할 수 없는 단어가 포함된 닉네임이에요');
     return accHashPBKDF2(pw).then(function(h){
       const uid='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
       const nm=String(nick).trim();
@@ -22980,6 +23103,7 @@ function bindTitle(){
       const nick=($('ttNickIn')||{}).value||'';
       const pw=($('ttPwIn')||{}).value||'';
       if(String(nick).trim().length<2){ accMsg('닉네임은 2자 이상 입력해 주세요'); return; }
+      if(typeof nickBadword==='function' && nickBadword(nick)){ accMsg('사용할 수 없는 단어가 포함된 닉네임이에요'); try{ toast('사용할 수 없는 단어가 포함된 닉네임이에요'); }catch(e){} return; }
       if(String(pw).length<4){ accMsg('비밀번호는 4자 이상 입력해 주세요'); return; }
       b.classList.add('busy');
       const done=function(ok,msg){
@@ -25480,7 +25604,8 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     evolve:evolve, canEvolve:canEvolve, buyTurret:buyTurret, buyCamp:buyCamp,
     renderMissions:renderMissions, renderDungeonInfo:renderDungeonInfo, renderEvolve:renderEvolve, doEvolveConfirm:doEvolveConfirm,
     offlineSheet:offlineSheet, offlineReward:offlineReward, openSheet:openSheet, closeSheet:closeSheet, claimOffline:claimOffline,
-    skipDungeon:skipDungeon, tutStart:tutStart, tutShow:tutShow, tutEnd:tutEnd, NET:NET, netRefresh:netRefresh, netSubmit:netSubmit, claimWeekly:claimWeekly,
+    skipDungeon:skipDungeon, tutStart:tutStart, tutShow:tutShow, tutEnd:tutEnd, NET:NET, netRefresh:netRefresh, netSubmit:netSubmit, netPing:netPing, claimWeekly:claimWeekly,
+    /* v16.12.12 검증용 */ banEnsure:banEnsure, banStateReset:banStateReset, BAN:BAN, civCoinMul:civCoinMul, civExpMul:civExpMul, mulTxt:mulTxt, coinUnit:coinUnit, civEvolveKills:civEvolveKills, nickBadword:nickBadword, unitName:unitName, submitName:submitName, cleanNick:cleanNick, accSignup:accSignup, accLink:accLink, accSession:accSession, accSetSession:accSetSession, ttShow:ttShow,
     buildState:buildState, buildDef:buildDef, buildCost:buildCost, buildBonus:buildBonus, elemSyn:elemSyn, weeklyRewardOf:weeklyRewardOf,
     skIco:skIco, contIco:contIco, SKICO:SKICO, CONTICO:CONTICO, DUNINFO:DUNINFO, REWARDLIVE:NET,
     spawnNormals:spawnNormals, startBoss:startBoss, regenKeys:regenKeys, nextKeyMs:nextKeyMs, aliveCount:aliveCount, killNeed:killNeed,
@@ -25735,6 +25860,7 @@ function v127WalkBegin(){
     R.bossIntro=0; R.bossTL=0; R.flash=0; R.hurt=0; R.lvFx=null; R.auraT=0; R.bloodT=0; R.feverT=0; R.combo=0;
     try{ bossWarnClear(); }catch(e){}
     ['texts','parts','loots','slashes','waves','bolts','shots','decals','flyers','rings','jobs','zaps','sfx','calls','vfx'].forEach(function(k){ if(R[k]&&R[k].length!==undefined) R[k].length=0; });
+    try{ v127PetCancel(); }catch(e){}   /* v16.12.12 : 걷는 동안 드래곤 화염구가 허공에 멈춰 남지 않게 정리 */
     const stT2=document.getElementById('stageTxt'); if(stT2) stT2.textContent='스테이지 '+comma(WALK.from);
     preloadStageArt(WALK.to);
   }catch(e){}
@@ -25802,26 +25928,50 @@ WALK.drawBG=function(ctx,V,t){
   const okOld=v127BgReady(oldIm), okNew=v127BgReady(newIm);
   if(!okOld && !okNew) return false;
   const tw=performance.now()/1000-WALK.t0;
-  const u=clamp(tw/WALK.walkDur,0,1), e=v127EaseInOut(u);
+  const T=WALK.walkDur+0.46;
+  const p=clamp(tw/T,0,1), e=v127EaseInOut(p);
   WALK.sx=WALK.sxMax*e;
-  /* v16.12.9 : 걷기 스크롤 전환에서도 배경이 항상 0~W 전체를 덮도록 cover 비율 + 가로 2장 타일링.
-     (예전에는 짧은 캔버스에서 dw≈W 인데 왼쪽으로 0.66×sx 만큼 밀려 오른쪽 1/3 이 검게 비었다) */
-  const tileCover=function(im, shift){
+  /* v16.12.12 : 걷기 배경 전환 — 타일 이음매·시작/끝 점프·같은 배경 이중 겹침 제거.
+     · drawBGArt 와 똑같은 cover 공식(1.02)을 써서 크기 팝이 없다.
+     · 같은 테마: 배경 1장만 부드럽게 살짝 기울였다(줌+글라이드)가 0으로 복귀 → 양 끝에서 정지 화면과 정확히 일치.
+     · 테마가 바뀔 때만: 옛 배경이 왼쪽으로 빠지고 새 배경이 오른쪽에서 들어와 크로스페이드(끝에서 정지 화면과 정확히 일치). */
+  const geomOf=function(im){
     const bw=(im.naturalWidth||im.width), bh=(im.naturalHeight||im.height);
-    if(!(bw>0&&bh>0)) return;
-    const sc=Math.max((W+2)/bw, (H+2)/bh*1.04);
+    const sc=Math.max((W+2)/bw,(H+2)/bh*1.02);
+    const dw=bw*sc;
+    return {margin:Math.max(0,(dw-W)*0.5), sway:Math.sin((t||0)*0.06)*Math.min(8,Math.max(0,(dw-W)*0.12))};
+  };
+  const drawLayer=function(im, off, scale){
+    const bw=(im.naturalWidth||im.width), bh=(im.naturalHeight||im.height);
+    const sc=Math.max((W+2)/bw,(H+2)/bh*1.02)*(scale||1);
     const dw=bw*sc, dh=bh*sc, dy=H-dh;
-    let x=-(((shift % dw)+dw)%dw);
-    if(x>0) x-=dw;
-    for(let n=0;n<8 && x<W;n++, x+=dw){ ctx.drawImage(im, x, dy, dw, dh); }
+    ctx.drawImage(im, (W-dw)*0.5+off, dy, dw, dh);
   };
   ctx.save();
   ctx.fillStyle='#0B0710'; ctx.fillRect(0,0,W,H);
-  const mix=clamp((u-0.10)/0.54,0,1);
-  if(okOld) tileCover(oldIm, WALK.sx*0.66);
-  if(okNew){ ctx.globalAlpha=okOld?mix:1; tileCover(newIm, WALK.sx*0.66-(1-mix)*W*0.42); ctx.globalAlpha=1; }
+  const sameTh=(themeOf(WALK.from).id===themeOf(WALK.to).id);
+  const mix=clamp((e-0.12)/0.64,0,1), mixE=v127EaseInOut(mix);
+  if(sameTh && okOld){
+    const g=geomOf(oldIm);
+    const sw=Math.sin(Math.PI*e);                 /* 0 → 1 → 0 (양 끝 0) */
+    const amp=Math.min(34, g.margin*0.30);
+    drawLayer(oldIm, g.sway - amp*sw, 1+0.018*sw);
+  } else {
+    if(okOld){
+      const gO=geomOf(oldIm);
+      const ampO=Math.min(W*0.30, gO.margin*0.80);
+      drawLayer(oldIm, gO.sway - ampO*e, 1);
+    }
+    if(okNew){
+      const gN=geomOf(newIm);
+      const ampN=Math.min(W*0.30, gN.margin*0.80);
+      ctx.globalAlpha=okOld?mixE:1;
+      drawLayer(newIm, gN.sway + ampN*(1-e), 1);
+      ctx.globalAlpha=1;
+    }
+  }
   /* 도착 회차 색조 */
-  try{ const rn=v42RoundOf(WALK.to); if(rn>1) v127BgRoundFx(ctx,W,H,GY,rn,t,okNew?mix:0.6); }catch(e2){}
+  try{ const rn=v42RoundOf(WALK.to); if(rn>1) v127BgRoundFx(ctx,W,H,GY,rn,t,(sameTh?1:(okNew?mixE:0.6))); }catch(e2){}
   /* 이동 속도감 — 바람결 선 */
   if(tw<WALK.walkDur){
     ctx.save(); ctx.globalCompositeOperation='lighter';
@@ -26774,6 +26924,12 @@ function v127PetAnchor(V, st){
   return { x: V.PX + d.ax, y: V.GY - d.gy*(V.S||1) };
 }
 /* 펫 스킬 발동 — G.atk 기반의 강한 피해 */
+function v127PetTargetAlive(m){
+  try{ return !!(m && !m.dead && R && ((R.monsters && R.monsters.indexOf(m)>=0) || R.bossM===m)); }catch(e){ return false; }
+}
+function v127PetCancel(){
+  try{ if(typeof PETT!=='undefined' && PETT){ PETT.cast=null; if(PETT.fx && PETT.fx.length!==undefined) PETT.fx.length=0; } }catch(e){}
+}
 function v127PetCast(){
   try{
     if(!petUnlocked()) return;
@@ -26786,24 +26942,22 @@ function v127PetCast(){
     if(cfg.all) picks=targets.slice(0,8);
     else picks=[targets[Math.floor(Math.random()*targets.length)]];
     const dmgBase=G.atk*cfg.mul*(1+0.004*(petLv()-1));
-    /* v16.12.9 : 투사체·폭발 VFX 가 목표를 따라가도록 대상 참조를 저장하고, 비행 시간에 맞춰 피해 시점을 맞춘다 */
-    const dur=(st<=2)?0.5:0.5;
-    PETT.cast={st:st, t:0, dur:dur, ic:cfg.ic, hits:cfg.hits, all:cfg.all,
-      targets:picks.map(function(m){ return {m:m, x:m.x, y:V.GY-46*V.S*(m.scale||1)}; })};
+    /* v16.12.12 : setTimeout 대신 전투 시간(cast.t) 예약으로 통일 —
+       일시정지·스테이지 전환·저프레임에서도 피해 시점과 이펙트가 어긋나지 않고,
+       대상이 죽으면 투사체가 허공에 남지 않고 즉시 정리된다. */
+    const dur=0.5;
+    const cast={st:st, t:0, dur:dur, ic:cfg.ic, hits:cfg.hits, all:cfg.all,
+      targets:picks.map(function(m){ return {m:m, x:m.x, y:V.GY-46*V.S*(m.scale||1)}; }), pending:[]};
+    const fl=0.38*dur;
     for(let h=0;h<cfg.hits;h++){
       for(let i=0;i<picks.length;i++){
         const m=picks[i];
         const dmg=dmgBase*(0.94+Math.random()*0.12);
-        setTimeout(function(){
-          try{
-            if(!m || m.dead || !R.monsters) return;
-            if(!(R.monsters.indexOf(m)>=0 || R.bossM===m)) return;
-            dealDamage(m, dmg, Math.random()*100<G.crit, m.x+(Math.random()-0.5)*14, V.GY-58*V.S*(m.scale||1), 'pet');
-            if(PETT.fx.length<24) PETT.fx.push({x:m.x, y:V.GY-48*V.S*(m.scale||1), t:performance.now()/1000, life:0.46, c:st>=4?'#FFE06A':'#FFB040', big:st>=3?1:(h===1?0.85:1)});
-          }catch(e){}
-        }, (st<=2?(140+h*130):(h*130 + (cfg.all? i*24 : 0))));
+        const hitAt=(st<=2)?(fl + h*0.11):(0.05 + h*0.13 + (cfg.all? i*0.024 : 0));
+        cast.pending.push({at:hitAt, m:m, dmg:dmg, crit:Math.random()*100<G.crit, h:h, done:false});
       }
     }
+    PETT.cast=cast;
   }catch(e){}
 }
 function v127PetTick(dt){
@@ -26816,7 +26970,24 @@ function v127PetTick(dt){
     PETT.cd = cfg.cd;
     v127PetCast();
   }
-  if(PETT.cast){ PETT.cast.t+=dt; if(PETT.cast.t>=PETT.cast.dur) PETT.cast=null; }
+  if(PETT.cast){
+    const c=PETT.cast;
+    c.t+=dt;
+    for(let i=0;i<c.pending.length;i++){
+      const h=c.pending[i];
+      if(h.done || c.t<h.at) continue;
+      h.done=true;
+      if(!v127PetTargetAlive(h.m)) continue;
+      try{
+        dealDamage(h.m, h.dmg, h.crit, h.m.x+(Math.random()-0.5)*14, V.GY-58*V.S*(h.m.scale||1), 'pet');
+        if(PETT.fx.length<24) PETT.fx.push({x:h.m.x, y:V.GY-48*V.S*(h.m.scale||1), t:performance.now()/1000, life:0.46, c:c.st>=4?'#FFE06A':'#FFB040', big:c.st>=3?1:(h.h===1?0.85:1)});
+      }catch(e){}
+    }
+    /* 대상이 죽거나 사라지면(스테이지 전환·보스 교체 포함) 투사체·폭발을 즉시 정리 */
+    const anyAlive=(c.targets||[]).some(function(tg){ return v127PetTargetAlive(tg&&tg.m); });
+    const primary=(c.targets&&c.targets[0])?c.targets[0].m:null;
+    if(!anyAlive || (c.st<=2 && !v127PetTargetAlive(primary)) || c.t>=c.dur) PETT.cast=null;
+  }
   const now=performance.now()/1000;
   for(let i=PETT.fx.length-1;i>=0;i--){ if(now-PETT.fx[i].t>PETT.fx[i].life) PETT.fx.splice(i,1); }
 }
@@ -26878,15 +27049,17 @@ function v127DrawPet(ctx, V, t){
     ctx.restore();
     /* 스킬 이펙트 — v16.12.9 : 화염구 투사체 궤적 + 타격 폭발을 또렷하고 크게 */
     const now=performance.now()/1000;
-    if(PETT.cast){
-      const ck=clamp(PETT.cast.t/PETT.cast.dur,0,1);
-      const stc=PETT.cast.st;
+    const _cast=PETT.cast;
+    const _castOK=!!_cast && ((_cast.st>=3) ? (_cast.targets||[]).some(function(tg){ return v127PetTargetAlive(tg&&tg.m); }) : v127PetTargetAlive((_cast.targets&&_cast.targets[0])?_cast.targets[0].m:null));
+    if(_cast && _castOK){
+      const ck=clamp(_cast.t/_cast.dur,0,1);
+      const stc=_cast.st;
       ctx.save(); ctx.globalCompositeOperation='lighter';
       if(stc<=2){
         /* 화염구 : 입에서 목표까지 날아간 뒤(ck 0.38) 타격 폭발 */
-        const tg0=(PETT.cast.targets&&PETT.cast.targets[0])||null;
-        let tx=tg0?tg0.x:V.W*0.84, ty=tg0?tg0.y:V.GY-52*V.S;
-        if(tg0&&tg0.m&&!tg0.m.dead){ tx=tg0.m.x; ty=V.GY-46*V.S*(tg0.m.scale||1); }
+        const tg0=(_cast.targets&&_cast.targets[0])||null;
+        if(tg0 && v127PetTargetAlive(tg0.m)){
+        const tx=tg0.m.x, ty=V.GY-46*V.S*(tg0.m.scale||1);
         const ex=cx+wpx*0.36, ey=cy-hpx*0.02;
         const FL=0.38;
         if(ck<FL){
@@ -26928,6 +27101,7 @@ function v127DrawPet(ctx, V, t){
             ctx.strokeStyle='rgba(255,194,96,'+(0.8*a).toFixed(3)+')'; ctx.lineWidth=2*(1-e)+0.5;
             ctx.beginPath(); ctx.moveTo(tx+Math.cos(sa)*r0,ty+Math.sin(sa)*r0); ctx.lineTo(tx+Math.cos(sa)*r1,ty+Math.sin(sa)*r1); ctx.stroke();
           }
+        }
         }
       } else {
         /* 화염 브레스(3) · 메테오(4) · 초열 브레스(5) */
