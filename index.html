@@ -1531,19 +1531,20 @@ body.perf-lite #chipCoin.pop,body.perf-lite .chip.pop{transform:none}
 .stCta.no em{color:var(--dim)}
 .stCta.done{background:linear-gradient(180deg,#4a5462,#2a3340);border-color:#5a6674;color:#C9D6E4;box-shadow:none}
 /* ---------- 보스 경고 배너 · 비네트 · 제한시간 게이지 ---------- */
-#bossWarn{position:absolute;top:31%;left:0;right:0;z-index:6;pointer-events:none;
+/* v16.12.9 : 보스 경고는 0.8초만 — FEVER!(31%)와 겹치지 않게 한 칸 아래(41%)에 띄운다 */
+#bossWarn{position:absolute;top:41%;left:0;right:0;z-index:6;pointer-events:none;
   display:flex;flex-direction:column;align-items:center;gap:3px}
 #bossWarn .bwTag{font:700 15px/1 Pretendard,sans-serif;letter-spacing:2.4px;color:#FFEDE4;
   padding:8px 16px;border-radius:8px;white-space:nowrap;
   background:linear-gradient(90deg,rgba(150,10,10,0),rgba(196,26,26,.95) 20%,rgba(196,26,26,.95) 80%,rgba(150,10,10,0));
   text-shadow:0 2px 9px rgba(110,0,0,.95);
   box-shadow:0 0 26px rgba(255,52,32,.65),inset 0 0 0 1px rgba(255,190,160,.35);
-  animation:bwIn .42s ease-out both, bwPulse 1.05s ease-in-out .42s infinite}
+  animation:bwIn .28s ease-out both, bwPulse .5s ease-in-out .28s infinite}
 #bossWarn .bwName{font:600 10.5px Pretendard,sans-serif;color:#FFC9B4;letter-spacing:.5px;
-  text-shadow:0 1px 4px #000;animation:bwIn .6s ease-out .1s both}
+  text-shadow:0 1px 4px #000;animation:bwIn .34s ease-out .05s both}
 @keyframes bwIn{from{opacity:0;transform:scale(.85) translateY(7px)}to{opacity:1;transform:none}}
 @keyframes bwPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
-#bossVig{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .55s ease-out;
+#bossVig{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .32s ease-out;
   background:radial-gradient(118% 96% at 50% 52%,rgba(0,0,0,0) 36%,rgba(150,14,14,.26) 76%,rgba(112,6,6,.58) 100%)}
 #bossVig.on{opacity:1}
 .bossTL{position:relative;height:9px;margin-top:3px;border-radius:6px;background:rgba(0,0,0,.58);
@@ -2460,7 +2461,7 @@ body.tago-store #hud{padding-top:calc(var(--satMin) + var(--sat))}
 .feverBar>b{font:700 7px/11px Pretendard,sans-serif;letter-spacing:1.1px;opacity:.92}
 /* 안내/배너 겹침 정리 */
 #toast{top:47%}
-#bossWarn{top:32%}
+#bossWarn{top:41%}
 #lvUp{top:20%}
 .tapHint{bottom:78px}
 /* 보스 등장 연출 : 링을 줄이고 화면 전체 채움을 없앤다 */
@@ -5247,12 +5248,14 @@ function civStageOk(){ const nx=nextCiv(); return !!nx && (S.bestStage||1)>=nx.r
 function civCoinOk(){ const nx=nextCiv(); return !!nx && S.coins>=civCoinCost(nx.n); }
 function canEvolve(){ const nx=nextCiv(); return !!nx && civReady(nx.n); }
 /* ---------------- 문명 연구 (구 환생 유산 · 영구 특성) ---------------- */
+/* v16.12.9 : 120문명 총 연구 포인트 12,398,013P 이상을 담도록 최대 레벨을 기존 비율(25:20:20:20:15) 그대로 상향
+   (총 12,600,000칸 = 3,150,000 + 2,520,000×3 + 1,890,000). 1P당 효과는 그대로. */
 const LEGACY=[
-  {id:'atk',  name:'야성의 힘',   mark:'⚔️', per:.03, max:10500, fmt:function(v){ return '공격력 +'+Math.round(v*100)+'%'; }, sub:'연구할수록 강해지는 기본 공격력'},
-  {id:'crit', name:'사냥꾼의 눈', mark:'🎯', per:1.0, max:8400, fmt:function(v){ return '치명타 +'+Math.round(v)+'%'; }, sub:'치명타 확률을 영구히 올린다'},
-  {id:'boss', name:'보스 사냥',   mark:'👹', per:.04, max:8400, fmt:function(v){ return '보스 피해 +'+Math.round(v*100)+'%'; }, sub:'보스에게 주는 피해 증가'},
-  {id:'coin', name:'풍요의 축복', mark:'🦴', per:.05, max:8400, fmt:function(v){ return '코인 획득 +'+Math.round(v*100)+'%'; }, sub:'코인· 다이아 수급이 늘어난다'},
-  {id:'off',  name:'시간의 가호', mark:'⏳', per:.08, max:6300, fmt:function(v){ return '오프라인 보상 +'+Math.round(v*100)+'%'; }, sub:'자리를 비운 동안의 보상 증가'}
+  {id:'atk',  name:'야성의 힘',   mark:'⚔️', per:.03, max:3150000, fmt:function(v){ return '공격력 +'+Math.round(v*100)+'%'; }, sub:'연구할수록 강해지는 기본 공격력'},
+  {id:'crit', name:'사냥꾼의 눈', mark:'🎯', per:1.0, max:2520000, fmt:function(v){ const ex=Math.max(0,Math.round(v)-95); return '치명타 +'+Math.round(v)+'%'+(ex>0?(' (95% 초과 '+ex+'%p → 치명타 피해 +'+(ex*3)+'%)'):' (95% 초과 시 1%당 치명타 피해 +3%)'); }, sub:'치명타 확률 상한 95% · 초과분은 치명타 피해로 전환'},
+  {id:'boss', name:'보스 사냥',   mark:'👹', per:.04, max:2520000, fmt:function(v){ return '보스 피해 +'+Math.round(v*100)+'%'; }, sub:'보스에게 주는 피해 증가'},
+  {id:'coin', name:'풍요의 축복', mark:'🦴', per:.05, max:2520000, fmt:function(v){ return '코인 획득 +'+Math.round(v*100)+'%'; }, sub:'코인· 다이아 수급이 늘어난다'},
+  {id:'off',  name:'시간의 가호', mark:'⏳', per:.08, max:1890000, fmt:function(v){ return '오프라인 보상 +'+Math.round(v*100)+'%'; }, sub:'자리를 비운 동안의 보상 증가'}
 ];
 function legacyState(){
   if(!S.legacy || typeof S.legacy!=='object') S.legacy={pts:0, spent:{atk:0,crit:0,boss:0,coin:0,off:0}};
@@ -5288,7 +5291,7 @@ function lvState(){
   S.lvl.n=n; S.lvl.exp=e;
   return S.lvl;
 }
-function lvNeed(n){ n=Math.max(1,Math.floor(n||lvState().n)); return Math.round(46*Math.pow(1.155,n-1)); }
+function lvNeed(n){ n=Math.max(1,Math.floor(n||lvState().n)); const v=46*Math.pow(1.155,n-1); /* v16.12.9 : 고레벨(약 Lv.4,930+)에서 Infinity 가 되던 문제 방지 */ return Math.round(isFinite(v)?Math.min(1e300,v):1e300); }
 function lvPct(){ const L=lvState(); return clamp(L.exp/Math.max(1,lvNeed(L.n)),0,1); }
 /* v15.1 : 최근 3초 동안 실제로 획득한 EXP 로 초당 획득량을 낸다 */
 function expPerSec(){
@@ -6266,8 +6269,13 @@ function recalc(){
   G.statCoin=1+ST.coingain.per*(_sLv('coingain')-1)/100;
   G.spd=Math.min(6, ST.spd.base+ST.spd.add*(S.stats.spd-1));
   G.spdTotal=G.spd*(1+Math.min(100,ab.spd)/100)*(1+bb.spd);   /* v16.12.7 : 장신구 공격속도 강화 상한 100% 안전장치 */
-  G.crit=Math.min(95, ST.crit.base+ST.crit.add*(S.stats.crit-1)+b.crit+ab.crit+bb.crit+G.legCrit+G.lvCrit);   /* 치명타 95% 상한 */
-  G.critMul=2.2+bb.critMul+G.statCritDmg/100;
+  /* v16.12.9 : 치명타 확률 상한은 95% 유지, 넘친 초과분 1%p당 치명타 피해 +3% 자동 전환 */
+  const rawCrit=ST.crit.base+ST.crit.add*(S.stats.crit-1)+b.crit+ab.crit+bb.crit+G.legCrit+G.lvCrit;
+  G.crit=Math.min(95, rawCrit);
+  G.critRaw=rawCrit;
+  G.critOver=Math.max(0, rawCrit-95);
+  G.critOverDmg=G.critOver*3;
+  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100;
   G.buildSpd=bb.spd; G.buildCrit=bb.crit; G.buildSkill=1+bb.skill; G.buildCdr=bb.cdr;
   G.syn=syn; G.synDmg=1+syn.dmg;
   G.skillDmg=G.buildSkill*G.synDmg*G.statSkill;
@@ -7120,37 +7128,54 @@ function spawnNormals(){
   if(alive===0) n=Math.min(cap, ri(3,4));
   for(let i=0;i<n;i++) R.monsters.push(newMonster(false, i*ri(24,52)));
 }
+/* v16.12.9 : BOSS WARNING 은 0.8초만 표시하고(2.3초 → 0.8초), 보스 처치·스테이지 변경 시 즉시 지운다 */
+let BW_SEQ=0, BW_HIDE_TM=0, BW_VIG_TM=0;
+const BOSS_WARN_MS=800;
 function bossWarnFlash(){
   const w=$('bossWarn'), v=$('bossVig');
   try{ setTxt('bossWarnName', bossName(S.stage)); }catch(e){}
+  const seq=++BW_SEQ;
   if(v) v.classList.add('on');
+  clearTimeout(BW_VIG_TM);
+  BW_VIG_TM=setTimeout(function(){ if(seq===BW_SEQ){ try{ if(v) v.classList.remove('on'); }catch(e){} } }, 900);
   bannerQueue(function(){
-    if(!w) return;
+    if(seq!==BW_SEQ || !w) return;
     w.hidden=false;
     w.classList.remove('on');
     void w.offsetWidth;
     w.classList.add('on');
-    later(2.3, function(){ try{ w.hidden=true; }catch(e){} });
-  }, 2500);
-  later(2.6, function(){ try{ if(v) v.classList.remove('on'); }catch(e){} });
+    clearTimeout(BW_HIDE_TM);
+    BW_HIDE_TM=setTimeout(function(){
+      if(seq!==BW_SEQ) return;
+      try{ w.hidden=true; w.classList.remove('on'); }catch(e){}
+    }, BOSS_WARN_MS);
+  }, BOSS_WARN_MS+50, 'bosswarn');
 }
 /* v15.1 : 중앙 배너(보스 경고 · 피버 · 레벨업)는 한 번에 하나만 보여 준다 */
-const BQ={busy:false, q:[], tm:0};
-function bannerQueue(fn, dur){
-  BQ.q.push({fn:fn, dur:dur||2000});
+const BQ={busy:false, q:[], tm:0, cur:''};
+function bannerQueue(fn, dur, tag){
+  BQ.q.push({fn:fn, dur:dur||2000, tag:tag||''});
   bannerDrain();
 }
 function bannerDrain(){
   if(BQ.busy || !BQ.q.length) return;
   const it=BQ.q.shift();
-  BQ.busy=true;
+  BQ.busy=true; BQ.cur=it.tag||'';
   try{ it.fn(); }catch(e){}
   clearTimeout(BQ.tm);
-  BQ.tm=setTimeout(function(){ BQ.busy=false; bannerDrain(); }, it.dur);
+  BQ.tm=setTimeout(function(){ BQ.busy=false; BQ.cur=''; bannerDrain(); }, it.dur);
+}
+function bannerCancel(tag){
+  if(!tag) return;
+  for(let i=BQ.q.length-1;i>=0;i--) if(BQ.q[i].tag===tag) BQ.q.splice(i,1);
+  if(BQ.cur===tag){ clearTimeout(BQ.tm); BQ.busy=false; BQ.cur=''; bannerDrain(); }
 }
 function bossWarnClear(){
   const w=$('bossWarn'), v=$('bossVig');
   try{
+    BW_SEQ++;                      /* 대기열에 남은 보스 경고 무효화 */
+    clearTimeout(BW_HIDE_TM); clearTimeout(BW_VIG_TM);
+    try{ bannerCancel('bosswarn'); }catch(e){}
     if(w){ w.hidden=true; w.classList.remove('on'); }
     if(v) v.classList.remove('on');
   }catch(e){}
@@ -7300,6 +7325,7 @@ function killMonster(m){
   else R.spawnT=.5;
 }
 function killBoss(m){
+  try{ bossWarnClear(); }catch(e){}   /* v16.12.9 : 보스 처치 즉시 보스 경고 배너 제거 */
   m.dead=true; m.deadT=0;
   const st=S.stage;
   const first=st>=S.bestStage;
@@ -12317,7 +12343,8 @@ function drawBGArt(t){
   const g=ctx;
   const W=V.W||1, H=V.H||1;
   const bw=(im.naturalWidth||im.width), bh=(im.naturalHeight||im.height);
-  const sc=Math.max(W/bw, H/bh*1.02);
+  /* v16.12.9 : 어떤 비율/높이로 줄어도 좌우·상하에 1px 틈도 생기지 않게 여유분(+2px) 포함 cover */
+  const sc=Math.max((W+2)/bw, (H+2)/bh*1.02);
   const dw=bw*sc, dh=bh*sc;
   const dx=(W-dw)*0.5 + Math.sin((t||0)*0.06)*Math.min(8, (dw-W)*0.12);
   const dy=H-dh;
@@ -17834,7 +17861,7 @@ function statNextN(id,n){
 /* 화면상 이미 한계에 닿은 스탯 */
 function statCapped(id){
   if(id==='spd') return G.spdTotal>=5.999;
-  if(id==='crit') return G.crit>=94.999;
+  /* v16.12.9 : 치명타는 95%를 넘어도 초과분이 치명타 피해로 전환되므로 스탯 상한(ST.crit.cap)까지 계속 강화 가능 */
   if(id==='supercrit') return (G.superCrit||0)>=119.999;
   if(id==='critdmg') return false;
   return !!(ST[id].cap && S.stats[id]>=ST[id].cap);
@@ -19906,11 +19933,12 @@ const ACH_ROWS=[
    steps:[100,500,1000,5000,20000,100000,500000,2000000],
    gems :[500,600,700,850,1000,1300,1700,2200], val:function(){ return S.totalKills||0; }},
   {id:'boss',  m:'👑', n:'보스 처치', unit:'마리',
-   steps:[1,5,15,50,150,500,1500,4000],
-   gems :[550,650,750,900,1100,1400,1750,2200], val:function(){ return Math.max(0,(S.bestStage||1)-1); }},
+   /* v16.12.9 : 120문명·1,000만 스테이지 확장에 맞춰 고단계 보상 추가 (기존 8단계 임계값은 그대로) */
+   steps:[1,5,15,50,150,500,1500,4000,10000,50000,200000,1000000,5000000,9973000],
+   gems :[550,650,750,900,1100,1400,1750,2200,2500,2600,2800,3000,3300,3600], val:function(){ return Math.max(0,(S.bestStage||1)-1); }},
   {id:'stage', m:'🏔️', n:'스테이지 돌파', unit:'단계',
-   steps:[10,25,50,100,250,600,1200,2000,3000],
-   gems :[500,600,700,850,1000,1250,1550,1900,2400], val:function(){ return S.bestStage||1; }},
+   steps:[10,25,50,100,250,600,1200,2000,3000,5000,10000,25000,50000,100000,250000,500000,1000000,2500000,5000000,10000000],
+   gems :[500,600,700,850,1000,1250,1550,1900,2400,2500,2600,2700,2800,2900,3000,3100,3200,3300,3400,3500], val:function(){ return S.bestStage||1; }},
   {id:'pull',  m:'🎲', n:'소환', unit:'회',
    steps:[3,20,100,400,1500,5000,15000,40000],
    gems :[500,550,650,800,950,1200,1500,1900], val:function(){ return S.pulls||0; }},
@@ -19930,11 +19958,13 @@ const ACH_ROWS=[
    steps:[5,15,30,60,120,250,500,1000],
    gems :[600,700,850,1000,1200,1500,1850,2300], val:function(){ return (S.tower&&S.tower.floor)||1; }},
   {id:'codex', m:'📖', n:'도감 등록', unit:'종',
-   steps:[10,30,60,100,140,180,210,230],
+   /* v16.12.9 : 도감 최대 등록 수 = 무기 52 + 목걸이·반지 104 + 유물 20 = 176종 (180/210/230 은 도달 불가였음) */
+   steps:[10,30,60,100,140,160,170,176],
    gems :[650,750,900,1050,1250,1550,1900,2400], val:function(){ return codexCount(); }},
   {id:'civ',   m:'🏛️', n:'문명 발전', unit:'회',
-   steps:[1,3,6,10,13,16,19],
-   gems :[800,950,1150,1400,1650,1950,2300], val:function(){ return S.reborn.n||0; }},
+   /* v16.12.9 : 120문명 확장 — 기존 7단계(1~19) 뒤로 120문명까지 이어지는 단계 추가 */
+   steps:[1,3,6,10,13,16,19,25,35,50,65,80,100,119],
+   gems :[800,950,1150,1400,1650,1950,2300,2500,2600,2800,3000,3200,3400,3600], val:function(){ return S.reborn.n||0; }},
   {id:'cp',    m:'⚡', n:'전투력', unit:'',
    /* v16.4 : 전투력 업적을 20단계로 확장 (기존 7단계 임계값은 그대로 유지해 이미 받은 단계가 줄지 않게) */
    steps:[1000,10000,100000,1000000,50000000,1000000000,100000000000,
@@ -20486,7 +20516,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.8</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.9</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -21703,6 +21733,9 @@ function bind(){
     try{
       new ResizeObserver(function(){ resize(); }).observe($('arena'));
       new ResizeObserver(function(){ if(D.on) resizeDun(); }).observe($('dun'));
+      /* v16.12.9 : 스테이지 카드 높이가 변해도(버프 줄 추가·FEVER 등) 밴드 상단(V.BT)을 즉시 갱신 */
+      try{ const sbEl=document.querySelector('.stageBox'); if(sbEl) new ResizeObserver(function(){ resize(); }).observe(sbEl); }catch(e){}
+
     }catch(e){}
   }
   window.addEventListener('orientationchange', function(){ setTimeout(function(){ fitAppHeight(); resize(); if(D.on) resizeDun(); },250); });
@@ -25426,6 +25459,7 @@ function v127WalkBegin(){
     if(stN) stN.textContent=stageName(WALK.from)+' · '+((Math.floor(Number(S.reborn.n)||0))+1)+'문명';
     R.monsters.length=0; R.bossM=null; S.boss=false; S.waveKills=0; R.spawnT=99;
     R.bossIntro=0; R.bossTL=0; R.flash=0; R.hurt=0; R.lvFx=null; R.auraT=0; R.bloodT=0; R.feverT=0; R.combo=0;
+    try{ bossWarnClear(); }catch(e){}
     ['texts','parts','loots','slashes','waves','bolts','shots','decals','flyers','rings','jobs','zaps','sfx','calls','vfx'].forEach(function(k){ if(R[k]&&R[k].length!==undefined) R[k].length=0; });
     const stT2=document.getElementById('stageTxt'); if(stT2) stT2.textContent='스테이지 '+comma(WALK.from);
     preloadStageArt(WALK.to);
@@ -25496,16 +25530,22 @@ WALK.drawBG=function(ctx,V,t){
   const tw=performance.now()/1000-WALK.t0;
   const u=clamp(tw/WALK.walkDur,0,1), e=v127EaseInOut(u);
   WALK.sx=WALK.sxMax*e;
-  const cover=function(im){
-    const bw=im.naturalWidth||im.width, bh=im.naturalHeight||im.height;
-    const sc=Math.max(W/bw, H/bh*1.04);
-    return {dw:bw*sc, dh:bh*sc};
+  /* v16.12.9 : 걷기 스크롤 전환에서도 배경이 항상 0~W 전체를 덮도록 cover 비율 + 가로 2장 타일링.
+     (예전에는 짧은 캔버스에서 dw≈W 인데 왼쪽으로 0.66×sx 만큼 밀려 오른쪽 1/3 이 검게 비었다) */
+  const tileCover=function(im, shift){
+    const bw=(im.naturalWidth||im.width), bh=(im.naturalHeight||im.height);
+    if(!(bw>0&&bh>0)) return;
+    const sc=Math.max((W+2)/bw, (H+2)/bh*1.04);
+    const dw=bw*sc, dh=bh*sc, dy=H-dh;
+    let x=-(((shift % dw)+dw)%dw);
+    if(x>0) x-=dw;
+    for(let n=0;n<8 && x<W;n++, x+=dw){ ctx.drawImage(im, x, dy, dw, dh); }
   };
   ctx.save();
   ctx.fillStyle='#0B0710'; ctx.fillRect(0,0,W,H);
   const mix=clamp((u-0.10)/0.54,0,1);
-  if(okOld){ const co=cover(oldIm); ctx.drawImage(oldIm, (W-co.dw)*0.5-WALK.sx*0.66, H-co.dh, co.dw, co.dh); }
-  if(okNew){ const cn=cover(newIm); ctx.globalAlpha=okOld?mix:1; ctx.drawImage(newIm, (W-cn.dw)*0.5-WALK.sx*0.66+(1-mix)*W*0.42, H-cn.dh, cn.dw, cn.dh); ctx.globalAlpha=1; }
+  if(okOld) tileCover(oldIm, WALK.sx*0.66);
+  if(okNew){ ctx.globalAlpha=okOld?mix:1; tileCover(newIm, WALK.sx*0.66-(1-mix)*W*0.42); ctx.globalAlpha=1; }
   /* 도착 회차 색조 */
   try{ const rn=v42RoundOf(WALK.to); if(rn>1) v127BgRoundFx(ctx,W,H,GY,rn,t,okNew?mix:0.6); }catch(e2){}
   /* 이동 속도감 — 바람결 선 */
@@ -26431,21 +26471,28 @@ function v127PetImg(key){
   return V127_PET_IMG[key];
 }
 const PETT={ t:0, flap:0, cd:0, cast:null, shots:[], fx:[], floatT:0 };
-/* v16.12.8 : 펫 HUD 칩 Y — .stageBox 하단 + 6px (120ms 캐시). 버프 줄로 카드 높이가 변해도 겹치지 않는다 */
+/* v16.12.9 : 펫 HUD 칩 Y — 매 프레임 .stageBox 실제 하단 + 6px 를 다시 잰다.
+   (v16.12.8 의 120ms 캐시·고정 118 폴백은 실기에서 카드 높이가 커지거나 측정이 스킵될 때 칩이 카드 안에 묻혔다.
+    DOM 측정이 실패해도 resize() 가 계산해 둔 밴드 상단 V.BT(= 카드 하단+2) 보다 위로는 올라가지 않는다.) */
 const PET_CHIP_DOCK={t:0, y:118};
 function v127PetChipY(ctx){
+  let y=0;
   try{
-    const now=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
-    if(now-PET_CHIP_DOCK.t<120) return PET_CHIP_DOCK.y;
-    PET_CHIP_DOCK.t=now;
     const cvEl=(ctx&&ctx.canvas)?ctx.canvas:document.getElementById('cv');
-    if(!cvEl) return PET_CHIP_DOCK.y;
-    const cvR=cvEl.getBoundingClientRect();
     const sb=document.querySelector('.stageBox');
-    let y=118;
-    if(sb){ const sr=sb.getBoundingClientRect(); if(sr.height>0 && cvR.height>0) y=Math.max(8, sr.bottom-cvR.top+6); }
-    PET_CHIP_DOCK.y=y;
+    if(cvEl && sb){
+      const cvR=cvEl.getBoundingClientRect(), sr=sb.getBoundingClientRect();
+      if(sr.height>0 && cvR.height>0) y=sr.bottom-cvR.top+6;
+    }
+  }catch(e){ y=0; }
+  try{
+    if(typeof V!=='undefined' && V && isFinite(V.BT)){
+      const bandY=(Number(V.BT)||0)+4;             /* 밴드 상단 + 4 = 카드 하단 + 6 */
+      if(bandY>y) y=bandY;
+    }
   }catch(e){}
+  if(!(y>0)) y=PET_CHIP_DOCK.y||118;
+  PET_CHIP_DOCK.y=Math.max(8,y);
   return PET_CHIP_DOCK.y;
 }
 function v127PetAnchor(V, st){
@@ -26465,7 +26512,10 @@ function v127PetCast(){
     if(cfg.all) picks=targets.slice(0,8);
     else picks=[targets[Math.floor(Math.random()*targets.length)]];
     const dmgBase=G.atk*cfg.mul*(1+0.004*(petLv()-1));
-    PETT.cast={st:st, t:0, dur:st>=3?0.5:0.36, ic:cfg.ic, hits:cfg.hits, all:cfg.all};
+    /* v16.12.9 : 투사체·폭발 VFX 가 목표를 따라가도록 대상 참조를 저장하고, 비행 시간에 맞춰 피해 시점을 맞춘다 */
+    const dur=(st<=2)?0.5:0.5;
+    PETT.cast={st:st, t:0, dur:dur, ic:cfg.ic, hits:cfg.hits, all:cfg.all,
+      targets:picks.map(function(m){ return {m:m, x:m.x, y:V.GY-46*V.S*(m.scale||1)}; })};
     for(let h=0;h<cfg.hits;h++){
       for(let i=0;i<picks.length;i++){
         const m=picks[i];
@@ -26475,9 +26525,9 @@ function v127PetCast(){
             if(!m || m.dead || !R.monsters) return;
             if(!(R.monsters.indexOf(m)>=0 || R.bossM===m)) return;
             dealDamage(m, dmg, Math.random()*100<G.crit, m.x+(Math.random()-0.5)*14, V.GY-58*V.S*(m.scale||1), 'pet');
-            if(PETT.fx.length<18) PETT.fx.push({x:m.x, y:V.GY-52*V.S*(m.scale||1), t:performance.now()/1000, life:0.38, c:st>=4?'#FFE06A':'#FF9A3C'});
+            if(PETT.fx.length<24) PETT.fx.push({x:m.x, y:V.GY-48*V.S*(m.scale||1), t:performance.now()/1000, life:0.46, c:st>=4?'#FFE06A':'#FFB040', big:st>=3?1:(h===1?0.85:1)});
           }catch(e){}
-        }, h*130 + (cfg.all? i*24 : 0));
+        }, (st<=2?(140+h*130):(h*130 + (cfg.all? i*24 : 0))));
       }
     }
   }catch(e){}
@@ -26552,43 +26602,116 @@ function v127DrawPet(ctx, V, t){
     ctx.save(); ctx.translate(cx,cy); ctx.rotate(rot);
     ctx.drawImage(im, -wpx/2, -hpx/2, wpx, hpx);
     ctx.restore();
-    /* 스킬 이펙트 */
+    /* 스킬 이펙트 — v16.12.9 : 화염구 투사체 궤적 + 타격 폭발을 또렷하고 크게 */
     const now=performance.now()/1000;
     if(PETT.cast){
-      const ck=clamp(PETT.cast.t/PETT.cast.dur,0,1), a2=Math.sin(Math.PI*ck);
-      const mx=cx+wpx*0.20, my=cy-hpx*0.18;
+      const ck=clamp(PETT.cast.t/PETT.cast.dur,0,1);
+      const stc=PETT.cast.st;
       ctx.save(); ctx.globalCompositeOperation='lighter';
-      if(PETT.cast.st<=2){
-        /* 화염구 — 입앞 불덩이 */
-        const fr=Math.max(6,hpx*0.16)*(0.8+0.4*a2);
-        const rg=ctx.createRadialGradient(mx+10,my,0,mx+10,my,fr*2.2);
-        rg.addColorStop(0,'rgba(255,250,220,'+(0.95*a2).toFixed(3)+')');
-        rg.addColorStop(.45,'rgba(255,170,60,'+(0.7*a2).toFixed(3)+')');
-        rg.addColorStop(1,'rgba(255,90,20,0)');
-        ctx.fillStyle=rg; ctx.beginPath(); ctx.arc(mx+10,my,fr*2.2,0,6.2832); ctx.fill();
+      if(stc<=2){
+        /* 화염구 : 입에서 목표까지 날아간 뒤(ck 0.38) 타격 폭발 */
+        const tg0=(PETT.cast.targets&&PETT.cast.targets[0])||null;
+        let tx=tg0?tg0.x:V.W*0.84, ty=tg0?tg0.y:V.GY-52*V.S;
+        if(tg0&&tg0.m&&!tg0.m.dead){ tx=tg0.m.x; ty=V.GY-46*V.S*(tg0.m.scale||1); }
+        const ex=cx+wpx*0.36, ey=cy-hpx*0.02;
+        const FL=0.38;
+        if(ck<FL){
+          const p=ck/FL, pe=p*p*(3-2*p);
+          const bx=ex+(tx-ex)*pe, by=ey+(ty-ey)*pe-Math.sin(Math.PI*p)*12*V.S;
+          const R=Math.max(15,hpx*0.34)*(0.8+0.3*p);
+          for(let k=5;k>=1;k--){
+            const p2=Math.max(0,pe-k*0.075);
+            const qx=ex+(tx-ex)*p2, qy=ey+(ty-ey)*p2-Math.sin(Math.PI*p2)*12*V.S;
+            const qr=R*(1-k*0.13), qa=0.5-k*0.075;
+            const qg=ctx.createRadialGradient(qx,qy,0,qx,qy,qr);
+            qg.addColorStop(0,'rgba(255,244,200,'+qa.toFixed(3)+')');
+            qg.addColorStop(.5,'rgba(255,150,50,'+(qa*0.72).toFixed(3)+')');
+            qg.addColorStop(1,'rgba(255,80,10,0)');
+            ctx.fillStyle=qg; ctx.beginPath(); ctx.arc(qx,qy,qr,0,6.2832); ctx.fill();
+          }
+          const ang=Math.atan2(ey-ty,ex-tx);
+          ctx.strokeStyle='rgba(255,196,96,.92)'; ctx.lineCap='round'; ctx.lineWidth=Math.max(2.6,R*0.5);
+          ctx.beginPath(); ctx.moveTo(bx+Math.cos(ang)*R*0.35, by+Math.sin(ang)*R*0.35);
+          ctx.lineTo(bx+Math.cos(ang)*R*1.65, by+Math.sin(ang)*R*1.65); ctx.stroke();
+          const bg=ctx.createRadialGradient(bx,by,0,bx,by,R*1.4);
+          bg.addColorStop(0,'rgba(255,255,240,1)'); bg.addColorStop(.32,'rgba(255,222,110,.98)');
+          bg.addColorStop(.66,'rgba(255,126,34,.9)'); bg.addColorStop(1,'rgba(255,60,10,0)');
+          ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(bx,by,R*1.4,0,6.2832); ctx.fill();
+          ctx.fillStyle='rgba(255,253,232,.98)'; ctx.beginPath(); ctx.arc(bx,by,R*0.46,0,6.2832); ctx.fill();
+        } else {
+          const e=clamp((ck-FL)/(1-FL),0,1), a=1-e;
+          const rr=Math.max(26,hpx*0.62)*(0.5+e*0.95);
+          const eg=ctx.createRadialGradient(tx,ty,0,tx,ty,rr);
+          eg.addColorStop(0,'rgba(255,250,222,'+(0.95*a).toFixed(3)+')');
+          eg.addColorStop(.34,'rgba(255,204,92,'+(0.82*a).toFixed(3)+')');
+          eg.addColorStop(.7,'rgba(255,110,30,'+(0.46*a).toFixed(3)+')');
+          eg.addColorStop(1,'rgba(255,60,10,0)');
+          ctx.fillStyle=eg; ctx.beginPath(); ctx.arc(tx,ty,rr,0,6.2832); ctx.fill();
+          ctx.strokeStyle='rgba(255,230,156,'+(0.92*a).toFixed(3)+')'; ctx.lineWidth=3*(1-e)+0.6;
+          ctx.beginPath(); ctx.arc(tx,ty,rr*0.74,0,6.2832); ctx.stroke();
+          for(let s=0;s<8;s++){
+            const sa=s*0.785+e*0.5, r0=rr*0.36, r1=rr*(0.78+0.24*(s%2));
+            ctx.strokeStyle='rgba(255,194,96,'+(0.8*a).toFixed(3)+')'; ctx.lineWidth=2*(1-e)+0.5;
+            ctx.beginPath(); ctx.moveTo(tx+Math.cos(sa)*r0,ty+Math.sin(sa)*r0); ctx.lineTo(tx+Math.cos(sa)*r1,ty+Math.sin(sa)*r1); ctx.stroke();
+          }
+        }
       } else {
-        /* 브레스/메테오 — 전방을 향한 불길 원뿔 */
-        const tx=V.W*0.68, ty=V.GY-40*V.S;
-        const ex=mx+14, ey=my;
+        /* 화염 브레스(3) · 메테오(4) · 초열 브레스(5) */
+        const a2=Math.sin(Math.PI*ck);
+        const tx=V.W*0.72, ty=V.GY-42*V.S, ex=cx+wpx*0.34, ey=cy-hpx*0.02;
+        const col=(stc>=5)?'255,226,136':'255,156,62';
         const grad=ctx.createLinearGradient(ex,ey,tx,ty);
-        const col=(PETT.cast.st>=5)?'255,224,130':'255,150,60';
-        grad.addColorStop(0,'rgba('+col+','+(0.75*a2).toFixed(3)+')');
+        grad.addColorStop(0,'rgba(255,248,214,'+(0.9*a2).toFixed(3)+')');
+        grad.addColorStop(.45,'rgba('+col+','+(0.76*a2).toFixed(3)+')');
         grad.addColorStop(1,'rgba('+col+',0)');
         ctx.fillStyle=grad;
-        const hw=hpx*(0.16+0.20*ck);
-        ctx.beginPath(); ctx.moveTo(ex,ey-hpx*0.06); ctx.lineTo(tx+40*V.S,ty-hw); ctx.lineTo(tx+40*V.S,ty+hw); ctx.lineTo(ex,ey+hpx*0.06); ctx.closePath(); ctx.fill();
-        for(let k=0;k<3;k++){
-          if(PETT.cast.st===4&&k===0?false:true){}
-          ctx.beginPath(); ctx.arc(tx-30*V.S+k*30*V.S, ty-10*V.S+Math.sin(now*11+k)*10, 10+8*a2, 0, 6.2832); ctx.fillStyle='rgba('+col+','+(0.25*a2).toFixed(3)+')'; ctx.fill();
+        const hw=hpx*(0.18+(stc>=5?0.30:0.24)*ck);
+        ctx.beginPath(); ctx.moveTo(ex,ey-hpx*0.09); ctx.lineTo(tx+40*V.S,ty-hw); ctx.lineTo(tx+40*V.S,ty+hw); ctx.lineTo(ex,ey+hpx*0.09); ctx.closePath(); ctx.fill();
+        if(stc===4){
+          for(let k=0;k<3;k++){
+            const mk=clamp(ck*1.4-k*0.18,0,1);
+            const mx2=V.PX+70*V.S+k*46*V.S+(k%2?14:-6)*V.S;
+            const my2=lerp(-14*V.S, V.GY-26*V.S, mk*mk);
+            const mr=Math.max(12,20*V.S);
+            const mg=ctx.createRadialGradient(mx2,my2,0,mx2,my2,mr*1.5);
+            mg.addColorStop(0,'rgba(255,250,220,.95)'); mg.addColorStop(.4,'rgba(255,190,70,.85)'); mg.addColorStop(1,'rgba(255,90,20,0)');
+            ctx.fillStyle=mg; ctx.beginPath(); ctx.arc(mx2,my2,mr*1.5,0,6.2832); ctx.fill();
+            ctx.strokeStyle='rgba(255,170,70,.55)'; ctx.lineWidth=mr*0.5; ctx.lineCap='round';
+            ctx.beginPath(); ctx.moveTo(mx2-6,my2-mr*0.7); ctx.lineTo(mx2-2,my2-mr*2.4); ctx.stroke();
+          }
+        } else {
+          for(let k=0;k<4;k++){
+            const px=ex+(tx-ex)*(0.28+k*0.20), py=ey+(ty-ey)*(0.28+k*0.20)+Math.sin(now*9+k*1.7)*8*V.S;
+            const pr=(11+7*a2)*(stc>=5?1.25:1)*V.S*1.4;
+            const pg=ctx.createRadialGradient(px,py,0,px,py,pr*1.6);
+            pg.addColorStop(0,'rgba(255,246,208,'+(0.62*a2).toFixed(3)+')');
+            pg.addColorStop(.5,'rgba('+col+','+(0.42*a2).toFixed(3)+')');
+            pg.addColorStop(1,'rgba('+col+',0)');
+            ctx.fillStyle=pg; ctx.beginPath(); ctx.arc(px,py,pr*1.6,0,6.2832); ctx.fill();
+          }
         }
       }
       ctx.restore();
     }
+    /* 타격 폭발 — v16.12.9 : 링 + 섬광 + 파편을 겹쳐 확실히 보이게 */
     for(let i=0;i<PETT.fx.length;i++){
-      const f=PETT.fx[i], k=(now-f.t)/f.life;
-      ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=(1-k)*0.8;
-      ctx.strokeStyle=f.c; ctx.lineWidth=2.2*(1-k)+0.5;
-      ctx.beginPath(); ctx.arc(f.x,f.y,8+k*44,0,6.2832); ctx.stroke();
+      const f=PETT.fx[i], k=clamp((now-f.t)/f.life,0,1), fa=1-k, big=(f.big||1);
+      ctx.save(); ctx.globalCompositeOperation='lighter';
+      const fr=Math.max(18, 44*V.S)*big;
+      const fg=ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, fr*(0.55+0.8*k));
+      fg.addColorStop(0, 'rgba(255,250,225,'+(0.9*fa).toFixed(3)+')');
+      fg.addColorStop(.4, 'rgba(255,196,88,'+(0.65*fa).toFixed(3)+')');
+      fg.addColorStop(1, 'rgba(255,96,24,0)');
+      ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(f.x, f.y, fr*(0.55+0.8*k), 0, 6.2832); ctx.fill();
+      ctx.strokeStyle=f.c; ctx.lineWidth=3.2*(1-k)+0.6;
+      ctx.beginPath(); ctx.arc(f.x, f.y, 6+k*(54*big), 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle='rgba(255,236,180,'+(fa*0.7).toFixed(3)+')'; ctx.lineWidth=1.6*(1-k)+0.4;
+      ctx.beginPath(); ctx.arc(f.x, f.y, 4+k*(34*big), 0, 6.2832); ctx.stroke();
+      for(let s=0;s<6;s++){
+        const sa=s*1.047+k*0.6, r0=10+k*20*big, r1=r0+(10+12*big)*k;
+        ctx.strokeStyle='rgba(255,214,130,'+(fa*0.75).toFixed(3)+')'; ctx.lineWidth=1.6*(1-k)+0.4;
+        ctx.beginPath(); ctx.moveTo(f.x+Math.cos(sa)*r0, f.y+Math.sin(sa)*r0); ctx.lineTo(f.x+Math.cos(sa)*r1, f.y+Math.sin(sa)*r1); ctx.stroke();
+      }
       ctx.restore();
     }
     /* 이름 · Lv · EXP 미니 칩 (전투 화면 좌상단) — v16.12.8 : 스테이지 카드 실제 하단 기준으로 동적 배치(버프 줄로 카드가 커져도 겹치지 않음) */
