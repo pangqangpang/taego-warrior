@@ -3824,6 +3824,30 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 .psFoot{margin-top:8px;text-align:center;font-size:10px;font-weight:700;color:#C3AE8C;letter-spacing:-.1px}
 .psFoot b{color:#FFD889}
 
+/* ══ v16.12.8 : 스킬 등급 카드 — 프리뷰 v4.2 스타일의 빤짝빤짝 글로우·쉬머·등급 배지 광채 (CSS 전용, 성능 부담 최소) ══ */
+#panel .skCard{position:relative;overflow:hidden;border-color:var(--grc,#F0B43E)!important}
+#panel .skCard::before{content:'';position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:0;
+  background:radial-gradient(92% 130% at 7% 42%, var(--grc,#F0B43E) 0%, transparent 58%);opacity:.20;mix-blend-mode:screen}
+#panel .skCard::after{content:'';position:absolute;top:-40%;left:-80%;width:46%;height:180%;pointer-events:none;z-index:3;
+  background:linear-gradient(105deg,transparent 0%,rgba(255,246,214,.05) 25%,rgba(255,250,232,.46) 50%,rgba(255,246,214,.05) 75%,transparent 100%);
+  transform:rotate(8deg);animation:v128skSheen 3.4s ease-in-out infinite;animation-delay:var(--shd,0s)}
+#panel .skCard:nth-child(3n+1)::after{--shd:0s}
+#panel .skCard:nth-child(3n+2)::after{--shd:1.1s}
+#panel .skCard:nth-child(3n)::after{--shd:2.2s}
+@keyframes v128skSheen{0%{left:-80%;opacity:0}10%{opacity:1}42%{left:135%;opacity:0}100%{left:135%;opacity:0}}
+#panel .skCard > *{position:relative;z-index:1}
+#panel .skCard > .si{z-index:2}
+#panel .skCard .si .skt{box-shadow:0 0 0 1.5px var(--grc,#F0B43E), 0 0 11px -1px var(--grc,#F0B43E), inset 0 0 8px rgba(0,0,0,.45)}
+#panel .skCard .gradeTag{font-weight:900!important;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.03))!important;
+  box-shadow:0 0 8px -1px var(--grc,#F0B43E), inset 0 0 6px -2px var(--grc,#F0B43E);text-shadow:0 0 7px var(--grc,#F0B43E)}
+#panel .skCard.on{border-color:var(--grc,#F0B43E)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,230,170,.22), inset 0 0 20px -8px var(--grc,#F0B43E), 0 0 13px -3px var(--grc,#F0B43E), 0 2px 4px rgba(0,0,0,.3)!important}
+#panel .skCard.maxed .gradeTag{animation:v128gradePulse 2.4s ease-in-out infinite}
+@keyframes v128gradePulse{0%,100%{box-shadow:0 0 6px -1px var(--grc,#F0B43E);filter:brightness(1)}50%{box-shadow:0 0 14px 1px var(--grc,#F0B43E), inset 0 0 4px rgba(255,255,255,.6);filter:brightness(1.25)}}
+#panel .gradeLegend i{text-shadow:0 0 6px var(--gc);box-shadow:0 0 7px -2px var(--gc), inset 0 0 5px -2px var(--gc);background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02))}
+#panel .tinyBtn.maxDone{filter:none;opacity:.8;color:#D8C4A2;background:linear-gradient(180deg,#2B2218,#1B150F);border-color:#5A4630;cursor:default}
+@media (prefers-reduced-motion:reduce){#panel .skCard::after,#panel .skCard.maxed .gradeTag{animation:none}}
+body.perf-lite #panel .skCard::after{animation:none;display:none}
 </style>
 </head>
 <body>
@@ -5250,8 +5274,8 @@ function legacyBuy(id){
   const t=LEGACY.find(function(x){ return x.id===id; });
   if(!t) return false;
   const L=legacyState();
+  if((L.spent[id]||0)>=t.max){ toast('이미 최대치예요'); return false; }   /* v16.12.8 : MAX 도달 확인을 포인트 검사보다 먼저 */
   if(L.pts<=0){ toast('연구 포인트가 부족해요'); return false; }
-  if((L.spent[id]||0)>=t.max){ toast('이미 최대치예요'); return false; }
   L.pts--; L.spent[id]=(L.spent[id]||0)+1;
   recalc(); save(); sfx('gem');
   return true;
@@ -7781,7 +7805,8 @@ function runToast(){
   }, 1400);
 }
 /* ---------------- 스킬 ---------------- */
-function skillLv(id){ return S.skill.lv[id]||1; }
+const SKILL_LV_MAX=10;   /* v16.12.8 : 스킬 강화 상한 — MAX 버튼이 뚫고 계속 레벨업하던 버그 수정 */
+function skillLv(id){ return clamp(Math.floor(Number(S.skill.lv[id])||1),1,SKILL_LV_MAX); }   /* v16.12.8 : 스킬 최대 레벨 10 고정 */
 function skillMul(id){ return 1+.3*(skillLv(id)-1); }
 function skillEquipped(id){ return S.skill.eq.indexOf(id)>=0; }
 function castSkill(id){
@@ -8870,6 +8895,7 @@ function statMaxCount(id){
   return n;
 }
 function buyStat(id, unit){
+  if(statCapped(id)) return false;   /* v16.12.8 : 화면상 한계(MAX) 도달 시 추가 레벨업·코인 소모 금지 */
   unit=unit||buyUnit;
   let count=0;
   if(unit==='max'){
@@ -9160,9 +9186,12 @@ function unlockSkill(id){
     S.gems-=s.cost; S.skill.owned[id]=true; S.skill.lv[id]=1;
     if(S.skill.eq.length<SKILL_SLOTS) S.skill.eq.push(id);
   } else {
-    const cost=Math.floor(s.cost*.9*Math.pow(1.6,(S.skill.lv[id]||1)-1));
+    /* v16.12.8 : MAX(10) 도달 시 즉시 중단 — 추가 레벨업·다이아 소모 금지 */
+    const curLv=skillLv(id);
+    if(curLv>=SKILL_LV_MAX){ S.skill.lv[id]=SKILL_LV_MAX; return false; }
+    const cost=Math.floor(s.cost*.9*Math.pow(1.6,curLv-1));
     if(S.gems<cost) return false;
-    S.gems-=cost; S.skill.lv[id]=(S.skill.lv[id]||1)+1;
+    S.gems-=cost; S.skill.lv[id]=Math.min(SKILL_LV_MAX, curLv+1);
   }
   recalc(); save(); buildPanel(); buildSkills(); pulseChip('chipGem');
   sfx('gem');
@@ -9607,7 +9636,14 @@ function dsparks(x,y,n,color){
 function dungeonBossMul(){
   return (D.mode==='raid'||D.mode==='tower'||D.mode==='promo') ? bossMul() : 1;
 }
+/* v16.12.8 : 보스 입장(인트로) 중에는 보스가 무적 — 전사·펫·스킬 공격/피격/기믹 전부 차단. 인트로가 끝난 뒤부터 전투 시작 */
+function dunIntroLock(){
+  try{ if(D.intro>0) return true; }catch(e){}
+  try{ if(typeof V127_DUN!=='undefined' && V127_DUN && V127_DUN.on && V127_DUN.cur && D.mode===V127_DUN.key) return true; }catch(e){}
+  return false;
+}
 function dungeonHit(px,py,dmg,crit,sup){
+  if(D.end || D.dead || dunIntroLock()) return;   /* v16.12.8 : 인트로·종료 중 보스 무적 */
   /* v14 : 승급전 방어막이 피해를 먼저 흡수한다 */
   if(D.shield>0){
     const a=Math.min(D.shield,dmg);
@@ -9868,7 +9904,7 @@ function tickDGim(dt){
 }
 function dGimTapWorld(px,py){
   const g=D.gim; if(!g) return false;
-  if(!D.on || D.end || D.dead) return false;
+  if(!D.on || D.end || D.dead || dunIntroLock()) return false;   /* v16.12.8 : 인트로 중 탭 공격 차단 */
   /* ⚠️ 보스 예고 패턴 차단 : 보스 위 경고 표식을 탭 */
   if(g.pat && !g.pat.fired){
     /* v16.7.0 : 커진 경고 표식에 맞춰 터치 차단 판정 반경도 넉넉하게 */
@@ -9901,6 +9937,7 @@ function dGimTapWorld(px,py){
   return false;
 }
 function dungeonSkill(){
+  if(D.end || D.dead || dunIntroLock()) return;   /* v16.12.8 : 인트로 중 스킬 공격 차단 */
   const eq=(S.skill&&S.skill.eq)||[];
   const id=eq.length?eq[Math.floor(Math.random()*eq.length)]:'spin';
   const sk=SKILLS.find(function(x){ return x.id===id; })||SKILLS[0];
@@ -9957,7 +9994,10 @@ function syncDunHud(){
 }
 function tickDungeon(dt){
   if(!D.on) return;
-  if(D.end){ tickDEffects(dt); syncDunHud(); return; }
+  if(D.end){ D.swing=9; D.cast=0; tickDEffects(dt); syncDunHud(); return; }   /* v16.12.8 : 종료/결과 순간 전사 팔 내린 대기 자세로 복귀 */
+  /* v16.12.8 : 보스 입장 인트로 동안은 시간·자동공격·스킬·반격·기믹을 멈춘다 (보스 무적) */
+  if(D.intro>0){ D.intro=Math.max(0,D.intro-dt); tickDEffects(dt); syncDunHud(); return; }
+  if(dunIntroLock()){ tickDEffects(dt); syncDunHud(); return; }
   D.time+=dt;
   D.t-=dt;
   D.atkT-=dt;
@@ -9971,12 +10011,11 @@ function tickDungeon(dt){
     D.castT=Math.max(2.4, 5.2-Math.min(2.4,(G.spdTotal||1)*.18));
     dungeonSkill();
   }
-  if(D.intro>0) D.intro-=dt;
   if(D.shake>0) D.shake=Math.max(0,D.shake-dt*40);
   if(D.hit>0) D.hit-=dt;
   if(D.combo>0 && D.atkT<0) D.combo=Math.max(0,D.combo-dt*3);
   // 자동 공격 (v16.6.0 : 경험치 수정 공명 버프 시 공속 +30%)
-  if(D.atkT<=0 && !D.end){
+  if(D.atkT<=0 && !D.end && !dunIntroLock()){
     D.atkT=1/dungeonSpd();
     const crit=Math.random()*100<G.crit;
     const cmul=critX(crit); const sup=!!R.superHitFlag; R.superHitFlag=false;
@@ -10119,6 +10158,7 @@ function settleTrialQuit(){
 }
 function endDungeon(){
   if(!D.on || D.result) return;
+  D.swing=9; D.cast=0; try{ R.swingT=9; }catch(e){}   /* v16.12.8 : 결과창 표시 순간 전사 팔 내린 대기 자세로 리셋 */
   try{ V127_DUN.on=false; }catch(e){}   /* v16.12.7 : 결과 화면 전 인트로 종료 */
   try{ syncDunHud(); }catch(e){}   /* v16.7.0 : 결과창 직전에도 체력바·방어막·피해량 최신화 */
   const mode=D.mode;
@@ -16685,7 +16725,7 @@ function drawDungeonHero(t){
     /* v4.1 : 컨텐츠 화면의 전사도 일반 스테이지와 '같은 스케일'로 — 기존 D.S×1.02(약 2배)는 전사가 과대했다.
        일반 스테이지 resize() 의 vs 공식과 동일하게 계산해 상대적으로 보스가 거대하고 웅장해 보인다. */
     V.S=Math.min(viewScale(w,h), Math.max(.48, w*(w>=600?0.00190:0.00150)), (w>=600?1.58:1.28));
-    R.swingT=(D.swing<swingDur()? D.swing : 9);
+    R.swingT=(!D.end && !D.result && D.swing<swingDur()? D.swing : 9);   /* v16.12.8 : 결과/종료 시 기본 대기 자세(팔 내림) */
     R.stride=0.45;
     R.feverT=0;
     drawHero(t);
@@ -17335,7 +17375,8 @@ function drawDungeonFrame(){
   ctxD.translate(0,bob);
   /* v16.12.4 : 던전 전용 보스 타격감 — 맞는 순간 뒤로 살짝 밀리고 찌그러졌다 돌아온다 */
   if(_dunBoss && hit>0){ ctxD.translate(hit*0.10, 0); ctxD.scale(1+hit*0.055, 1-hit*0.05); }
-  const _dspr=v127DunBossSprite(ctxD,kind);
+  const _dpsDummy=(D.mode==='dps' && !!D.on);   /* v16.12.8 : DPS 측정 대상 = 진짜 허수아비 스프라이트 */
+  const _dspr=_dpsDummy ? dunDpsDummyDraw(ctxD,hit,t) : v127DunBossSprite(ctxD,kind);
   if(!_dspr){
     const _bd=(MONSTERS[kind]&&MONSTERS[kind].body)||kind;
     mBody(_bd,p,t);
@@ -17348,13 +17389,13 @@ function drawDungeonFrame(){
       mBody(_bd,mRimPal(p),t);
       ctxD.restore();
     }catch(e){}
-  }else if(!v127DunBossSpriteOn()){
+  }else if(!_dpsDummy && !v127DunBossSpriteOn()){
     if(hit>0) sprTint(ctxD,kind,'#FFFFFF',hit*(_dunBoss?.26:.16),'lighter');
     if(D.mode==='world'||D.mode==='treasure'||D.mode==='meat'||D.mode==='crystal') sprTint(ctxD,kind,pal.e,.30);
-  }else if(hit>0){
+  }else if(!_dpsDummy && hit>0){
     try{ const _im=v127DunBossImg(V127_DUN.cur.img); if(_im&&(_im.naturalWidth||_im.width)){ ctxD.save(); ctxD.globalCompositeOperation='lighter'; ctxD.globalAlpha=hit*0.30; const _a=(_im.naturalWidth||_im.width)/(_im.naturalHeight||_im.height), _hh=150, _ww=_hh*_a; ctxD.drawImage(_im,-_ww/2,-_hh,_ww,_hh); ctxD.restore(); } }catch(e){}
   }
-  if(D.mode==='mammoth'||D.mode==='dps'||D.mode==='meat'||D.mode==='treasure'){
+  if(D.mode==='mammoth'||D.mode==='meat'||D.mode==='treasure'){
     // 왕관 (머리 위)
     const _cdy=_dspr?-((SPR_DEF[kind].h||100)*0.90-74):0;
     const _cdx=_dspr?(0.085*((SPR_DEF[kind].h||100)*(SPR_DEF[kind].asp||1))):0;
@@ -18343,7 +18384,7 @@ function panelSkill(){
   for(let i=0;i<SKILL_SLOTS;i++){
     const id=S.skill.eq[i];
     const s=id?SKILLS.find(function(x){ return x.id===id; }):null;
-    if(s) h+='<button class="slot full" data-act="sslot" data-id="'+s.id+'"><i class="ski">'+skIco(s.id)+'</i><span>'+s.name+'</span><b>Lv.'+(S.skill.lv[s.id]||1)+'</b></button>';
+    if(s) h+='<button class="slot full" data-act="sslot" data-id="'+s.id+'"><i class="ski">'+skIco(s.id)+'</i><span>'+s.name+'</span><b>Lv.'+skillLv(s.id)+'</b></button>';
     else h+='<button class="slot" data-act="gotab" data-v="skill"><span class="slotAdd">＋</span><span>빈 슬롯</span></button>';
   }
   h+='</div>';
@@ -18351,20 +18392,23 @@ function panelSkill(){
   for(let i=0;i<SKILLS.length;i++){
     const s=SKILLS[i];
     const owned=!!S.skill.owned[s.id];
-    const lv=S.skill.lv[s.id]||1;
+    const lv=owned?skillLv(s.id):1;
     const cost=owned? Math.floor(s.cost*.9*Math.pow(1.6,lv-1)) : s.cost;
     const outEq=S.skill.eq.indexOf(s.id)>=0;
     const gr=skillGradeOf(s);
-    h+='<div class="skCard '+(outEq?'on':'')+'" style="--grc:'+gr.c+'">'+
+    const maxed=owned && lv>=SKILL_LV_MAX;
+    h+='<div class="skCard'+(outEq?' on':'')+(maxed?' maxed':'')+'" style="--grc:'+gr.c+'" data-grade="'+gr.n+'">'+
       '<div class="si">'+skIco(s.id)+'</div>'+
       '<div class="sm"><div class="sn">'+s.name+' <span class="lv">'+(owned?'Lv.'+lv:'미해금')+'</span>'+
         '<span class="gradeTag">'+gr.n+'</span></div>'+
         '<div class="sd">'+s.sub+'</div>'+
-        '<div class="sd">쿨타임 '+s.cd+'초 · 피해량 <b>'+(owned?Math.round(skillMul(s.id)*100)+'%':'100%')+'</b>'+(owned&&lv<10?' <i class="gradeNext">→ '+Math.round((1+.3*lv)*100)+'%</i>':'')+'</div></div>'+
+        '<div class="sd">쿨타임 '+s.cd+'초 · 피해량 <b>'+(owned?Math.round(skillMul(s.id)*100)+'%':'100%')+'</b>'+(owned&&lv<SKILL_LV_MAX?' <i class="gradeNext">→ '+Math.round((1+.3*lv)*100)+'%</i>':'')+'</div></div>'+
       '<div class="sb">'+
         (owned
           ? '<button class="tinyBtn '+(outEq?'eq':'')+'" data-act="sequip" data-id="'+s.id+'">'+(outEq?'장착중':'장착')+'</button>'+
-            '<button class="tinyBtn '+(S.gems>=cost?'':'no')+'" data-act="skill" data-id="'+s.id+'">'+(lv>=10?'MAX':'강화 💎'+cost)+'</button>'
+            (maxed
+              ? '<button class="tinyBtn maxDone" disabled aria-disabled="true">MAX</button>'
+              : '<button class="tinyBtn '+(S.gems>=cost?'':'no')+'" data-act="skill" data-id="'+s.id+'">강화 💎'+cost+'</button>')
           : '<button class="tinyBtn '+(S.gems>=cost?'':'no')+'" data-act="skill" data-id="'+s.id+'">해금 💎'+cost+'</button>')+
       '</div></div>';
   }
@@ -20442,7 +20486,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.7</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.8</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -20588,7 +20632,7 @@ function renderEvolve(){
        '<div class="lm">'+t.mark+'</div>'+
        '<div class="ln"><div class="lname">'+t.name+' <em>Lv.'+comma(lv)+'/'+comma(t.max)+'</em></div>'+
          '<div class="lsub">'+t.fmt(lv*t.per)+' · '+t.sub+'</div></div>'+
-       '<button class="legBuy'+(canBuy?'':' no')+'" data-act="legbuy" data-id="'+t.id+'">'+(onMax?'MAX':'+1P')+'</button>'+
+       '<button class="legBuy'+(canBuy?'':' no')+'" data-act="legbuy" data-id="'+t.id+'"'+(onMax?' disabled aria-disabled="true"':'')+'>'+(onMax?'MAX':'+1P')+'</button>'+
        '</div>';
   }
   h+='</div>';
@@ -21141,7 +21185,13 @@ function bind(){
     }
     else if(act==='sequip'){ toggleSkill(b.getAttribute('data-id')); buildPanel(); buildSkills(); }
     else if(act==='sslot'){ toggleSkill(b.getAttribute('data-id')); buildPanel(); buildSkills(); }
-    else if(act==='skill'){ if(!unlockSkill(b.getAttribute('data-id'))) toast('💎 다이아가 부족하다!'); buildPanel(); }
+    else if(act==='skill'){
+      const sid=b.getAttribute('data-id');
+      /* v16.12.8 : MAX 도달 스킬은 클릭해도 레벨·다이아 불변 */
+      if(S.skill.owned[sid] && skillLv(sid)>=SKILL_LV_MAX){ return; }
+      if(!unlockSkill(sid)) toast('💎 다이아가 부족하다!');
+      buildPanel();
+    }
     else if(act==='pull'){ doPull(b.getAttribute('data-k'), parseInt(b.getAttribute('data-c'),10)); }
     else if(act==='rate'){ renderRates(b.getAttribute('data-k')); }
     else if(act==='cinfo'){ renderDungeonInfo(b.getAttribute('data-m')); }
@@ -21790,6 +21840,7 @@ function stepBattle(dt, skipDraw){
     } else { bossGuard=0; spawnGuard=0; }
   }
   tickBattle(dt);
+  try{ v127PetTick(dt); }catch(e){}   /* v16.12.8 : 드래곤 펫 날갯짓·호버링·스킬 쿨다운 틱 (누락되어 프레임이 멈춰 있었음) */
   /* v16 : 전투 중에는 항상 경험치가 자동으로 쌓인다 */
   R.expAuto=(R.expAuto||0)+dt;
   if(R.expAuto>=1){ const _n=Math.floor(R.expAuto); R.expAuto-=_n; addExp(expAuto(_n)); }
@@ -21869,6 +21920,8 @@ function doEvolveConfirm(){
   },3300);
 }
 function normalizeLoadout(){
+  /* v16.12.8 : 기존 세이브에 남은 스킬 레벨을 상한(10)으로 정리 */
+  try{ if(S.skill && S.skill.lv && typeof S.skill.lv==='object'){ for(const _k in S.skill.lv){ S.skill.lv[_k]=clamp(Math.floor(Number(S.skill.lv[_k])||1),1,SKILL_LV_MAX); } } }catch(e){}
   if(!Array.isArray(S.skill.eq)) S.skill.eq=[];
   S.skill.eq=S.skill.eq.filter(function(id){ return !!S.skill.owned[id]; }).slice(0,SKILL_SLOTS);
   if(!S.skill.eq.length){
@@ -25189,7 +25242,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
    (아틀라스 로딩 · 24배경×6회차 각성 · 스테이지 걷기 전환 · 컨텐츠 보스 7종
     인트로/전용배경 · 드래곤 펫 5단계 · 스킬 6등급 · 일괄 강화 · 최신 패치 제한)
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_META = {"mon":{"nebulaSpirit":[2,2,341,300],"meteorBeast":[345,2,383,300],"riftBeast":[730,2,254,300],"riftStalker":[2,304,365,300],"skyLion":[369,304,311,300],"goldGuardian":[682,304,202,300],"voidTitan":[2,606,264,300],"voidGazer":[268,606,299,300],"genesisGuardian":[569,606,314,300],"lightSeraph":[2,908,300,300],"lavaGolem":[304,908,346,300],"magmaHound":[652,908,329,300],"iceCrystal":[2,1210,202,300],"frostBear":[206,1210,357,300],"gearBot":[565,1210,275,300],"clockKnight":[2,1512,215,300],"deepKraken":[219,1512,321,300],"tideGuardian":[542,1512,300,300],"moonWolf":[2,1814,300,300],"bloodBat":[304,1814,501,300],"wyvern":[2,2116,351,300],"boneDrake":[355,2116,284,300],"goldenGriffin":[641,2116,292,300],"skyGuardian":[2,2418,307,300],"thunderbird":[311,2418,300,300],"stormElemental":[613,2418,250,300],"zodiacSpirit":[2,2720,233,300],"astroGargoyle":[237,2720,306,300],"mirrorGuard":[545,2720,207,300],"prismWraith":[754,2720,199,300]},"boss":{"gold":[2,2,510,412],"exp":[514,2,476,401],"crystal":[2,416,787,701],"tower":[2,1119,826,720],"trial":[2,1841,648,720],"promo":[2,2563,666,720],"raid":[2,3285,648,720]},"pet":{"pet_s1_a":[0,0,640,699],"pet_s1_b":[640,0,640,699],"pet_s2_a":[0,728,640,644],"pet_s2_b":[640,728,640,644],"pet_s3_a":[0,1463,640,573],"pet_s3_b":[640,1463,640,573],"pet_s4_a":[0,2149,640,601],"pet_s4_b":[640,2149,640,601],"pet_s5_a":[0,2839,640,622],"pet_s5_b":[640,2839,640,622]},"bg":{"nebula":[0,0,0,1024,484],"rift":[0,1024,0,1024,546],"divine":[0,0,576,1024,576],"void":[0,1024,576,1024,485],"genesis":[0,0,1152,1024,484],"lava":[0,1024,1152,1024,512],"glacier":[0,0,1728,1024,512],"clockwork":[0,1024,1728,1024,512],"atlantis":[1,0,0,1024,512],"bloodmoon":[1,1024,0,1024,512],"dragonnest":[1,0,576,1024,512],"skygold":[1,1024,576,1024,512],"storm":[1,0,1152,1024,512],"observatory":[1,1024,1152,1024,512],"mirrorhall":[1,0,1728,1024,512]},"bgN":2};
+const V127_META = {"mon":{"nebulaSpirit":[2,2,341,300],"meteorBeast":[345,2,383,300],"riftBeast":[730,2,254,300],"riftStalker":[2,304,365,300],"skyLion":[369,304,311,300],"goldGuardian":[682,304,202,300],"voidTitan":[2,606,264,300],"voidGazer":[268,606,299,300],"genesisGuardian":[569,606,314,300],"lightSeraph":[2,908,300,300],"lavaGolem":[304,908,346,300],"magmaHound":[652,908,329,300],"iceCrystal":[2,1210,202,300],"frostBear":[206,1210,357,300],"gearBot":[565,1210,275,300],"clockKnight":[2,1512,215,300],"deepKraken":[219,1512,321,300],"tideGuardian":[542,1512,300,300],"moonWolf":[2,1814,300,300],"bloodBat":[304,1814,501,300],"wyvern":[2,2116,351,300],"boneDrake":[355,2116,284,300],"goldenGriffin":[641,2116,292,300],"skyGuardian":[2,2418,307,300],"thunderbird":[311,2418,300,300],"stormElemental":[613,2418,250,300],"zodiacSpirit":[2,2720,233,300],"astroGargoyle":[237,2720,306,300],"mirrorGuard":[545,2720,207,300],"prismWraith":[754,2720,199,300]},"boss":{"gold":[2,2,510,412],"exp":[514,2,476,401],"crystal":[2,416,787,701],"tower":[2,1119,826,720],"trial":[2,1841,648,720],"promo":[2,2563,666,720],"raid":[2,3285,648,720],"dps":[0,4011,527,700]},"pet":{"pet_s1_a":[0,0,640,699],"pet_s1_b":[640,0,640,699],"pet_s2_a":[0,728,640,644],"pet_s2_b":[640,728,640,644],"pet_s3_a":[0,1463,640,573],"pet_s3_b":[640,1463,640,573],"pet_s4_a":[0,2149,640,601],"pet_s4_b":[640,2149,640,601],"pet_s5_a":[0,2839,640,622],"pet_s5_b":[640,2839,640,622]},"bg":{"nebula":[0,0,0,1024,484],"rift":[0,1024,0,1024,546],"divine":[0,0,576,1024,576],"void":[0,1024,576,1024,485],"genesis":[0,0,1152,1024,484],"lava":[0,1024,1152,1024,512],"glacier":[0,0,1728,1024,512],"clockwork":[0,1024,1728,1024,512],"atlantis":[1,0,0,1024,512],"bloodmoon":[1,1024,0,1024,512],"dragonnest":[1,0,576,1024,512],"skygold":[1,1024,576,1024,512],"storm":[1,0,1152,1024,512],"observatory":[1,1024,1152,1024,512],"mirrorhall":[1,0,1728,1024,512]},"bgN":2};
 const V127_FK="'Pretendard','Noto Sans CJK KR','Noto Sans KR',sans-serif";
 const V127_FN="'Black Han Sans Fever','Black Han Sans','Do Hyeon','Pretendard','Noto Sans CJK KR',sans-serif";
 function v127EaseInOut(t){ t=clamp(t,0,1); return t<.5 ? 2*t*t : 1-Math.pow(-2*t+2,2)/2; }
@@ -25523,6 +25576,24 @@ function v127DunBossImg(key){
     for(const k in V127_META.boss){ if(!V127_BOSS_IMG[k]) V127_BOSS_IMG[k]=v127Slice(im, V127_META.boss[k]); }
   });
   return V127_BOSS_IMG[key];
+}
+/* v16.12.8 : 🎯 DPS 측정용 허수아비 — atlas_boss 하단 'dps' 영역(527×700) 2D 셀 셰이딩, 구멍 0 */
+function dunDpsDummyDraw(g, hit, t){
+  const im=v127DunBossImg('dps');
+  if(!(im && (im.naturalWidth||im.width))) return false;
+  const asp=(im.naturalWidth||im.width)/(im.naturalHeight||im.height);
+  const hh=176, ww=hh*asp;
+  try{
+    g.save();
+    g.rotate(Math.sin(t*1.7)*0.012);   /* 살랑이는 목각 흔들림 */
+    g.drawImage(im, -ww*0.5, -hh, ww, hh);
+    if(hit>0){
+      g.save(); g.globalCompositeOperation='lighter'; g.globalAlpha=Math.min(0.5, hit*0.34);
+      g.drawImage(im, -ww*0.5, -hh, ww, hh); g.restore();
+    }
+    g.restore();
+  }catch(e){ return false; }
+  return true;
 }
 function v127DunGeom(w,h){
   const C=V127_DUN.cur; if(!C) return null;
@@ -26301,11 +26372,12 @@ function v127WarnIcon(g,x,y,r,pulse,C){
 const PET_STAGE_LV=[1,15,35,60,100];
 const PET_NAMES=['','해츨링','유년기 드레이크','성체 드래곤','각성 패왕 드래곤','태초의 화염 성룡'];
 const PET_DEF=[null,
-  {h:45,  hz:8.2, bob:3.4, img:['pet_s1_a','pet_s1_b'], gy:76,  ax:46, col:['255,160,70','255,96,36'], ring:'#FFB347'},
-  {h:68,  hz:7.4, bob:4.4, img:['pet_s2_a','pet_s2_b'], gy:98,  ax:50, col:['255,158,66','255,90,34'], ring:'#FFB347'},
-  {h:98,  hz:6.8, bob:5.6, img:['pet_s3_a','pet_s3_b'], gy:122, ax:60, col:['255,160,66','255,84,30'], ring:'#FFD24A'},
-  {h:128, hz:6.2, bob:6.8, img:['pet_s4_a','pet_s4_b'], gy:150, ax:56, col:['255,120,90','255,60,50'], ring:'#FFB24A'},
-  {h:158, hz:5.6, bob:8.0, img:['pet_s5_a','pet_s5_b'], gy:182, ax:34, col:['255,196,96','255,84,40'], ring:'#FFD24A'}
+  /* v16.12.8 : 전사 키(150)의 1.28~1.44배 상공으로 상향 — 1.28/1.32/1.36/1.40/1.44×150 = 192/198/204/210/216, 날갯짓 hz 3.0~4.6으로 완화 */
+  {h:45,  hz:4.6, bob:3.4, img:['pet_s1_a','pet_s1_b'], gy:192, ax:46, col:['255,160,70','255,96,36'], ring:'#FFB347'},
+  {h:68,  hz:4.2, bob:4.4, img:['pet_s2_a','pet_s2_b'], gy:198, ax:50, col:['255,158,66','255,90,34'], ring:'#FFB347'},
+  {h:98,  hz:3.8, bob:5.6, img:['pet_s3_a','pet_s3_b'], gy:204, ax:60, col:['255,160,66','255,84,30'], ring:'#FFD24A'},
+  {h:128, hz:3.4, bob:6.8, img:['pet_s4_a','pet_s4_b'], gy:210, ax:56, col:['255,120,90','255,60,50'], ring:'#FFB24A'},
+  {h:158, hz:3.0, bob:8.0, img:['pet_s5_a','pet_s5_b'], gy:216, ax:34, col:['255,196,96','255,84,40'], ring:'#FFD24A'}
 ];
 const PET_SKILLS=[
   {ic:'🔥', nm:'화염구',        st:1, cd:2.6, mul:3.5, hits:1, all:false, ds:'적 1명에게 화염구 발사'},
@@ -26324,7 +26396,7 @@ function petState(){
 function petLv(){ return petState().lv; }
 function petStageOf(lv){ lv=lv||petLv(); let s=1; for(let i=0;i<5;i++) if(lv>=PET_STAGE_LV[i]) s=i+1; return s; }
 function petStage(){ return petStageOf(petLv()); }
-function petNeed(lv){ lv=lv||petLv(); if(lv>=100) return 0; return Math.round(30*Math.pow(1.045, lv-1)); }
+function petNeed(lv){ lv=lv||petLv(); if(lv>=100) return 0; return Math.round(240*Math.pow(1.045, lv-1)); }   /* v16.12.8 : 펫 레벨업 요구 경험치 8배 (30 → 240) */
 function petAtkMul(){
   if(!petUnlocked()) return 1;
   const lv=petLv(), st=petStage();
@@ -26359,6 +26431,23 @@ function v127PetImg(key){
   return V127_PET_IMG[key];
 }
 const PETT={ t:0, flap:0, cd:0, cast:null, shots:[], fx:[], floatT:0 };
+/* v16.12.8 : 펫 HUD 칩 Y — .stageBox 하단 + 6px (120ms 캐시). 버프 줄로 카드 높이가 변해도 겹치지 않는다 */
+const PET_CHIP_DOCK={t:0, y:118};
+function v127PetChipY(ctx){
+  try{
+    const now=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+    if(now-PET_CHIP_DOCK.t<120) return PET_CHIP_DOCK.y;
+    PET_CHIP_DOCK.t=now;
+    const cvEl=(ctx&&ctx.canvas)?ctx.canvas:document.getElementById('cv');
+    if(!cvEl) return PET_CHIP_DOCK.y;
+    const cvR=cvEl.getBoundingClientRect();
+    const sb=document.querySelector('.stageBox');
+    let y=118;
+    if(sb){ const sr=sb.getBoundingClientRect(); if(sr.height>0 && cvR.height>0) y=Math.max(8, sr.bottom-cvR.top+6); }
+    PET_CHIP_DOCK.y=y;
+  }catch(e){}
+  return PET_CHIP_DOCK.y;
+}
 function v127PetAnchor(V, st){
   const d=PET_DEF[st]||PET_DEF[1];
   return { x: V.PX + d.ax, y: V.GY - d.gy*(V.S||1) };
@@ -26417,12 +26506,13 @@ function v127DrawPet(ctx, V, t){
     const im=v127PetImg(d.img[frameIdx]);
     const a=v127PetAnchor(V, st);
     const bobA=d.bob*(st>=4?1.08:1);
-    const bob=-Math.cos(2*Math.PI*fp)*bobA+Math.sin(t*2.1)*1.1;
+    /* v16.12.8 : 날갯짓과 동기화된 상하 바운스 + 부드러운 공중 호버링(Math.sin) */
+    const bob=-Math.cos(2*Math.PI*fp)*bobA+Math.sin(t*2.25)*(8+st*1.5)*(V.S||1);
     const rot=Math.sin(2*Math.PI*fp)*0.022+(PETT.cast&&PETT.cast.st>=3?0.10*Math.sin(Math.PI*clamp(PETT.cast.t/PETT.cast.dur,0,1)):0);
     ctx.save();
-    /* 그림자 (지면) */
-    ctx.globalAlpha=0.22; ctx.fillStyle='#000';
-    ctx.beginPath(); ctx.ellipse(a.x+8, V.GY+3, (18+st*6.0)*(V.S||1), (4.2+st*1.15)*(V.S||1), 0,0,6.2832); ctx.fill();
+    /* 그림자 (지면) — 상공에 뜬 펫을 나타내는 작고 옅은 접지 그림자 */
+    ctx.globalAlpha=0.14; ctx.fillStyle='#000';
+    ctx.beginPath(); ctx.ellipse(a.x+8, V.GY+3, (15+st*5.0)*(V.S||1), (3.6+st*1.0)*(V.S||1), 0,0,6.2832); ctx.fill();
     ctx.restore();
     if(!im){ /* 아틀라스 로딩 전 — 작은 불씨 점 */ return; }
     const asp=(im.naturalWidth||im.width)/(im.naturalHeight||im.height);
@@ -26501,9 +26591,9 @@ function v127DrawPet(ctx, V, t){
       ctx.beginPath(); ctx.arc(f.x,f.y,8+k*44,0,6.2832); ctx.stroke();
       ctx.restore();
     }
-    /* 이름 · Lv · EXP 미니 칩 (전투 화면 좌상단) */
+    /* 이름 · Lv · EXP 미니 칩 (전투 화면 좌상단) — v16.12.8 : 스테이지 카드 실제 하단 기준으로 동적 배치(버프 줄로 카드가 커져도 겹치지 않음) */
     ctx.save();
-    const chipW=Math.min(180, V.W*0.46), chipX=10, chipY=118, chipH=22;
+    const chipW=Math.min(180, V.W*0.46), chipX=10, chipY=v127PetChipY(ctx), chipH=22;
     v127rr(ctx,chipX,chipY,chipW,chipH,8); ctx.fillStyle='rgba(10,8,6,.72)'; ctx.fill();
     ctx.lineWidth=1; ctx.strokeStyle='rgba(240,180,62,.42)'; ctx.stroke();
     ctx.fillStyle='#FFF1D8'; ctx.font='800 9.5px '+V127_FK; ctx.textAlign='left'; ctx.textBaseline='middle';
@@ -26753,6 +26843,8 @@ try{ if(window.__CAVE__){
   Object.assign(window.__CAVE__, { v127RoundOf:function(s){ return v42RoundOf(s); }, v127ThemeOf:function(s){ return themeOf(s).id; },
     v127DunGeom:v127DunGeom, v127DunActive:v127DunActive, v127DunStart:v127DunStart, v127DunBoss:v127DunBoss,
     petState:petState, petLv:petLv, petStage:petStage, petAddExp:petAddExp, petAtkMul:petAtkMul, petNeed:petNeed,
+    petChipY:function(){ return v127PetChipY(null); }, petAnchor:v127PetAnchor, PET_DEF:PET_DEF, PETT:PETT,
+    skillLv:skillLv, skillMul:skillMul, unlockSkill:unlockSkill, SKILL_LV_MAX:SKILL_LV_MAX,
     gearEnhanceAll:gearEnhanceAll, v127WeaponEnhCost:v127WeaponEnhCost, v127WeaponEnhBase:v127WeaponEnhBase,
     accEnhCost:accEnhCost, accLvOf:accLvOf, accEffValLv:accEffValLv, upgradeAcc:upgradeAcc,
     skillGradeOf:skillGradeOf, v127PatchIsLatest:v127PatchIsLatest, v127OpenPetSheet:v127OpenPetSheet, v127ClosePetSheet:v127ClosePetSheet,
