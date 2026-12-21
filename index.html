@@ -3899,6 +3899,7 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 @media (prefers-reduced-motion:reduce){#panel .skCard::after,#panel .skCard.maxed .gradeTag{animation:none}}
 body.perf-lite #panel .skCard::after{animation:none;display:none}
 </style>
+<link rel="stylesheet" href="xmas_live.css">
 <style id="v161216-clean">
 /* v16.12.16 : 전투 화면을 가리는 배너·토스트·레벨업 팝업을 컴팩트·반투명·짧게 정리 */
 #arena #toast{top:15.5%;font:700 13px Pretendard,sans-serif;opacity:.94;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 12px rgba(255,150,60,.35)}
@@ -6120,7 +6121,10 @@ function newGame(){
     essence:0, skin:{eq:'sk_default', own:{sk_default:true}},
     opts:{fx:true, dmg:true, shake:true},
     hp:0, bestStage:1, totalKills:0, playSec:0,
-    st:{merges:0, fevers:0, summons:0}
+    st:{merges:0, fevers:0, summons:0},
+    /* v16.13.0 : 🎄 성탄제 · 🔮 룬 세이브 */
+    xmas:{coins:0, own:{}, buy:{}, eq:{skin:'',aura:false,pet:'',turret:false}, seeded:false},
+    runes:{seq:0, inv:[], eq:[null,null,null,null,null,null]}
   };
 }
 let S=newGame();
@@ -6487,6 +6491,7 @@ function cpOf(raw){
   return Math.floor(raw<=k ? raw : k*Math.pow(raw/k,.85));
 }
 function recalc(){
+  const _xm=(window.__XMAS&&__XMAS.calcBonus)?__XMAS.calcBonus():{atkPct:0,critDmgPct:0,bossPct:0,cdrPct:0,goldPct:0,skillPct:0,expPct:0};
   const b=itemBonus();
   const ab=accBonus();
   const w=WEAPONS.find(function(x){ return x.id===S.weapon.eq; })||WEAPONS[0];
@@ -6516,8 +6521,10 @@ function recalc(){
   G.lvCrit=Math.min(20,.16*(_lvN-1));
   /* 문명이 오를수록 경험치 획든량도 영구 증가 */
   G.expMul=(typeof civExpMul==='function')?civExpMul(S.reborn.n||0):(1+.35*(S.reborn.n||0));
+  G.expMul*=(1+(_xm.expPct||0)/100);   /* v16.13.0 : 지혜의 룬 — 경험치 획득 +% */
   G.petAtk=(typeof petAtkMul==='function')?petAtkMul():1;   /* v16.12.7 : 드래곤 펫 공격력 배율 */
   G.atk=ST.atk.base*Math.pow(ST.atk.mul, S.stats.atk-1)*G.wmul*(1+b.atk)*G.rb*G.towerAtk*G.raidAtk*G.promoAtk*G.wOwn*G.aOwn*G.cx*G.legAtk*G.skinAtk*G.lvAtk*G.petAtk;
+  G.atk*=(1+(_xm.atkPct||0)/100);   /* v16.13.0 : 룬·성탄 스킨/오라 최종 공격력 보너스 */
   /* v15 : 해금한 동료의 공격력 보너스 */
   const _cpb=compBonus();
   G.compAtk=_cpb.atk; G.compCount=_cpb.n;
@@ -6539,10 +6546,13 @@ function recalc(){
   G.critRaw=rawCrit;
   G.critOver=Math.max(0, rawCrit-95);
   G.critOverDmg=G.critOver*3;
-  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100;   /* v16.12.13 : 유물·장신구 치명타 피해 */
+  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100+(_xm.critDmgPct||0)/100;   /* v16.12.13 : 유물·장신구 치명타 피해 · v16.13.0 : 룬 */
   G.buildSpd=bb.spd; G.buildCrit=bb.crit; G.buildSkill=1+bb.skill; G.buildCdr=bb.cdr;
+  /* v16.13.0 : 룬 보너스 스탯 */
+  G.runeAtk=_xm.atkPct||0; G.runeCritDmg=_xm.critDmgPct||0; G.runeBoss=_xm.bossPct||0; G.runeCdr=_xm.cdrPct||0; G.runeGold=_xm.goldPct||0; G.runeSkill=_xm.skillPct||0; G.runeExp=_xm.expPct||0;
+  G.critDmg=G.critMul; G.bossDmg=1+(G.runeBoss||0)/100; G.skillCd=Math.min(.6,(G.buildCdr||0)+(G.runeCdr||0)/100);   /* v16.13.0 : 쿨감 총합 상한 60% (기존 빌드 40% + 룬) */
   G.syn=syn; G.synDmg=1+syn.dmg;
-  G.skillDmg=G.buildSkill*G.synDmg*G.statSkill;
+  G.skillDmg=G.buildSkill*G.synDmg*G.statSkill*(1+(G.runeSkill||0)/100);   /* v16.13.0 : 마력의 룬 — 스킬 피해 +% */
   G.accSpd=ab.spd; G.accCrit=ab.crit; G.accCoin=ab.coin; G.accCdmg=ab.cdmg;
   G.accBoss=ab.boss; G.accExp=ab.exp;
   G.campHeal=(S.reborn.n>=3 && S.camp.lv>0) ? (.004+.0015*S.camp.lv) : 0;
@@ -6554,9 +6564,9 @@ function recalc(){
   G.turretDps=G.turretLv>0 ? G.atk*(.35+.055*(G.turretLv-1))/1.15 : 0;
   G.compDps=G.atk*_cpb.dps;
   G.dps=G.atk*G.spdTotal*(1+G.crit/100*(G.critMul-1))+G.turretDps+G.compDps;
-  G.coinMul=(typeof civCoinMul==='function'?civCoinMul(S.reborn.n||0):(1+.4*(S.reborn.n||0)))*(1+.02*(S.tower.atk||0))*(1+.03*(S.raid.relics||0))*(1+b.coin)*(1+ab.coin/100)*G.legCoin*G.statCoin;
+  G.coinMul=(typeof civCoinMul==='function'?civCoinMul(S.reborn.n||0):(1+.4*(S.reborn.n||0)))*(1+.02*(S.tower.atk||0))*(1+.03*(S.raid.relics||0))*(1+b.coin)*(1+ab.coin/100)*G.legCoin*G.statCoin*(1+(G.runeGold||0)/100);
   G.meatMul=1;   /* v16.12.13 : 다이아 획득 % 곱연산 전면 제거 (보상 meat 는 고정 환산만) */
-  G.cb=G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1;
+  G.cb=(G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1)*(1+(G.runeCritDmg||0)*0.0045+(G.runeBoss||0)*0.0038+(G.runeCdr||0)*0.01+(G.runeGold||0)*0.0025+(G.runeSkill||0)*0.004+(G.runeExp||0)*0.0025);
   G.cp=cpOf(G.cb);
   if(S.hp<=0 || S.hp>G.maxHp) S.hp=G.maxHp;
 }
@@ -7173,8 +7183,8 @@ function refreshQuestBar(){
 }
 /* ---------------- 뷰 좌표 ---------------- */
 const V={W:380,H:280,S:1,GY:224,PX:100,READY:false,BT:0};
-/* v16.12.13 : 본편 상시 공속 지연(PACE .78) 제거 — 던전과 같은 1.00배속(표시 공격속도 그대로) */
-const PACE=1;
+/* v16.12.17 : 전투 템포 복원 — 예전의 차분한 0.78배속(PACE .78)으로 되돌림 */
+const PACE=0.78;
 /* v16.4.6 : 전투 로직은 '실제 시간' 고정 스텝으로 돌린다.
    예전에는 프레임 dt 를 .08 초로 잘라 써서, 화면이 무거울 때(서랍 닫힘 = 캔버스가 커서 느림)
    게임 시간이 실제 시간보다 느리게 흘렀다 → 서랍 열림/닫힘 속도 차이의 원인.
@@ -7591,6 +7601,7 @@ function killMonster(m){
   addExp(expKill(S.stage));
   try{ petAddExp(1); }catch(e){}   /* v16.12.7 : 드래곤 펫 경험치 */
   S.totalKills=(S.totalKills||0)+1;
+  try{ if(window.__XMAS&&__XMAS.onMonsterKill) __XMAS.onMonsterKill(m); }catch(e){}   /* v16.13.0 : ❄️ 눈꽃 코인 */
   S.waveKills++;
   if(S.waveKills>=killNeed()){ R.spawnT=99; later(.9, startBoss); }
   else R.spawnT=.5;
@@ -7624,6 +7635,7 @@ function killBoss(m){
   addFever(30);
   R.bossM=null;
   S.boss=false;
+  try{ if(window.__XMAS&&__XMAS.onBossKill) __XMAS.onBossKill(m); }catch(e){}   /* v16.13.0 : ❄️ 눈꽃 코인 (보스 처치 10%) */
   /* v15.1 : 스테이지를 돌파했으면 연속 실패 횟수를 리셋 (방치 중 저절로 파밍 전환 금지) */
   try{ const _ds=dieState(); _ds.n=0; _ds.autoFarm=false; }catch(e){}
   const farmMode=!!ui().farm;
@@ -7741,7 +7753,7 @@ function refreshFarmBar(){
 }
 function hurtPlayer(d){
   if(R.deadT>0) return;
-  if(R.shieldT>0) d*=.55;
+  if(R.shieldT>0) d*=(R.shieldCut||.55);
   S.hp-=d;
   R.lastHurt=0; R.flash=.3; R.hurt=.25; shakeIt(3.5);
   if(S.hp<=0){ S.hp=0; playerDown(); }
@@ -7812,7 +7824,7 @@ function chainLightning(from, dmg){
     if(n>=2) break;
   }
 }
-function bossMul(){ return (1+(G.accBoss||0)/100)*(1+(G.legBoss||0))*(1+(G.skinBoss||0))*(G.statBoss||1); }
+function bossMul(){ return (1+(G.accBoss||0)/100)*(1+(G.legBoss||0))*(1+(G.skinBoss||0))*(G.statBoss||1)*(1+(G.runeBoss||0)/100); }
 /* 치명타 배율 : 2배 치명타(슈퍼 크리)가 터지면 치명타 피해가 2배 */
 function critX(crit){
   if(!crit) return 1;
@@ -7900,7 +7912,7 @@ function dealDamage(m, dmg, crit, hx, hy, src, sup){
     addSlash(px,py,false,1);
     addGroundShock(px, V.GY-3*V.S, 'rgba(255,246,225,.85)', .5);
   }
-  if(R.bloodT>0 && S.hp<G.maxHp){ S.hp=Math.min(G.maxHp, S.hp+dmg*.05); }
+  if(R.bloodT>0 && S.hp<G.maxHp){ S.hp=Math.min(G.maxHp, S.hp+dmg*(R.bloodLeech||.05)); }
   addFever(FEVER.hit*(crit?1.6:1)*(m.boss?1.4:1));
   if(crit) sfx('crit'); else if(Math.random()<.45) sfx('hit');
   if(crit) chainLightning(m, dmg);
@@ -7910,8 +7922,8 @@ function dealDamage(m, dmg, crit, hx, hy, src, sup){
     if(m.hp/m.maxHp<.3 && !m.rage2){ m.rage2=true; sfx('boss'); shakeIt(3); }
   }
 }
-function eAtk(){ return G.atk*(R.auraT>0?1.8:1)*(R.feverT>0?FEVER.atk:1)*(R.bloodT>0?1.3:1); }
-function eSpd(){ return G.spdTotal*(R.auraT>0?1.8:1)*(R.feverT>0?FEVER.spd:1); }
+function eAtk(){ return G.atk*(R.auraT>0?(R.auraMul||1.8):1)*(R.feverT>0?FEVER.atk:1)*(R.bloodT>0?(R.bloodMul||1.3):1); }
+function eSpd(){ return G.spdTotal*(R.auraT>0?(R.auraMul||1.8):1)*(R.feverT>0?FEVER.spd:1); }
 /* ---------------- 피버 타임 ---------------- */
 function addFever(n){
   if(R.feverT>0) return;
@@ -8127,6 +8139,32 @@ function runToast(){
 const SKILL_LV_MAX=10;   /* v16.12.8 : 스킬 강화 상한 — MAX 버튼이 뚫고 계속 레벨업하던 버그 수정 */
 function skillLv(id){ return clamp(Math.floor(Number(S.skill.lv[id])||1),1,SKILL_LV_MAX); }   /* v16.12.8 : 스킬 최대 레벨 10 고정 */
 function skillMul(id){ return 1+.3*(skillLv(id)-1); }
+/* v16.13.0 : 스킬 7등급 차등 — 일반 < 고급 < 희귀 < 영웅 < 전설 < 신화 < 태초 */
+const SKILL_GRADE_MUL =[1.0, 1.3, 1.6, 2.4, 3.6, 5.5, 8.5];    /* 등급 기본 피해량 배율 : 100% / 130% / 160% / 240% / 360% / 550% / 850% */
+const SKILL_GRADE_STEP=[0.20,0.22,0.25,0.28,0.32,0.38,0.45];  /* 등급별 레벨당 상승폭 */
+const SKILL_GRADE_BUFF=[1.0, 1.06,1.12,1.22,1.34,1.48,1.65];  /* 버프·보호막 스킬 등급 보정 */
+function skillGradeIdxOf(id){
+  const s=SKILLS.find(function(x){ return x.id===id; });
+  if(!s) return 0;
+  const i=SKILL_GRADES.indexOf(skillGradeOf(s));
+  return i<0?0:i;
+}
+function skillGradeMul(id){ return SKILL_GRADE_MUL[Math.min(SKILL_GRADE_MUL.length-1,skillGradeIdxOf(id))]||1; }
+function skillLvStep(id){ return SKILL_GRADE_STEP[Math.min(SKILL_GRADE_STEP.length-1,skillGradeIdxOf(id))]||.3; }
+function skillLvMul(id){ return 1+skillLvStep(id)*(skillLv(id)-1); }
+function skillPow(id){ return skillLvMul(id)*skillGradeMul(id); }
+function skillPowAt(id,lv){ return (1+skillLvStep(id)*(clamp(lv,1,SKILL_LV_MAX)-1))*skillGradeMul(id); }
+function skillBufMul(id){ return SKILL_GRADE_BUFF[Math.min(SKILL_GRADE_BUFF.length-1,skillGradeIdxOf(id))]||1; }
+function skillEffectLine(s, lv){
+  const id=s.id, g=skillGradeIdxOf(id), b=skillBufMul(id);
+  const pw=Math.round(skillPowAt(id,lv)*100), nx=lv<SKILL_LV_MAX?Math.round(skillPowAt(id,lv+1)*100):0;
+  const dmgTxt='피해량 <b>'+pw+'%</b>'+(nx?' <i class="gradeNext">→ '+nx+'%</i>':'');
+  if(id==='roar'){ const d=5+g*0.4, p=Math.round(0.8*b*100); return '공격력·공속 <b>+'+p+'%</b> · 지속 <b>'+(Math.round(d*10)/10)+'초</b>'; }
+  if(id==='freeze'){ const d=3+g*0.5; return '빙결 <b>'+(Math.round(d*10)/10)+'초</b> · '+dmgTxt; }
+  if(id==='blood'){ const d=6+g*0.6, p=Math.round(0.3*b*100), l=Math.round(0.05*b*1000)/10; return '공격력 <b>+'+p+'%</b> · 흡혈 <b>'+l+'%</b> · 지속 <b>'+(Math.round(d*10)/10)+'초</b>'; }
+  if(id==='guardian'){ const d=8+g*0.5, cut=Math.round((1-Math.max(.28,.55-.055*g))*100), h=Math.round(0.25*b*1000)/10; return '보호막 <b>'+(Math.round(d*10)/10)+'초</b> · 피해 감소 <b>'+cut+'%</b> · 회복 <b>'+h+'%</b> · '+dmgTxt; }
+  return dmgTxt;
+}
 function skillEquipped(id){ return S.skill.eq.indexOf(id)>=0; }
 function castSkill(id){
   if(!S.skill.owned[id]) return false;
@@ -8134,7 +8172,7 @@ function castSkill(id){
   if((S.skill.cd[id]||0)>0) return false;
   const def=SKILLS.find(function(s){ return s.id===id; });
   if(!def) return false;
-  S.skill.cd[id]=Math.max(1, def.cd*(1-(G.buildCdr||0)));
+  S.skill.cd[id]=Math.max(1, def.cd*(1-(typeof G.skillCd==='number'?G.skillCd:(G.buildCdr||0))));
   sfx('skill');
   if(fxOn()){
     R.vfxT=.32;   /* v16.12.0 : 이 스킬의 그림 이펙트가 도는 동안 — 옛 도형 장식은 건너뛴다 */
@@ -8266,13 +8304,13 @@ function castSkill(id){
       sparks(ix,V.GY-40,24,'#FFB347',270);
       shakeIt(11); flashIt(.14);   /* v16.12.15 : 섬광 톤다운 */
       sfx('boss');
-      const dmg=eAtk()*6.5*skillMul('meteor')*G.skillDmg;
+      const dmg=eAtk()*6.5*skillPow('meteor')*G.skillDmg;
       for(let i=0;i<targets.length;i++){
         dealDamage(targets[i], dmg, true, targets[i].x, V.GY-60*V.S*targets[i].scale);
       }
     });
   } else if(id==='roar'){
-    R.auraT=5;
+    { const _g=skillGradeIdxOf('roar'), _b=skillBufMul('roar'); R.auraT=5+_g*0.4; R.auraMul=1+0.8*_b; }
     skillCallout('태고의 포효', '#FF9C6A');
     ring(V.PX, V.GY-60*V.S, '#FF6A3D');
     addShock(V.PX, V.GY-30*V.S, 'rgba(255,130,60,.95)', 10, 110*V.S, .66);
@@ -8305,8 +8343,9 @@ function castSkill(id){
     shakeIt(7);
   } else if(id==='freeze'){
     const t2=allTargets();
+    const _fzG=skillGradeIdxOf('freeze'), _fzDur=3+_fzG*0.5;
     for(let i=0;i<t2.length;i++){
-      t2[i].freeze=3;
+      t2[i].freeze=_fzDur;
       const mx=t2[i].x, my=V.GY-46*V.S*t2[i].scale;
       for(let j=0;j<9;j++){
         R.parts.push({x:mx+rnd(-24,24)*V.S, y:my+rnd(-30,20)*V.S, vx:rnd(-30,30), vy:rnd(-150,-60), g:260,
@@ -8323,10 +8362,10 @@ function castSkill(id){
         R.parts.push({x:mx+rnd(-22,22)*V.S, y:V.GY-rnd(0,10), vx:rnd(-16,16)*V.S, vy:-rnd(10,45)*V.S, g:-14,
           t:0, life:rnd(.7,1.2), color:'rgba(200,242,255,.6)', size:rnd(3,6)*V.S, type:'dust'});
       }
-      const dmg=eAtk()*3.2*skillMul('freeze')*G.skillDmg;
+      const dmg=eAtk()*3.2*skillPow('freeze')*G.skillDmg;
       dealDamage(t2[i], dmg, false, mx, my);
     }
-    R.freezeAll=1.2;
+    R.freezeAll=1.2+_fzG*0.15;
     skillCallout('빙결 함정', '#9FE3FF');
     addShock(V.W*.62, V.GY-20*V.S, 'rgba(190,240,255,.9)', 10, 150*V.S, .8);
     skVfx('freeze', V.W*.62, V.GY+4*V.S, {anchor:'feet', h:168, rot:.04});   /* v16.12.0 : 화면 중앙의 큰 빙결 */
@@ -8406,7 +8445,7 @@ function castSkill(id){
         addSfx('elem', mx, my, {el:'light', size:34*V.S, life:.4});
         addGroundShock(mx, V.GY-2*V.S, 'rgba(160,225,255,.85)', .8);
         sparks(mx, V.GY-6*V.S, 4, '#EAF6FF', 160);
-        dealDamage(m2, eAtk()*2.6*skillMul(id)*G.skillDmg, Math.random()<.25, mx, my);
+        dealDamage(m2, eAtk()*2.6*skillPow(id)*G.skillDmg, Math.random()<.25, mx, my);
         px=mx; py=my;
       }
       flashIt(.07); shakeIt(3); sfx('crit');
@@ -8435,7 +8474,7 @@ function castSkill(id){
           t:0, life:rnd(.8,1.3), color:'rgba(206,244,255,.55)', size:rnd(3,6.5)*V.S, type:'dust'});
       }
       for(let j=0;j<6;j++) sparks(mx+rnd(-24,24), V.GY-rnd(0,10), 1, '#E8FBFF', 150);
-      dealDamage(m2, eAtk()*5*skillMul(id)*G.skillDmg, false, mx, my);
+      dealDamage(m2, eAtk()*5*skillPow(id)*G.skillDmg, false, mx, my);
     }
     R.freezeAll=2;
     addShock(V.W*.62, V.GY-20*V.S, 'rgba(210,250,255,.9)', 12, 200*V.S, .95);
@@ -8489,7 +8528,7 @@ function castSkill(id){
     const t2=allTargets();
     for(let i=0;i<t2.length;i++){
       t2[i].stun=Math.max(t2[i].stun||0,1.3);
-      dealDamage(t2[i], eAtk()*4.2*skillMul(id)*G.skillDmg, false, t2[i].x, V.GY-40*V.S*(t2[i].scale||1));
+      dealDamage(t2[i], eAtk()*4.2*skillPow(id)*G.skillDmg, false, t2[i].x, V.GY-40*V.S*(t2[i].scale||1));
     }
     shakeIt(13); flashIt(.12); sfx('boss');
   } else if(id==='blackhole'){
@@ -8517,8 +8556,9 @@ function castSkill(id){
     }
     shakeIt(4);
   } else if(id==='blood'){
-    R.bloodT=6;
-    S.hp=Math.min(G.maxHp, S.hp+G.maxHp*.15);
+    const _blG=skillGradeIdxOf('blood'), _blB=skillBufMul('blood');
+    R.bloodT=6+_blG*0.6; R.bloodMul=1+0.3*_blB; R.bloodLeech=0.05*_blB;
+    S.hp=Math.min(G.maxHp, S.hp+G.maxHp*.15*_blB);
     skillCallout('혈광 폭주', '#FF8090');
     ring(V.PX, V.GY-60*V.S, '#FF2A4A');
     /* v16.12.0 : 혈광 폭발을 그림 스프라이트로 */
@@ -8571,7 +8611,7 @@ function castSkill(id){
       addSfx('arcring', mx, V.GY-2*V.S, {size:64*V.S, life:.42, col:'rgba(255,240,170,.95)', col2:'rgba(255,255,240,.9)', n:8});
       addSfx('runes', mx, V.GY-2*V.S, {size:52*V.S, life:.6, col:'rgba(255,226,140,.8)', col2:'#FFF6D8', n:12, dir:-1});
       for(let q=0;q<5;q++) sparks(mx+rnd(-16,16), V.GY-rnd(0,20), 1, '#FFF6D8', 180);
-      dealDamage(m2, eAtk()*7*skillMul(id)*G.skillDmg, true, mx, my);
+      dealDamage(m2, eAtk()*7*skillPow(id)*G.skillDmg, true, mx, my);
     }
     if(!t2.length){
       R.zaps.push({x1:cx,y1:-10,x2:cx,y2:V.GY,t:0,life:.5,color:'#FFF2A0',w:2.3,seed:rnd(0,6.28)});
@@ -8620,8 +8660,9 @@ function castSkill(id){
       })(k);
     }
   } else if(id==='guardian'){
-    R.shieldT=8;
-    S.hp=Math.min(G.maxHp, S.hp+G.maxHp*.25);
+    const _gdG=skillGradeIdxOf('guardian'), _gdB=skillBufMul('guardian');
+    R.shieldT=8+_gdG*0.5; R.shieldCut=Math.max(.28,.55-.055*_gdG); R.shieldHeal=0.25*_gdB;
+    S.hp=Math.min(G.maxHp, S.hp+G.maxHp*.25*_gdB);
     skillCallout('태고의 수호', '#FFE08A');
     ring(V.PX, V.GY-58*V.S, '#FFE08A');
     addShock(V.PX, V.GY-58*V.S, 'rgba(255,232,150,.95)', 10, 150*V.S, .8);
@@ -8642,7 +8683,7 @@ function castSkill(id){
         t:0, life:rnd(.8,1.4), color:i%2?'#FFE9A0':'#FFFFFF', size:rnd(1.8,3.6)*V.S, type:'spark'});
     }
     const t2=allTargets();
-    for(let i=0;i<t2.length;i++) dealDamage(t2[i], eAtk()*3*skillMul(id)*G.skillDmg, false, t2[i].x, V.GY-50*V.S*(t2[i].scale||1));
+    for(let i=0;i<t2.length;i++) dealDamage(t2[i], eAtk()*3*skillPow(id)*G.skillDmg, false, t2[i].x, V.GY-50*V.S*(t2[i].scale||1));
   }
   return true;
 }
@@ -8724,7 +8765,7 @@ function tickBattle(dt){
       R.spinTick=.18;
       const t=allTargets();
       for(let i=0;i<t.length;i++){
-        dealDamage(t[i], eAtk()*.34*skillMul('spin')*G.skillDmg, Math.random()<.25, t[i].x, V.GY-50*V.S);
+        dealDamage(t[i], eAtk()*.34*skillPow('spin')*G.skillDmg, Math.random()<.25, t[i].x, V.GY-50*V.S);
       }
       /* v16.4.10 : 회전 잔상은 줄이고, 맞는 적 위치에 작은 충격파를 터뜨린다 */
       if(fxOn() && Math.random()<.42){
@@ -8772,7 +8813,7 @@ function tickBattle(dt){
           R.parts.push({x:m.x+rnd(-16,16)*V.S, y:V.GY-2, vx:rnd(-90,90)*V.S, vy:-rnd(120,240)*V.S, g:430,
             t:0, life:rnd(.35,.7), color:j%2?'#BFEFFF':'#F2FBFF', size:rnd(2,4.4)*V.S*.6, type:'shard', rot:rnd(0,3)});
         }
-        const dmg=eAtk()*1.15*skillMul('storm')*G.skillDmg;
+        const dmg=eAtk()*1.15*skillPow('storm')*G.skillDmg;
         dealDamage(m, dmg, Math.random()<.3, m.x, V.GY-56*V.S*m.scale);
         shakeIt(2.4);
       }
@@ -8811,7 +8852,7 @@ function tickBattle(dt){
             addSfx('rock', x2, V.GY-6*V.S, {size:11*V.S, n:big?5:3, life:.55, g:900});
             const t3=allTargets();
             for(let q=0;q<t3.length;q++){
-              if(Math.abs(t3[q].x-x2)<60*V.S) dealDamage(t3[q], eAtk()*(big?3.2:1.6)*skillMul('ember')*G.skillDmg, false, t3[q].x, V.GY-52*V.S*(t3[q].scale||1));
+              if(Math.abs(t3[q].x-x2)<60*V.S) dealDamage(t3[q], eAtk()*(big?3.2:1.6)*skillPow('ember')*G.skillDmg, false, t3[q].x, V.GY-52*V.S*(t3[q].scale||1));
             }
             shakeIt(big?6:2);
           };
@@ -8828,7 +8869,7 @@ function tickBattle(dt){
       for(let i=0;i<t2.length;i++){
         const m2=t2[i];
         m2.x=lerp(m2.x, clamp(R.blackX,-40,V.W+40), .22);
-        dealDamage(m2, eAtk()*.95*skillMul('blackhole')*G.skillDmg, Math.random()<.2, m2.x, V.GY-54*V.S*(m2.scale||1));
+        dealDamage(m2, eAtk()*.95*skillPow('blackhole')*G.skillDmg, Math.random()<.2, m2.x, V.GY-54*V.S*(m2.scale||1));
       }
       for(let i=0;i<8;i++){
         const a=rnd(0,6.2832), rr=rnd(34,92)*V.S;
@@ -8863,7 +8904,7 @@ function tickBattle(dt){
         }
         /* v16.4.6 : 그림자 연격 — 보랏빛 검기 */
         if(fxOn()) addSfx('crescent', hx, hy, {size:(40+Math.random()*16)*V.S, ang:rnd(-1.6,1.6), life:.26, col:'#9B5AE8', col2:'#E6D6FF', w:.9});
-        dealDamage(m2, eAtk()*1.6*skillMul('shadowstrike')*G.skillDmg, Math.random()<.35, hx, hy);
+        dealDamage(m2, eAtk()*1.6*skillPow('shadowstrike')*G.skillDmg, Math.random()<.35, hx, hy);
       }
     }
     if(R.shadowT<=0) R.shadowT=0;
@@ -9807,7 +9848,7 @@ const TRIAL_HP_VER=2;       /* v16.12.15 : 구 1.12/1.22 곡선 시절 앵커를
 const TRIAL_CAP=999999;   /* v16.12.7 : 무한 사다리 소프트 캡 */
 function trialStep(floor){
   floor=Math.max(1,Math.floor(Number(floor)||1));
-  return floor<=TRIAL_HP_ACCEL_FROM ? TRIAL_HP_STEP : TRIAL_HP_STEP*Math.pow(TRIAL_HP_ACCEL, floor-TRIAL_HP_ACCEL_FROM);
+  return floor<=TRIAL_HP_ACCEL_FROM ? TRIAL_HP_STEP : Math.min(1e6, TRIAL_HP_STEP*Math.pow(TRIAL_HP_ACCEL, floor-TRIAL_HP_ACCEL_FROM));   /* v16.13.0 : 초고층 Infinity 방지 */
 }
 /* 1층 대비 floor층 체력 배율 — 닫힌 공식(로그 합): 앞 20걸음은 1.18, 그 뒤 m걸음은 1.18×1.01^j */
 function trialCurveMul(floor){
@@ -10335,7 +10376,7 @@ function dungeonSkill(){
   const col=cols[(SKILLS.indexOf(sk)+cols.length)%cols.length];
   const crit=Math.random()*100<G.crit;
   const cmul=critX(crit); const sup=!!R.superHitFlag; R.superHitFlag=false;
-  const dmg=eAtk()*3.6*(ELEM[sk.el]?1.05:1)*G.skillDmg*skillMul(sk.id)*cmul*dungeonBossMul();
+  const dmg=eAtk()*3.6*(ELEM[sk.el]?1.05:1)*G.skillDmg*skillPow(sk.id)*cmul*dungeonBossMul();
   D.cast=1; D.swing=0;
   const x=D.W*rnd(.5,.66), y=D.H*rnd(.42,.6);
   dSlash(x-30*D.S,y,crit);
@@ -14171,6 +14212,7 @@ function paintTitleHero(){
   }catch(e){}
 }
 function drawHero(t){
+  if(window.__XMAS&&__XMAS.heroHidden&&__XMAS.heroHidden()){ try{ drawLvPillar(); }catch(e){} return; }
   /* v16.1 : 2D 셀 아트 스프라이트가 로드되면 그것으로 그린다 */
   if(SPR.hero0 || SPR.hero1 || SPR.hero2) return drawHeroSprite(t);
   const _oA=AOC, _oO=OSC;
@@ -14789,6 +14831,7 @@ function turretMuzzle(){
 }
 function drawTurret(t){
   if(!(G.turretLv>0)) return;
+  if(window.__XMAS&&__XMAS.turretOverride&&__XMAS.turretOverride()) return;   /* v16.13.0 : 루돌프 포탑이 기존 포탑 자리를 단독 점유 */
   const e=S.reborn.n||0;
   const lv=S.turret.lv||1;
   const aura=(CIV[Math.min(e,CIV.length-1)]||{}).aura||'#FFC46A';
@@ -16996,6 +17039,7 @@ function drawBattle(){
   if(!drawBGCached(t)) drawBG(t);
   drawDecals();
   drawAmbient(t,false);
+  try{ if(window.__XMAS&&__XMAS.drawBack) __XMAS.drawBack(ctx,V,t); }catch(e){}
   drawCamp(t);
   drawTurret(t);
   if(R.bpat && R.bossM) drawBossTelegraph(R.bossM);
@@ -17003,6 +17047,7 @@ function drawBattle(){
   if(R.bossM) drawMonster(R.bossM, t);
   drawCompanions(t);
   drawHero(t);
+  try{ if(window.__XMAS&&__XMAS.drawAfterHero) __XMAS.drawAfterHero(ctx,V,t); }catch(e){}
   try{ v127DrawPet(ctx,V,t); }catch(e){}
   drawSpinFx(t);
   drawWaves();
@@ -17017,6 +17062,7 @@ function drawBattle(){
   drawBolts();
   drawLoots();
   drawFlyers();
+  try{ if(window.__XMAS&&__XMAS.drawFront) __XMAS.drawFront(ctx,V,t); }catch(e){}
   drawTexts();
   drawSkillCalls();
   drawAmbient(t,true);
@@ -17158,6 +17204,7 @@ function drawDungeonHero(t){
     R.stride=0.45;
     R.feverT=0;
     drawHero(t);
+    try{ if(window.__XMAS&&__XMAS.drawDungeonSkin) __XMAS.drawDungeonSkin(ctx,V,t); }catch(e){}
   }catch(e){}
   finally{ ctx=oC; CTX=oT; V.PX=oP; V.GY=oG; V.S=oS; R.swingT=oSW; R.stride=oST; R.feverT=oF; }
 }
@@ -18770,7 +18817,7 @@ function panelGear(){
     '<button data-act="sub2" data-v="weapon" class="'+(sub==='weapon'?'on':'')+'">무기'+gearSubDot(mergeReadyCount()>0)+'</button>'+
     '<button data-act="sub2" data-v="neck" class="'+(sub==='neck'?'on':'')+'">목걸이'+gearSubDot(accMergeReady('neck')>0)+'</button>'+
     '<button data-act="sub2" data-v="ring" class="'+(sub==='ring'?'on':'')+'">반지'+gearSubDot(accMergeReady('ring')>0)+'</button>'+
-    '<button data-act="sub2" data-v="relic" class="'+(sub==='relic'?'on':'')+'">유물</button>'+
+    '<button data-act="sub2" data-v="relic" class="'+(sub==='relic'?'on':'')+'">유물·룬</button>'+
     '</div>';
   /* v15 : 유물은 보유만으로 적용되는 패시브라 장착·합성이 없어 액션 바를 숨긴다 */
   if(sub!=='relic'){
@@ -18783,7 +18830,7 @@ function panelGear(){
   if(sub==='weapon') h+=unlockPillHTML('weapon');
   if(sub==='neck'){ h+=unlockPillHTML('neck'); h+=gearAcc('neck'); }
   else if(sub==='ring'){ h+=unlockPillHTML('ring'); h+=gearAcc('ring'); }
-  else if(sub==='relic') h+=gearRelic();
+  else if(sub==='relic'){ if(window.__XMAS&&__XMAS.gearRunePanelHTML) h+=__XMAS.gearRunePanelHTML(); h+=gearRelic(); }
   else h+=gearWeapon();
   return h;
 }
@@ -18835,7 +18882,7 @@ function panelSkill(){
       '<div class="sm"><div class="sn">'+s.name+' <span class="lv">'+(owned?'Lv.'+lv:'미해금')+'</span>'+
         '<span class="gradeTag">'+gr.n+'</span></div>'+
         '<div class="sd">'+s.sub+'</div>'+
-        '<div class="sd">쿨타임 '+s.cd+'초 · 피해량 <b>'+(owned?Math.round(skillMul(s.id)*100)+'%':'100%')+'</b>'+(owned&&lv<SKILL_LV_MAX?' <i class="gradeNext">→ '+Math.round((1+.3*lv)*100)+'%</i>':'')+'</div></div>'+
+        '<div class="sd">쿨타임 '+s.cd+'초 · '+skillEffectLine(s, owned?lv:1)+'</div></div>'+
       '<div class="sb">'+
         (owned
           ? '<button class="tinyBtn '+(outEq?'eq':'')+'" data-act="sequip" data-id="'+s.id+'">'+(outEq?'장착중':'장착')+'</button>'+
@@ -18906,7 +18953,7 @@ function bannerHTML(kind){
   return h;
 }
 function panelSummon(){
-  let h=bannerHTML('weapon')+bannerHTML('acc')+bannerHTML('relic');
+  let h=(window.__XMAS&&__XMAS.runeBannerHTML?__XMAS.runeBannerHTML():'')+bannerHTML('weapon')+bannerHTML('acc')+bannerHTML('relic');
   h+='<div class="hint">소환할 때마다 소환 레벨이 오르고, 레벨이 높을수록 상위 등급이 나올 확률이 커져요.</div>';
   return h;
 }
@@ -19361,6 +19408,7 @@ let sheetOpen=false;
 function openSheet(title, html, keepScroll){
   const wrap=$('bsWrap'), body=$('bsBody'), ttl=$('bsTitle');
   if(!wrap||!body) return;
+  try{ wrap.classList.remove('xmSheetEv','xmSheetRune'); }catch(e){}
   /* 같은 시트를 다시 그릴 때(보상 수령·새로고침)는 스크롤 위치를 그대로 유지한다 */
   const sameOpen=!!(sheetOpen && !wrap.hidden && ttl && String(ttl.textContent||'')===(title||''));
   const prev=(keepScroll||sameOpen)? (body.scrollTop||0) : 0;
@@ -21023,7 +21071,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.16</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.0</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -22244,7 +22292,7 @@ function bind(){
   if(bsBack) bsBack.addEventListener('click', closeSheet);
   const bMail=$('btnMail'); if(bMail) bMail.addEventListener('click', function(){ renderMail(); sfx('tap'); });
   if(bMail) bMail.addEventListener('click', function(){ try{ adminMailCheck(); }catch(e){} });   /* v16.12.3 : 우편함을 열 때 운영자 우편 즉시 확인 */
-  const bEvent=$('btnEvent'); if(bEvent) bEvent.addEventListener('click', function(){ renderEvent(); sfx('tap'); });
+  const bEvent=$('btnEvent'); if(bEvent) bEvent.addEventListener('click', function(){ if(window.__XMAS&&__XMAS.openEvent){ __XMAS.openEvent(); } else { renderEvent(); } sfx('tap'); });
   const bCodex=$('btnCodex'); if(bCodex) bCodex.addEventListener('click', renderCodex);
   const bStage=$('stageBtn'); if(bStage) bStage.addEventListener('click', function(){ renderStageSelect(); });
   const bCh=$('btnChallenge'); if(bCh) bCh.addEventListener('click', function(){ challengeNext(); });
@@ -24286,6 +24334,35 @@ const PATCH_V161216={
     ]}
   ]
 };
+const PATCH_V16130={
+  v:'v16.13.0 업데이트',
+  date:'2026-12-21',
+  sum:'🎄 태고의 성탄제 · 🔮 룬 소환·장착 · ⚡ 스킬 7등급 차등 · 🐢 전투 템포 0.78 복원까지 — 겨울 대형 업데이트!',
+  sections:[
+    {ic:'🎄', t:'태고의 성탄제', items:[
+      '상단 HUD·하단 시트에 <b>크리스마스 가랜드와 눈</b>, 전장에는 <b>눈발</b>이 내립니다.',
+      '일반 사냥 <b>10% 확률로 ❄️ 눈꽃 코인 +10</b>, 스테이지 보스 처치 <b>10% 확률로 +100</b>을 얻습니다.',
+      '🎄 이벤트 → <b>크리스마스 교환소</b>에서 ❄️ 눈꽃 코인으로 한정 보상을 교환하세요 — <b>🎅 썰매 산타(20,000) · 🐉 산타 드래곤(16,000) · 🌨️ 눈보라 오라(12,000) · 🦌 루돌프 포탑(12,000)</b>.',
+      '실속 상품도 함께 — <b>성탄 룬 상자(1,500) · 무기·장신구 소환권 30회(3,500) · 스킬 강화권 10회(2,500) · 던전 티켓 5장(400) · 다이아 10,000(4,000 · 5회) · 고대 결정 3개(1,500 · 10회)</b>.',
+      '썰매 산타는 하늘을 나는 썰매 모션으로, 산타 드래곤은 <b>1~5단계 진화 외형</b>으로 날아다니며 실제로 공격하고, 루돌프 포탑은 기존 포탑 자리를 대신 지키며 자동 포격합니다.'
+    ]},
+    {ic:'🔮', t:'룬 시스템 · 유물·룬 탭', items:[
+      '<b>소환 → 🔮 룬 소환</b>에서 다이아로 룬을 뽑아요 — 1회 1,000💎 · 10회 10,000💎 · 30회 30,000💎 (10회 이상 영웅 이상 1개, 30회 전설 이상 1개 확정).',
+      '<b>장비 → 유물·룬</b> 탭에서 6칸 슬롯에 장착·해제·<b>일괄 장착</b>·전체 해제가 가능합니다.',
+      '7종 룬 — <b>공격의 룬(최종 공격력) · 치명의 룬(치명타 피해) · 파괴의 룬(보스 피해) · 신속의 룬(스킬 쿨감) · 황금의 룬(골드 획득) · 마력의 룬(스킬 피해) · 지혜의 룬(경험치 획득)</b>, 일반~신화 6등급.',
+      '장착한 룬의 효과는 전투력·전투·보상에 <b>즉시 반영</b>됩니다.'
+    ]},
+    {ic:'⚡', t:'스킬 7등급 차등', items:[
+      '스킬 등급이 <b>일반 · 고급 · 희귀 · 영웅 · 전설 · 신화 · 태초</b> 7단계로 확장되고 등급별 성능 차이를 크게 키웠습니다.',
+      '등급 기본 피해량 <b>100% → 850%</b> (일반 100 · 고급 130 · 희귀 160 · 영웅 240 · 전설 360 · 신화 550 · 태초 850%), 등급마다 레벨당 상승폭도 차등 적용.',
+      '포효 · 빙결 · 혈광 폭주 · 태고의 수호 같은 <b>버프·보호막 스킬</b>도 등급에 따라 지속시간·효과가 강해지며, <b>던전 스킬 피해</b>에도 동일하게 적용됩니다.'
+    ]},
+    {ic:'🐢', t:'전투 템포 0.78 복원', items:[
+      '본편 일반 스테이지 전투 속도를 <b>예전의 차분한 0.78배속(PACE 0.78)</b>으로 되돌렸습니다.',
+      '공격·스킬 쿨다운·몬스터와의 전투가 1.00배속보다 <b>22% 여유로운 템포</b>로 진행되며, 절전 모드 자동 사냥도 같습니다.'
+    ]}
+  ]
+};
 const PATCH_V16127={
   v:'v16.12.7 업데이트',
   date:'2026-12-20',
@@ -24917,7 +24994,7 @@ function mailPatchBoot(){
   if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   /* v16.12.7 : 신규 유저는 최신 10개 업데이트 보상만 — 구버전 패치 플래그를 미리 채 지급·노출하지 않는다 */
-  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch;
+  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch;
   if(_v127fresh){
     const _old127=[['pn','v15'],['pn2','v151'],['pn3','v16'],['pn4','v161'],['pn5','v162'],['pn6','v163'],['pn7','v164'],['pn8','v1644'],['pn9','v1645'],['pn10','v1646'],['pn11','v1647'],['pn12','v16410'],['pn13','v16411'],['pn14','v1650'],['pn15','v1651'],['pn16','v1653'],['pn17','v1654'],['pn18','v1655'],['pn19','v1656'],['pn21','v1658'],['pn20','v1657'],['pn22','v1659'],['pn23','v1660'],['pn24','v1661'],['pn27','v1680'],['pn28','v1690'],['pn26','v1671'],['pn25','v1670'],['pn16b','v1652']];
     for(let i=0;i<_old127.length;i++) M[_old127[i][0]]=_old127[i][1];
@@ -25429,6 +25506,17 @@ function mailPatchBoot(){
       mailAdd({mark:'👹', kind:'patch', t:'👹 v16.12.16 업데이트 안내', pn:PATCH_V161216, pnId:'v161216',
         m:'몬스터 각성 연출 전면 교체 — 도형 갑주 제거 · 원화 실루엣 발광 림 · 회차별 마법진·기운 오라 · 승급 기념 우편 다이아 복구 · 가독성 개선!', rw:{}, days:3650});
       later(.9,function(){ toast('📬 v16.12.16 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.13.0 : 🎄 태고의 성탄제 · 🔮 룬 · ⚡ 스킬 7등급 · 🐢 전투 템포 0.78 (전체 유저 1회 · 축하 보상) */
+  if(M.v16130_patch!=='v16130'){
+    M.v16130_patch='v16130';
+    const has130=M.items.some(function(it){ return it.pnId==='v16130'; });
+    if(!has130){
+      mailAdd({mark:'🎄', kind:'patch', t:'🎄 v16.13.0 겨울 대형 업데이트 안내', pn:PATCH_V16130, pnId:'v16130',
+        m:'🎄 태고의 성탄제 · 🔮 룬 소환·장착 · ⚡ 스킬 7등급 차등 · 🐢 전투 템포 0.78 복원! 축하 보상도 함께 받아 가세요.', rw:{g:5000, crystal:20, tk:5}, days:3650});
+      later(.9,function(){ toast('📬 v16.13.0 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -25993,6 +26081,7 @@ function evtClaimAll(){
 if(typeof window!=='undefined' && window.__CAVE_TEST__){
   window.__CAVE__={
     get S(){ return S; }, set S(v){ S=v; },
+    get PACE(){ return PACE; },
     G:G, R:R, D:D, V:V, SFX:SFX, DUN:DUN, CIV:CIV, WEAPONS:WEAPONS, SKILLS:SKILLS,
     ACCDEF:ACCDEF, ACC_ITEMS:ACC_ITEMS, ACC_TYPES:ACC_TYPES, accState:accState, accItem:accItem, accBonus:accBonus,
     accMergeBatch:accMergeBatch, accAutoEquip:accAutoEquip, accEquip:accEquip, addAcc:addAcc, accMergeReady:accMergeReady,
@@ -27447,6 +27536,7 @@ function v127PetCast(){
 }
 function v127PetTick(dt){
   if(!petUnlocked()) return;
+  if(window.__XMAS&&__XMAS.petOverride&&__XMAS.petOverride()) return;   /* v16.13.0 : 산타 드래곤 장착 시 기본 펫 대신 산타 드래곤이 싸운다 */
   const V0=V;
   PETT.flap += dt*(PET_DEF[petStage()]||PET_DEF[1]).hz;
   PETT.cd -= dt;
@@ -27478,6 +27568,7 @@ function v127PetTick(dt){
 }
 function v127DrawPet(ctx, V, t){
   if(!petUnlocked()) return;
+  if(window.__XMAS&&__XMAS.petOverride&&__XMAS.petOverride()) return;   /* v16.13.0 : 산타 드래곤 장착 시 기본 드래곤 펫 숨김 */
   try{
     const st=petStage(), d=PET_DEF[st]||PET_DEF[1];
     const P=petState();
@@ -27765,7 +27856,7 @@ function v127ClosePetSheet(){
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   스킬 6등급제 (타입 제거 → 일반·고급·희귀·영웅·전설·신화)
+   스킬 7등급제 (일반·고급·희귀·영웅·전설·신화·태초 · v16.13.0 차등 확대)
    ═══════════════════════════════════════════════════════════════════════════ */
 const SKILL_GRADES=[
   {max:90,   n:'일반', c:'#B9C6D6'},
@@ -27773,7 +27864,8 @@ const SKILL_GRADES=[
   {max:160,  n:'희귀', c:'#B486F0'},
   {max:200,  n:'영웅', c:'#FFB347'},
   {max:240,  n:'전설', c:'#FFD24A'},
-  {max:99999,n:'신화', c:'#FF6A8A'}
+  {max:270,  n:'신화', c:'#FF6A8A'},
+  {max:99999,n:'태초', c:'#FFE98A'}
 ];
 function skillGradeOf(s){
   if(!s) return SKILL_GRADES[0];
@@ -27893,7 +27985,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 테스트 훅 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -27902,14 +27994,14 @@ try{ if(window.__CAVE__){
     v127DunGeom:v127DunGeom, v127DunActive:v127DunActive, v127DunStart:v127DunStart, v127DunBoss:v127DunBoss,
     petState:petState, petLv:petLv, petStage:petStage, petAddExp:petAddExp, petAtkMul:petAtkMul, petNeed:petNeed,
     petChipY:function(){ return v127PetChipY(null); }, petAnchor:v127PetAnchor, PET_DEF:PET_DEF, PETT:PETT,
-    skillLv:skillLv, skillMul:skillMul, unlockSkill:unlockSkill, SKILL_LV_MAX:SKILL_LV_MAX,
+    skillLv:skillLv, skillMul:skillMul, skillPow:skillPow, skillPowAt:skillPowAt, skillLvMul:skillLvMul, skillGradeMul:skillGradeMul, skillGradeIdxOf:skillGradeIdxOf, skillBufMul:skillBufMul, skillEffectLine:skillEffectLine, SKILL_GRADES:SKILL_GRADES, SKILL_GRADE_MUL:SKILL_GRADE_MUL, SKILL_GRADE_STEP:SKILL_GRADE_STEP, SKILL_GRADE_BUFF:SKILL_GRADE_BUFF, unlockSkill:unlockSkill, SKILL_LV_MAX:SKILL_LV_MAX,
     gearEnhanceAll:gearEnhanceAll, v127WeaponEnhCost:v127WeaponEnhCost, v127WeaponEnhBase:v127WeaponEnhBase,
     accEnhCost:accEnhCost, accLvOf:accLvOf, accEffValLv:accEffValLv, upgradeAcc:upgradeAcc,
     skillGradeOf:skillGradeOf, v127PatchIsLatest:v127PatchIsLatest, v127OpenPetSheet:v127OpenPetSheet, v127ClosePetSheet:v127ClosePetSheet,
     v127PetTick:v127PetTick,
     V127_CONTENTS:V127_CONTENTS, V127_DUN:V127_DUN, relicRates:relicRates, relicMaxRarity:relicMaxRarity,
     maxDropTier:maxDropTier, craftGear:craftGear, enforceGearLock:enforceGearLock, doEvolveConfirm:doEvolveConfirm,
-    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
+    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
 } }catch(e){}
 
 /* 아틀라스 자산 무결성 검사 (테스트용) */
@@ -28204,5 +28296,6 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
+<script src="xmas_live.js"></script>
 </body>
 </html>
