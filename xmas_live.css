@@ -292,6 +292,11 @@ html body #bsWrap.xmSheetRune #bs{
 .xmRIc{ width:44px; height:44px; }
 .xmRNew{ position:absolute; top:3px; left:3px; font:800 6.5px/1.5 Pretendard,sans-serif; color:#2A1206;
   background:linear-gradient(180deg,#FFE08A,#E8A03A); border-radius:4px; padding:0 3px; }
+/* v16.13.2 : 중복 룬 Lv.UP 배지 · 룬 레벨 표기 */
+.xmRLvUp{ position:absolute; top:2px; left:2px; z-index:2; font:800 5.8px/1.5 Pretendard,sans-serif; color:#2A1206; white-space:nowrap;
+  background:linear-gradient(180deg,#FFF0A8,#FF9A3C 62%,#E8622A); border-radius:4px; padding:0 3px;
+  box-shadow:0 0 8px rgba(255,170,80,.85),0 0 0 .5px rgba(255,240,200,.9); }
+.xmRLvTxt{ font:800 6.8px/1.1 var(--mono),Pretendard,sans-serif; font-style:normal; color:#FFE58A; white-space:nowrap; }
 .xmRGtag{ font:800 7.5px/1.5 Pretendard,sans-serif; color:var(--gc); border:1px solid var(--gc); border-radius:999px; padding:0 5px; background:rgba(0,0,0,.3); }
 .xmRNm{ font:800 7.8px/1.15 Pretendard,sans-serif; color:#F2F6FC; white-space:nowrap; }
 .xmREff{ font:700 6.8px/1.15 Pretendard,sans-serif; font-style:normal; color:#FFD98A; white-space:nowrap; }

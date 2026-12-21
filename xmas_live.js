@@ -2,7 +2,7 @@
    🎄 태고의 성탄제 · 🔮 룬(소환·장착) · 🎅 썰매 산타 · 🐉 산타 드래곤 · 🦌 루돌프 포탑
    · 본게임(index.html v16.13.0)의 실제 세이브(S)·전투 엔진과 연동
    · 세이브 필드: S.xmas { coins, own, buy, eq:{skin,aura,pet,turret}, seeded }
-                 S.runes { seq, inv:[{id,t,g}], eq:[id|null x6] }
+                 S.runes { seq, inv:[{id,t,g,lv}], eq:[id|null x6] }   (v16.13.2 : 같은 (t,g) 중복은 lv 합산)
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -23,9 +23,12 @@
   /* ══════════════════════════════════════════════════════════════════
      세이브 상태
      ══════════════════════════════════════════════════════════════════ */
+  /* v16.13.2 : 매 프레임 drawBack/drawFront/drawAfterHero 에서 불리므로 정규화 결과를 캐시한다 */
+  var _xmasSCache = null, _xmasXCache = null;
   function xmasState() {
     var s = S();
     if (!s) return { coins: 0, own: {}, buy: {}, eq: { skin: '', aura: false, pet: '', turret: false }, seeded: false };
+    if (s === _xmasSCache && s.xmas === _xmasXCache && _xmasXCache) return _xmasXCache;
     if (!s.xmas || typeof s.xmas !== 'object') s.xmas = {};
     var x = s.xmas;
     if (typeof x.coins !== 'number' || !isFinite(x.coins)) x.coins = Number(x.coins) || 0;
@@ -41,8 +44,24 @@
     /* 예전 저장값(l.eq.pet==='rudolph') 은 루돌프 포탑 장착으로 자동 이전 */
     if (x.eq.pet === 'rudolph') { x.eq.pet = ''; x.eq.turret = true; if (x.own) x.own.rudolph = true; }
     if (x.eq.pet !== '' && x.eq.pet !== 'santadragon') x.eq.pet = '';
+    _xmasSCache = s; _xmasXCache = x;
     return x;
   }
+  /* 🔮 v16.13.2 : 보유 룬 '유물처럼 쌓이면 레벨업' 개편
+     - 같은 (종류+등급) 룬을 얻으면 새 카드 대신 기존 룬의 lv +1
+     - 레벨 1당 룬 효과 +8% (1 + 0.08 × (lv-1)) — 신속(쿨감)은 합계 60% 캡 유지
+     - 최대 7종 × 6등급 = 42종을 넘지 않는다 */
+  var RUNE_LV_STEP = 0.08;
+  var RUNE_LV_CAP = 999999;
+  function runeLvOf(it) { var lv = Math.floor(Number(it && it.lv)); return (!isFinite(lv) || lv < 1) ? 1 : lv; }
+  function runeVal(t, g, lv) {
+    var def = RT[t]; if (!def) return 0;
+    var base = def.vals[clamp(g | 0, 0, 5)];
+    var v = base * (1 + RUNE_LV_STEP * (runeLvOf({ lv: lv }) - 1));
+    return Math.round(v * 10) / 10;
+  }
+  function fmtPct(v) { var r = Math.round((Number(v) || 0) * 10) / 10; return (r % 1 === 0) ? String(r) : r.toFixed(1); }
+  function runeKey(t, g) { return t + ':' + g; }
   function runeState() {
     var s = S();
     if (!s) return { seq: 0, inv: [], eq: [null, null, null, null, null, null] };
@@ -53,18 +72,50 @@
     if (!Array.isArray(r.eq)) r.eq = [];
     var old = r.eq.slice();
     r.eq = [0, 1, 2, 3, 4, 5].map(function (i) { return old[i] || null; });
-    /* 🔮 7종 개편 마이그레이션 : 기존 집중(치명타 확률) 룬은 마력의 룬으로 자동 변환 */
-    r.inv.forEach(function (it) {
-      if (!it || typeof it !== 'object' || !it.id) return;
+    /* 🔮 7종 개편 마이그레이션 : 기존 집중(치명타 확률) 룬은 마력의 룬으로 자동 변환
+       🔮 v16.13.2 마이그레이션 : 쌓여 있던 같은 (종류+등급) 룬은 대표 1개로 통합하고 개수만큼 lv 합산 */
+    var byKey = {}, merged = [], idMap = {};
+    for (var q = 0; q < r.inv.length; q++) {
+      var it = r.inv[q];
+      if (!it || typeof it !== 'object' || !it.id) continue;
       if (it.t === 'crit' || it.t === 'critRate') it.t = 'skillDmg';
       else if (typeof RT === 'object' && RT && !RT[it.t]) it.t = 'skillDmg';
       var gg = Number(it.g); if (!isFinite(gg)) gg = 0;
       it.g = clamp(gg | 0, 0, 5);
-    });
-    var ids = {};
-    r.inv.forEach(function (it) { if (it && it.id) ids[it.id] = true; });
-    for (var i = 0; i < 6; i++) { if (r.eq[i] && !ids[r.eq[i]]) r.eq[i] = null; }
+      it.lv = runeLvOf(it);
+      var k = runeKey(it.t, it.g);
+      var rep = byKey[k];
+      if (!rep) { byKey[k] = it; merged.push(it); rep = it; }
+      else { rep.lv = Math.min(RUNE_LV_CAP, rep.lv + it.lv); }
+      idMap[it.id] = rep.id;
+    }
+    if (merged.length !== r.inv.length) r.inv = merged;
+    /* 장착 슬롯 ID 를 통합 대표 룬 ID 로 안전하게 매핑 — 같은 룬 중복 장착은 해제 */
+    var used = {};
+    for (var i = 0; i < 6; i++) {
+      var eid = r.eq[i]; if (!eid) continue;
+      var mapped = idMap[eid] || null;
+      if (mapped && !used[mapped]) { r.eq[i] = mapped; used[mapped] = true; }
+      else r.eq[i] = null;
+    }
     return r;
+  }
+  /* 룬 1개 획득 — 같은 (t,g) 가 이미 있으면 lv +1 (Lv.UP), 없으면 Lv.1 신규 */
+  function runeGrant(t, g) {
+    var r = runeState();
+    if (!RT[t]) t = 'skillDmg';
+    g = clamp(Number(g) | 0, 0, 5);
+    for (var i = 0; i < r.inv.length; i++) {
+      var it = r.inv[i];
+      if (it && it.t === t && it.g === g) {
+        it.lv = Math.min(RUNE_LV_CAP, runeLvOf(it) + 1);
+        return { id: it.id, t: it.t, g: it.g, lv: it.lv, up: true };
+      }
+    }
+    r.seq++;
+    var nw = { id: 'r' + r.seq, t: t, g: g, lv: 1 };
+    r.inv.push(nw);
+    return { id: nw.id, t: t, g: g, lv: 1, up: false };
   }
   function findShop(id) { for (var i = 0; i < XSHOP.length; i++) if (XSHOP[i].id === id) return XSHOP[i]; return null; }
 
@@ -137,7 +188,7 @@
       '<circle cx="13.4" cy="14.8" r=".8" fill="#FFD3CC" opacity=".9"/>' +
       '</svg>';
   }
-  var BULBS = [];
+  var BULBS = [], BULB_PH = [];
   function buildSkin() {
     var hud = $('hud'), sheet = $('sheet');
     if (hud && !hud.querySelector('.xmDecor')) {
@@ -154,6 +205,7 @@
       sheet.insertBefore(d2, sheet.firstChild);
     }
     BULBS = [].slice.call(document.querySelectorAll('.xmBulb'));
+    BULB_PH = BULBS.map(function (b) { return parseFloat(b.getAttribute('data-ph')) || 0; });
     try {
       var ev = $('btnEvent');
       if (ev && ev.getAttribute('data-xm') !== '1') {
@@ -163,32 +215,33 @@
       }
     } catch (e) {}
   }
-  var SNOW = [];
+  /* v16.13.2 최적화 : 눈 입자 84 → 42개(앞 7 · 뒤 35), 앞/뒤 배열을 분리해 매 프레임 분기 제거 */
+  var SNOW_BACK = [], SNOW_FRONT = [];
   (function () {
-    for (var i = 0; i < 84; i++) {
-      var front = i >= 70;
-      SNOW.push({
+    for (var i = 0; i < 42; i++) {
+      var front = i >= 35;
+      (front ? SNOW_FRONT : SNOW_BACK).push({
         x: rnd01(i * 1.31 + 1), y: rnd01(i * 2.17 + 7),
-        r: front ? (1.5 + rnd01(i * 3.3) * 1.3) : (0.7 + rnd01(i * 3.3 + 2) * 1.35),
+        r: front ? (1.6 + rnd01(i * 3.3) * 1.3) : (0.75 + rnd01(i * 3.3 + 2) * 1.4),
         sp: front ? (34 + rnd01(i * 4.1) * 22) : (14 + rnd01(i * 4.1 + 5) * 26),
         sw: 5 + rnd01(i * 5.7) * 13,
         ph: rnd01(i * 6.1 + 3) * 6.283,
-        al: front ? (0.15 + rnd01(i * 7.3) * 0.10) : (0.34 + rnd01(i * 7.3 + 1) * 0.36),
-        front: front
+        al: front ? (0.16 + rnd01(i * 7.3) * 0.10) : (0.36 + rnd01(i * 7.3 + 1) * 0.36)
       });
     }
   })();
   function drawSnowLayer(ctx, V, t, front) {
     var W = V.W, H = V.H;
+    var list = front ? SNOW_FRONT : SNOW_BACK;
+    var H20 = H + 20;
     ctx.save();
-    for (var i = 0; i < SNOW.length; i++) {
-      var f = SNOW[i];
-      if (!!f.front !== !!front) continue;
-      var y = ((f.y * (H + 20) + t * f.sp) % (H + 20)) - 10;
+    ctx.fillStyle = '#F6FBFF';
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      var y = ((f.y * H20 + t * f.sp) % H20) - 10;
       var x = ((f.x * W + Math.sin(t * 0.85 + f.ph) * f.sw + t * 4) % W + W) % W;
       var tw = 0.82 + 0.18 * Math.sin(t * 1.9 + f.ph * 2.1);
       ctx.globalAlpha = f.al * tw;
-      ctx.fillStyle = '#F6FBFF';
       ctx.beginPath(); ctx.arc(x, y, f.r, 0, 6.2832); ctx.fill();
     }
     ctx.restore();
@@ -348,11 +401,10 @@
     else if (it.kind === 'gem') { s.gems = (s.gems || 0) + 10000; }
     else if (it.kind === 'cry') { s.crystal = Math.max(0, Math.floor(Number(s.crystal) || 0)) + 3; }   /* 스테이지와 무관하게 고대 결정 지급 */
     else if (it.kind === 'runebox') {
-      /* 🔮 성탄 룬 상자 — 눈꽃으로 룬 1개 랜덤 소환 (기존 룬 확률·등급 그대로) */
-      var r = runeState(), o = rollOne();
-      r.seq++; var rit = { id: 'r' + r.seq, t: o.t, g: o.g }; r.inv.push(rit);
+      /* 🔮 성탄 룬 상자 — 눈꽃으로 룬 1개 랜덤 소환 (기존 룬 확률·등급 그대로, 중복이면 Lv.UP) */
+      var o = rollOne(), gr = runeGrant(o.t, o.g);
       var rgc = RG[clamp(o.g, 0, 5)].c;
-      popTxt = '🔮 <b>성탄 룬 상자</b> → <span style="color:' + rgc + ';font-weight:800">' + RG[o.g].n + ' ' + RT[o.t].n + '</span> (' + effectText(o.t, o.g) + ')! <em>❄️ -' + comma(it.cost) + '</em>';
+      popTxt = '🔮 <b>성탄 룬 상자</b> → <span style="color:' + rgc + ';font-weight:800">' + RG[o.g].n + ' ' + RT[o.t].n + ' Lv.' + gr.lv + '</span> (' + effectText(o.t, o.g, gr.lv) + ')' + (gr.up ? ' <b style="color:#FFD25A">★ Lv.UP!</b>' : '!') + ' <em>❄️ -' + comma(it.cost) + '</em>';
       extraDelay = 2.1;
       refreshMainPanelIfNeeded();
     }
@@ -442,33 +494,42 @@
   /* ══════════════════════════════════════════════════════════════════
      ❄️ 눈보라 오라 — 바닥 얼음 마법진 · 눈보라 소용돌이 · 얼음 결정 파편 · 서리 안개
      ══════════════════════════════════════════════════════════════════ */
+  /* v16.13.2 최적화 : 매 프레임 만들던 PASSES·점 배열을 상수/재사용 버퍼로 이동 (객체 할당 0) */
+  var BLIZZ_PASSES = [
+    { w: 9.0, a: 0.17, c: '110,190,255' },
+    { w: 4.6, a: 0.44, c: '170,230,255' },
+    { w: 1.6, a: 0.95, c: '246,252,255' }
+  ];
+  var BLIZZ_N = 20;
+  var BLIZZ_PX = new Float32Array(4 * (BLIZZ_N + 1));
+  var BLIZZ_PY = new Float32Array(4 * (BLIZZ_N + 1));
+  var BLIZZ_PU = new Float32Array(4 * (BLIZZ_N + 1));
+  var BLIZZ_HX = new Float32Array(6), BLIZZ_HY = new Float32Array(6);
   function drawBlizzardVortex(ctx, V, t, strandOff, alphaMul) {
-    var sc = V.S;
+    var sc = V.S, N = BLIZZ_N;
     ctx.lineCap = 'round';
-    var PASSES = [
-      { w: 9.0, a: 0.17, c: '110,190,255' },
-      { w: 4.6, a: 0.44, c: '170,230,255' },
-      { w: 1.6, a: 0.95, c: '246,252,255' }
-    ];
     for (var s = 0; s < 4; s++) {
       var k = s + strandOff * 0.37;
       var base = t * 1.7 + k * 1.5708;
-      var N = 20, pts = [];
+      var off = s * (N + 1);
+      var radMul = sc * (0.93 + 0.07 * Math.sin(t * 2.2 + k));
       for (var i = 0; i <= N; i++) {
         var u = i / N;
         var ang = base + u * 3.10;
-        var rad = (50 - 16 * u) * sc * (0.93 + 0.07 * Math.sin(t * 2.2 + k));
-        pts.push([V.PX + Math.cos(ang) * rad, V.GY - (6 + u * 132) * sc + Math.sin(ang) * rad * 0.30, u]);
+        var rad = (50 - 16 * u) * radMul;
+        BLIZZ_PX[off + i] = V.PX + Math.cos(ang) * rad;
+        BLIZZ_PY[off + i] = V.GY - (6 + u * 132) * sc + Math.sin(ang) * rad * 0.30;
+        BLIZZ_PU[off + i] = u;
       }
-      for (var ps = 0; ps < PASSES.length; ps++) {
-        var P = PASSES[ps];
+      for (var ps = 0; ps < BLIZZ_PASSES.length; ps++) {
+        var P = BLIZZ_PASSES[ps];
         for (var j = 0; j < N; j++) {
-          var p0 = pts[j], p1 = pts[j + 1], u2 = (p0[2] + p1[2]) * 0.5;
+          var u2 = (BLIZZ_PU[off + j] + BLIZZ_PU[off + j + 1]) * 0.5;
           var al = Math.sin(Math.PI * Math.min(1, u2 * 1.05)) * P.a * alphaMul;
           if (al < 0.012) continue;
           ctx.strokeStyle = 'rgba(' + P.c + ',' + Math.min(1, al).toFixed(3) + ')';
           ctx.lineWidth = P.w * (1 - 0.50 * u2) * sc;
-          ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(BLIZZ_PX[off + j], BLIZZ_PY[off + j]); ctx.lineTo(BLIZZ_PX[off + j + 1], BLIZZ_PY[off + j + 1]); ctx.stroke();
         }
       }
     }
@@ -517,16 +578,16 @@
       ctx.restore();
     }
     ctx.restore();
-    /* 안쪽 역회전 마법진 — 6각 별 + 결정 축 */
+    /* 안쪽 역회전 마법진 — 6각 별 + 결정 축 (점 배열은 BLIZZ_HX/HY 재사용) */
     ctx.save(); ctx.rotate(-t * 0.62);
     ctx.strokeStyle = 'rgba(144,222,255,.78)'; ctx.lineWidth = 1.5 * sc;
-    var rr = R * 0.60, hex = [];
-    for (var h = 0; h < 6; h++) { var ah = h * 1.0472; hex.push([Math.cos(ah) * rr * pulse, Math.sin(ah) * rr * pulse]); }
+    var rr = R * 0.60;
+    for (var h = 0; h < 6; h++) { var ah = h * 1.0472; BLIZZ_HX[h] = Math.cos(ah) * rr * pulse; BLIZZ_HY[h] = Math.sin(ah) * rr * pulse; }
     ctx.beginPath();
-    for (var h2 = 0; h2 < 6; h2++) { var p = hex[h2], q = hex[(h2 + 2) % 6]; ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); }
+    for (var h2 = 0; h2 < 6; h2++) { var hq = (h2 + 2) % 6; ctx.moveTo(BLIZZ_HX[h2], BLIZZ_HY[h2]); ctx.lineTo(BLIZZ_HX[hq], BLIZZ_HY[hq]); }
     ctx.stroke();
     ctx.strokeStyle = 'rgba(210,244,255,.62)'; ctx.lineWidth = 1.15 * sc;
-    for (var h3 = 0; h3 < 6; h3++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(hex[h3][0], hex[h3][1]); ctx.stroke(); }
+    for (var h3 = 0; h3 < 6; h3++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(BLIZZ_HX[h3], BLIZZ_HY[h3]); ctx.stroke(); }
     for (var h4 = 0; h4 < 6; h4++) {
       var ah2 = h4 * 1.0472 + 0.5236;
       ctx.beginPath(); ctx.arc(Math.cos(ah2) * R * 0.36, Math.sin(ah2) * R * 0.36, 2.1 * sc, 0, 6.2832);
@@ -1352,16 +1413,16 @@
     var pos = (idx * (100 / 6)).toFixed(3) + '% 0%';
     return '<span class="xmRuneSvg xmRuneImg" aria-hidden="true" style="background-position:' + pos + ';filter:drop-shadow(0 0 3px ' + gc + 'B0) drop-shadow(0 1.5px 1px rgba(0,0,0,.55))"></span>';
   }
-  function effectText(type, g) {
-    var v = RT[type].vals[clamp(g | 0, 0, 5)];
-    return RT[type].eff + (type === 'cdr' ? ' -' : ' +') + v + '%';
+  function effectText(type, g, lv) {
+    var v = runeVal(type, g, lv);
+    return RT[type].eff + (type === 'cdr' ? ' -' : ' +') + fmtPct(v) + '%';
   }
   X.runeBannerHTML = function () {
     var r = runeState(), eqn = 0;
     for (var i = 0; i < 6; i++) if (r.eq[i]) eqn++;
     return '<div class="xmRuneBan">' +
       '<div class="xmRuneBanIc">' + runeSVG('atk', 5) + '</div>' +
-      '<div class="xmRuneBanTx"><b>🔮 룬 소환 · 장착</b><em>일반~신화 6등급 · 7종 룬으로 공격력·스킬·성장 강화!</em></div>' +
+      '<div class="xmRuneBanTx"><b>🔮 룬 소환 · 장착</b><em>일반~신화 6등급 · 같은 룬 중복 획득 시 <b>Lv.UP</b>!</em></div>' +
       '<button class="xmRuneBanBtn" data-xmact="openRune">입장</button>' +
       '</div>';
   };
@@ -1372,8 +1433,10 @@
     r.inv.forEach(function (it) { if (it && it.id) byId[it.id] = it; });
     for (var i = 0; i < 6; i++) {
       var it = byId[r.eq[i]]; if (!it || !RT[it.t]) continue;
-      out[it.t] += RT[it.t].vals[clamp(it.g | 0, 0, 5)];
+      out[it.t] += runeVal(it.t, it.g, it.lv);   /* v16.13.2 : 레벨 반영 실효 수치 */
     }
+    for (var k = 0; k < RTYPES.length; k++) out[RTYPES[k]] = Math.round(out[RTYPES[k]] * 10) / 10;
+    if (out.cdr > 60) out.cdr = 60;   /* v16.13.2 : 신속의 룬 쿨감 총합 60% 캡 유지 */
     return out;
   }
   function gachaHTML() {
@@ -1382,7 +1445,7 @@
     var h = '<div class="xmR">';
     h += '<div class="xmRHero">' +
       '<div class="xmRHeroL"><div class="xmRBigIcon">' + runeSVG('atk', 5) + '</div>' +
-        '<div class="xmRHeroT"><b>태고의 룬 제단</b><em>일반 ~ 신화 6등급 · 뽑은 룬을 장착하면 전투력이 즉시 상승!</em></div></div>' +
+        '<div class="xmRHeroT"><b>태고의 룬 제단</b><em>일반 ~ 신화 6등급 · 같은 룬 중복 시 Lv.UP (레벨당 효과 +8%)!</em></div></div>' +
       '<div class="xmRGemBox"><em>보유 다이아</em><b id="xmRGemN">💎 ' + comma(s.gems || 0) + '</b></div>' +
     '</div>';
     h += '<div class="xmRGrades"><span class="xmRLabel">룬 등급</span>';
@@ -1395,35 +1458,38 @@
         '<div class="xmRTTypeTx"><b>' + t.n + '</b><em>' + effectText(ty, 5) + ' <small>(신화)</small></em></div></div>';
     }
     h += '</div>';
-    h += '<div class="xmRCostNote"><b>💎 룬 소환</b> — 1회 <em>1,000💎</em> · 10회 <em>10,000💎</em> · 30회 <em>30,000💎</em><br>등급 확률: 일반 55% · 고급 28% · 희귀 11% · 영웅 4% · 전설 1.5% · 신화 0.5%<br>10회 이상 소환 시 <b>영웅 이상 1개 확정</b> · 30회 시 <b>전설 이상 1개 확정</b></div>';
+    h += '<div class="xmRCostNote"><b>💎 룬 소환</b> — 1회 <em>2,000💎</em> · 10회 <em>20,000💎</em> · 30회 <em>60,000💎</em><br>등급 확률: 일반 55% · 고급 28% · 희귀 11% · 영웅 4% · 전설 1.5% · 신화 0.5%<br>10회 이상 소환 시 <b>영웅 이상 1개 확정</b> · 30회 시 <b>전설 이상 1개 확정</b><br>같은 룬 중복 획득 시 새 카드 대신 <b>Lv.UP</b> (레벨당 룬 효과 <b>+8%</b> · 최대 42종)</div>';
     h += '<div class="xmRBtnRow">' +
-      '<button class="xmRBtn" data-xmact="runePull" data-n="1"><b>1회</b><em>💎 1,000</em></button>' +
-      '<button class="xmRBtn b10" data-xmact="runePull" data-n="10"><b>10회</b><em>💎 10,000</em><span class="xmRBtnTag">추천!</span></button>' +
-      '<button class="xmRBtn b30" data-xmact="runePull" data-n="30"><b>30회</b><em>💎 30,000</em></button>' +
+      '<button class="xmRBtn" data-xmact="runePull" data-n="1"><b>1회</b><em>💎 2,000</em></button>' +
+      '<button class="xmRBtn b10" data-xmact="runePull" data-n="10"><b>10회</b><em>💎 20,000</em><span class="xmRBtnTag">추천!</span></button>' +
+      '<button class="xmRBtn b30" data-xmact="runePull" data-n="30"><b>30회</b><em>💎 60,000</em></button>' +
     '</div>';
-    h += '<div class="xmRFoot">장착 슬롯 <b>6칸</b> · 보유 룬 <b>' + r.inv.length + '개</b> · 장착 <b>' + eqn + '/6</b></div>';
+    h += '<div class="xmRFoot">장착 슬롯 <b>6칸</b> · 보유 룬 <b>' + r.inv.length + '종</b>/42 · 장착 <b>' + eqn + '/6</b></div>';
     h += '<div class="xmRResBtns"><button class="xmRConfirm" data-xmact="runeEquip">🔮 룬 장착 화면으로 →</button></div>';
     h += '</div>';
     return h;
   }
   function resultHTML() {
     var list = X._lastPull || [];
-    var cnt = [0, 0, 0, 0, 0, 0];
-    list.forEach(function (r) { cnt[r.g]++; });
+    var cnt = [0, 0, 0, 0, 0, 0], ups = 0;
+    list.forEach(function (r) { cnt[r.g]++; if (r.up) ups++; });
     var sumTxt = [];
     for (var gi = 5; gi >= 0; gi--) if (cnt[gi]) sumTxt.push(RG[gi].n + ' ' + cnt[gi]);
+    if (ups) sumTxt.push('★ Lv.UP ' + ups);
     var mythic = list.some(function (r) { return r.g === 5; });
     var h = '<div class="xmRRes">';
     h += '<div class="xmRResTop" style="opacity:1"><b>★ 소환 완료 · ' + list.length + '회 소환</b><span>' + (sumTxt.join(' · ') || '결과 없음') + '</span></div>';
     if (mythic) h += '<div class="xmRMythic" id="xmRMythic" style="opacity:1;top:2px;position:static;transform:none;display:inline-block;margin:0 auto;">✦ 신화 룬 등장! ✦</div>';
     h += '<div class="xmRGrid">';
     list.forEach(function (r) {
-      var t = RT[r.t], gc = RG[r.g].c;
+      var t = RT[r.t], gc = RG[r.g].c, lv = runeLvOf(r);
       h += '<div class="xmRCard g' + r.g + '" style="border-color:' + gc + ';box-shadow:0 0 0 1px ' + gc + '55, 0 0 14px -4px ' + gc + ', 0 3px 10px rgba(0,0,0,.4)">' +
+        (r.up ? '<span class="xmRLvUp">★ Lv.UP!</span>' : '') +
         '<div class="xmRIc">' + runeSVG(r.t, r.g) + '</div>' +
         '<span class="xmRGtag" style="--gc:' + gc + '">' + RG[r.g].n + '</span>' +
         '<b class="xmRNm">' + t.n + '</b>' +
-        '<em class="xmREff">' + effectText(r.t, r.g) + '</em>' +
+        '<em class="xmRLvTxt">Lv.' + lv + '</em>' +
+        '<em class="xmREff">' + effectText(r.t, r.g, lv) + '</em>' +
         '</div>';
     });
     h += '</div>';
@@ -1435,8 +1501,13 @@
   function invSorted() {
     var r = runeState();
     var order = { atk: 0, critDmg: 1, bossDmg: 2, cdr: 3, gold: 4, skillDmg: 5, exp: 6 };
+    /* v16.13.2 : 레벨이 반영된 실효 수치 내림차순 정렬 */
     return r.inv.slice().sort(function (a, b) {
+      var va = runeVal(a.t, a.g, a.lv), vb = runeVal(b.t, b.g, b.lv);
+      if (vb !== va) return vb - va;
       if (b.g !== a.g) return b.g - a.g;
+      var la = runeLvOf(a), lb = runeLvOf(b);
+      if (lb !== la) return lb - la;
       var d = (order[a.t] || 9) - (order[b.t] || 9);
       if (d) return d;
       return (b.id > a.id ? 1 : -1);
@@ -1464,9 +1535,9 @@
       } else {
         var gc = RG[clamp(it.g | 0, 0, 5)].c, tt = RT[it.t];
         inner = '<div class="xmRESlotIc" style="border-color:' + gc + ';box-shadow:0 0 12px -3px ' + gc + ',inset 0 1px 0 rgba(255,255,255,.18)">' + runeSVG(it.t, it.g) + '</div>' +
-          '<span class="xmRESlotGrade" style="--gc:' + gc + '">' + RG[it.g].n + '</span>' +
+          '<span class="xmRESlotGrade" style="--gc:' + gc + '">' + RG[it.g].n + ' · Lv.' + runeLvOf(it) + '</span>' +
           '<b class="xmRESlotType">' + tt.n.replace('의 룬', '') + '</b>' +
-          '<em class="xmRESlotVal">' + effectText(it.t, it.g) + '</em>' +
+          '<em class="xmRESlotVal">' + effectText(it.t, it.g, it.lv) + '</em>' +
           '<span class="xmRESlotUn">탭 해제</span>';
         h += '<div class="xmRESlot can" id="xmRESlot' + i + '" data-i="' + i + '" data-xmact="unequipId" data-id="' + it.id + '" role="button" aria-label="' + tt.n + ' 해제">' + inner + '</div>';
       }
@@ -1478,11 +1549,11 @@
     for (var k = 0; k < RTYPES.length; k++) {
       var ty = RTYPES[k], t2 = RT[ty], v = sums[ty];
       h += '<div class="xmRERow' + (v ? ' on' : '') + '" id="xmRERow' + k + '"><span class="xmRERowIc">' + runeSVG(ty, 5, t2.col) + '</span><b>' + t2.eff + '</b>' +
-        '<em id="xmRERowV' + k + '">' + (v ? ((ty === 'cdr' ? '-' : '+') + v + '%') : '—') + '</em></div>';
+        '<em id="xmRERowV' + k + '">' + (v ? ((ty === 'cdr' ? '-' : '+') + fmtPct(v) + '%') : '—') + '</em></div>';
     }
     h += '</div>';
-    h += '<div class="xmREffSum">장착 효과: ' + RTYPES.map(function (ty2) { return RT[ty2].eff + ' ' + (sums[ty2] ? ((ty2 === 'cdr' ? '-' : '+') + sums[ty2]) : '0') + '%'; }).join(' · ') + '</div>';
-    h += '<div class="xmRInvHead"><b>🎒 보유 룬</b><em>' + r.inv.length + '개 · 등급순</em></div>';
+    h += '<div class="xmREffSum">장착 효과: ' + RTYPES.map(function (ty2) { return RT[ty2].eff + ' ' + (sums[ty2] ? ((ty2 === 'cdr' ? '-' : '+') + fmtPct(sums[ty2])) : '0') + '%'; }).join(' · ') + '</div>';
+    h += '<div class="xmRInvHead"><b>🎒 보유 룬</b><em>' + r.inv.length + '종 · 실효 수치순</em></div>';
     var list = invSorted();
     if (!list.length) h += '<div class="xmRInvEmpty">아직 뽑은 룬이 없어요 · 위로 돌아가 룬을 소환해 보세요!</div>';
     else {
@@ -1493,7 +1564,7 @@
         h += '<div class="xmRInvItem' + (on ? ' on' : '') + '" data-id="' + it3.id + '">' +
           '<div class="xmRInvIc">' + runeSVG(it3.t, it3.g) + '</div>' +
           '<div class="xmRInvTx"><b>' + RT[it3.t].n + '</b>' +
-          '<em style="color:' + gc3 + '"><i>' + RG[it3.g].n + '</i></em> <em>' + effectText(it3.t, it3.g) + '</em></div>' +
+          '<em style="color:' + gc3 + '"><i>' + RG[it3.g].n + ' · Lv.' + runeLvOf(it3) + '</i></em> <em>' + effectText(it3.t, it3.g, it3.lv) + '</em></div>' +
           (on ? '<button class="xmRInvBtn on" data-xmact="unequipId" data-id="' + it3.id + '">✓ 해제</button>'
               : '<button class="xmRInvBtn" data-xmact="equipId" data-id="' + it3.id + '">장착</button>') +
           '</div>';
@@ -1544,7 +1615,7 @@
     var s = S(); if (!s) return false;
     n = parseInt(n, 10) || 10;
     if (n !== 1 && n !== 10 && n !== 30) n = 10;
-    var cost = 1000 * n;
+    var cost = 2000 * n;   /* v16.13.2 : 1회 2,000 · 10회 20,000 · 30회 60,000💎 */
     if ((s.gems || 0) < cost) { toast('💎 다이아가 부족해요! (필요: ' + comma(cost) + ')'); return false; }
     s.gems -= cost;
     var r = runeState(), out = [];
@@ -1552,10 +1623,8 @@
     if (n >= 10 && !out.some(function (x) { return x.g >= 3; })) out[out.length - 1].g = 3;
     if (n >= 30 && !out.some(function (x) { return x.g >= 4; })) out[out.length - 1].g = 4;
     var added = [];
-    out.forEach(function (o) {
-      r.seq++; var it = { id: 'r' + r.seq, t: o.t, g: o.g };
-      r.inv.push(it); added.push(it);
-    });
+    /* v16.13.2 : 같은 (종류+등급) 룬은 새 카드 대신 Lv.UP */
+    out.forEach(function (o) { added.push(runeGrant(o.t, o.g)); });
     X._lastPull = added;
     try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {}
     refreshMainPanelIfNeeded();
@@ -1570,19 +1639,21 @@
     var r = runeState(), byId = {};
     r.inv.forEach(function (x) { byId[x.id] = x; });
     var it = byId[id]; if (!it || r.eq.indexOf(id) >= 0) return false;
+    var itV = runeVal(it.t, it.g, it.lv);
     var slot = -1;
-    /* 같은 종류가 이미 장착돼 있고 새 룬이 더 높은 등급이면 그 자리를 교체 */
-    for (var i = 0; i < 6; i++) {
+    /* v16.13.2 : 빈 슬롯이 있으면 먼저 그곳에 장착 */
+    for (var j = 0; j < 6; j++) { if (!r.eq[j]) { slot = j; break; } }
+    /* 빈 슬롯이 없으면 — 같은 종류가 이미 장착돼 있고 새 룬의 실효 수치가 더 높을 때 그 자리를 교체 */
+    if (slot < 0) for (var i = 0; i < 6; i++) {
       var e = byId[r.eq[i]];
-      if (e && e.t === it.t) { if (it.g > e.g) slot = i; break; }
+      if (e && e.t === it.t) { if (itV > runeVal(e.t, e.g, e.lv)) slot = i; break; }
     }
-    if (slot < 0) for (var j = 0; j < 6; j++) { if (!r.eq[j]) { slot = j; break; } }
     if (slot < 0) {
-      /* 같은 종류 중 가장 낮은 등급 자리, 없으면 전체에서 가장 낮은 등급 자리 */
-      var wk = -1, wg = 9;
-      for (var k = 0; k < 6; k++) { var o = byId[r.eq[k]]; if (o && o.t === it.t && o.g < wg) { wg = o.g; wk = k; } }
+      /* 같은 종류 중 실효 수치가 가장 낮은 자리, 없으면 전체에서 가장 낮은 자리 */
+      var wk = -1, wv = Infinity;
+      for (var k = 0; k < 6; k++) { var o = byId[r.eq[k]]; if (o && o.t === it.t) { var ov = runeVal(o.t, o.g, o.lv); if (ov < wv) { wv = ov; wk = k; } } }
       if (wk < 0) {
-        for (var k2 = 0; k2 < 6; k2++) { var o2 = byId[r.eq[k2]]; if (o2 && o2.g < wg) { wg = o2.g; wk = k2; } }
+        for (var k2 = 0; k2 < 6; k2++) { var o2 = byId[r.eq[k2]]; if (o2) { var ov2 = runeVal(o2.t, o2.g, o2.lv); if (ov2 < wv) { wv = ov2; wk = k2; } } }
       }
       slot = wk >= 0 ? wk : 0;
     }
@@ -1648,7 +1719,7 @@
     var sums = runeSums();
     var h = '<div class="xmGRune">';
     h += '<div class="xmGRuneHead"><span class="xmGRuneTtl">🔮 룬 장착</span>' +
-         '<em>' + eqn + ' / 6칸 장착 · 보유 ' + r.inv.length + '개</em></div>';
+         '<em>' + eqn + ' / 6칸 장착 · 보유 ' + r.inv.length + '종</em></div>';
     h += '<div class="xmGRSlots">';
     for (var i = 0; i < 6; i++) {
       var it = byId[r.eq[i]];
@@ -1658,13 +1729,13 @@
         var gc = RG[clamp(it.g | 0, 0, 5)].c, tt = RT[it.t];
         h += '<button class="xmGRSlot on" style="--gc:' + gc + '" data-xmact="unequipId" data-id="' + it.id + '" aria-label="' + tt.n + ' 해제">' +
              '<span class="ic">' + runeSVG(it.t, it.g) + '</span>' +
-             '<b>' + tt.n.replace('의 룬', '') + '</b>' +
-             '<em>' + effectText(it.t, it.g) + '</em>' +
+             '<b>' + tt.n.replace('의 룬', '') + ' Lv.' + runeLvOf(it) + '</b>' +
+             '<em>' + effectText(it.t, it.g, it.lv) + '</em>' +
              '<u>탭 해제</u></button>';
       }
     }
     h += '</div>';
-    h += '<div class="xmGRSum">장착 효과: <b>공격력 +' + (sums.atk || 0) + '%</b> · <b>치명피해 +' + (sums.critDmg || 0) + '%</b> · <b>보스 +' + (sums.bossDmg || 0) + '%</b> · <b>쿨감 -' + (sums.cdr || 0) + '%</b> · <b>스킬 +' + (sums.skillDmg || 0) + '%</b> · <b>골드 +' + (sums.gold || 0) + '%</b> · <b>경험치 +' + (sums.exp || 0) + '%</b></div>';
+    h += '<div class="xmGRSum">장착 효과: <b>공격력 +' + fmtPct(sums.atk || 0) + '%</b> · <b>치명피해 +' + fmtPct(sums.critDmg || 0) + '%</b> · <b>보스 +' + fmtPct(sums.bossDmg || 0) + '%</b> · <b>쿨감 -' + fmtPct(sums.cdr || 0) + '%</b> · <b>스킬 +' + fmtPct(sums.skillDmg || 0) + '%</b> · <b>골드 +' + fmtPct(sums.gold || 0) + '%</b> · <b>경험치 +' + fmtPct(sums.exp || 0) + '%</b></div>';
     h += '<div class="xmGRBtns">' +
          '<button class="xmGRBtn go" data-xmact="openRune">🔮 룬 뽑기</button>' +
          '<button class="xmGRBtn" data-xmact="openRuneEquip">🎒 룬 장착 화면</button>' +
@@ -1679,7 +1750,7 @@
         var gc3 = RG[clamp(it3.g | 0, 0, 5)].c, tt3 = RT[it3.t];
         h += '<button class="xmGRInvIt' + (on ? ' on' : '') + '" style="--gc:' + gc3 + '" data-xmact="' + (on ? 'unequipId' : 'equipId') + '" data-id="' + it3.id + '">' +
              '<span class="ic">' + runeSVG(it3.t, it3.g) + '</span>' +
-             '<span class="tx"><b>' + tt3.n + '</b><em>' + RG[it3.g].n + ' · ' + effectText(it3.t, it3.g) + '</em></span>' +
+             '<span class="tx"><b>' + tt3.n + ' Lv.' + runeLvOf(it3) + '</b><em>' + RG[it3.g].n + ' · ' + effectText(it3.t, it3.g, it3.lv) + '</em></span>' +
              '<u>' + (on ? '✓ 해제' : '장착') + '</u></button>';
       });
       h += '</div>';
@@ -1691,7 +1762,10 @@
     return h;
   };
 
-  X._bal = function () { return { RT: RT, RTYPES: RTYPES, RTW: RTW, RRATE: RRATE, RG: RG, XSHOP: XSHOP.map(function (it) { return { id: it.id, cost: it.cost, lim: it.lim, kind: it.kind, n: it.n }; }) }; };
+  /* v16.13.2 : 룬 레벨업 도우미 노출 (검증·밸런스 공통) */
+  X.runeVal = runeVal; X.runeLvOf = runeLvOf; X.RUNE_LV_STEP = RUNE_LV_STEP;
+  X._perf = function () { return { snow: SNOW_BACK.length + SNOW_FRONT.length, snowBack: SNOW_BACK.length, snowFront: SNOW_FRONT.length, bulbs: BULBS.length }; };
+  X._bal = function () { return { RT: RT, RTYPES: RTYPES, RTW: RTW, RRATE: RRATE, RG: RG, RUNE_LV_STEP: RUNE_LV_STEP, RUNE_PULL_COST: [2000, 20000, 60000], runeVal: runeVal, runeLvOf: runeLvOf, XSHOP: XSHOP.map(function (it) { return { id: it.id, cost: it.cost, lim: it.lim, kind: it.kind, n: it.n }; }) }; };
   X.calcBonus = function () {
     var out = { atkPct: 0, critDmgPct: 0, bossPct: 0, cdrPct: 0, goldPct: 0, skillPct: 0, expPct: 0 };
     var s = S(); if (!s) return out;
@@ -1734,14 +1808,17 @@
     else if (act === 'equipAll') { X.equipAllBest(); }
     else if (act === 'unequipAll') { X.unequipAll(); }
   }
-  var _started = false, _lastRTime = -1;
+  var _started = false, _lastRTime = -1, _lastBulbT = -1;
   function tick() {
     var t = T();
-    for (var i = 0; i < BULBS.length; i++) {
-      var b = BULBS[i];
-      var ph = parseFloat(b.getAttribute('data-ph')) || 0;
-      var v = 0.60 + 0.40 * (0.5 + 0.5 * Math.sin(t * 2.7 + ph));
-      b.setAttribute('opacity', v.toFixed(3));
+    /* v16.13.2 최적화 : 전구 opacity 갱신을 100ms(10fps) 스로틀 — WebView 스타일/렌더 부하 절감, data-ph 조회도 1회만 */
+    if (t - _lastBulbT >= 0.1) {
+      _lastBulbT = t;
+      for (var i = 0; i < BULBS.length; i++) {
+        var ph = BULB_PH[i] || 0;
+        var v = 0.60 + 0.40 * (0.5 + 0.5 * Math.sin(t * 2.7 + ph));
+        BULBS[i].setAttribute('opacity', v.toFixed(2));
+      }
     }
     /* 실시간 틱 — 전투 시간(R.time)이 흘러갈 때만 (정지·일시중지 중엔 멈춤) */
     try {

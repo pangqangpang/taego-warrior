@@ -16287,7 +16287,6 @@ function mBodyRaw(kind,p,t){
    얼굴 위에 흰 세모/× 눈이 덧그려져 2D 일러스트가 훼손되던 원인이었다.
    피격 연출은 원래의 깔끔한 화이트 플래시 + 살짝 찌그러짐/밀림만 남긴다. */
 function drawMonster(m,t){
-  const p=palFor(m);
   const crowd=R.monsters.length;
   const crowdK=m.boss?1:(crowd>4?.84:(crowd>2?.92:1));
   const sk0=m.mid||m.kind;
@@ -16335,12 +16334,13 @@ function drawMonster(m,t){
   const sk=sk0;
   const hasSpr=!!SPR[sk0];
   if(!hasSpr){
-    mBody(m.kind,p,t);
+    mBody(m.kind,palFor(m),t);   /* v16.13.2 : 스프라이트 몬스터는 팔레트 객체를 만들지 않는다 */
   }else{
     /* v16.12.16 : 2회차(청동)부터 원화 실루엣 발광 림 + 마법진·기운 오라 + 자연스러운 각성 색조 (도형 갑주 없음) */
-    try{ if(!m.dead && v42RoundOf(S.stage)>1){ v127MonRoundAura(CTX,sk0,t); v127MonRoundRim(CTX,sk0,t); } }catch(e){}
+    const rn0=v42RoundOf(S.stage);   /* v16.13.2 : 몬스터당 3번 → 1번만 계산 */
+    try{ if(!m.dead && rn0>1){ v127MonRoundAura(CTX,sk0,t,rn0); v127MonRoundRim(CTX,sk0,t,rn0); } }catch(e){}
     sprDraw(CTX,sk0,0,0,1);
-    try{ if(!m.dead && v42RoundOf(S.stage)>1) v127MonRoundTint(CTX,sk0,t); }catch(e){}
+    try{ if(!m.dead && rn0>1) v127MonRoundTint(CTX,sk0,t,rn0); }catch(e){}
     /* 일러스트 스프라이트는 조명이 이미 그려져 있고, 예비동작에는 붉은 기운만 얹는다 */
     if(!m.dead && tele>0) sprTint(CTX,sk,'#FFB45A',.20*(tele/.4),'lighter');
   }
@@ -21078,7 +21078,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.1</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.2</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -24381,6 +24381,28 @@ const PATCH_V16131={
     ]}
   ]
 };
+const PATCH_V16132={
+  v:'v16.13.2 업데이트',
+  date:'2026-12-21',
+  sum:'🔮 보유 룬 중복 자동 레벨업 · 룬 소환 가격 조정 · ⚡ 프레임 최적화(렉 감소)!',
+  sections:[
+    {ic:'🔮', t:'보유 룬 — 중복 자동 레벨업 (유물처럼 쌓이면 레벨업)', items:[
+      '같은 <b>종류+등급</b>의 룬을 다시 뽑으면 새 룬이 쌓이지 않고 기존 룬이 <b>Lv.UP</b> 됩니다 (Lv.1 → Lv.2 → Lv.3 …).',
+      '룬 레벨 1당 효과가 <b>+8%</b>(1 + 0.08 × (Lv-1))씩 올라 많이 뽑을수록 버려지는 룬 없이 꾸준히 강해집니다. <b>신속의 룬(쿨감)</b>은 합계 60% 상한을 그대로 유지합니다.',
+      '보유 목록은 최대 <b>7종 × 6등급 = 42종</b>을 넘지 않으며, 기존에 같은 룬이 여러 개 쌓여 있던 세이브는 자동으로 하나로 합쳐 레벨로 환산됩니다(장착 슬롯도 대표 룬으로 연결).',
+      '소환 결과 카드에 <b>★ Lv.UP!</b> 표시 · 6슬롯·유물·룬 탭·<b>일괄 장착</b>이 레벨이 반영된 실효 수치 기준으로 정렬·표시됩니다.'
+    ]},
+    {ic:'💎', t:'룬 소환 가격 조정', items:[
+      '룬 소환 가격이 조정됩니다 — <b>1회 2,000💎 · 10회 20,000💎 · 30회 60,000💎</b> (10회 이상 영웅 이상 1개, 30회 전설 이상 1개 확정은 그대로).',
+      '🎄 성탄제 교환소의 <b>성탄 룬 상자(1,500❄️)</b> 가격은 그대로입니다.'
+    ]},
+    {ic:'⚡', t:'프레임 최적화 · 렉 감소', items:[
+      '상단 가랜드 전구의 밝기 갱신을 <b>10fps(100ms)</b>로 줄여 WebView 스타일·렌더 부하를 낮췄습니다.',
+      '성탄 눈 입자를 <b>84 → 42개</b>, 몬스터 각성 오라의 룬·불꽃·별가루를 <b>약 40%</b> 줄여 시각 퀄리티는 유지하면서 연산량을 덜었습니다.',
+      '전투 렌더 루프의 불필요한 매 프레임 DOM 조회·객체 할당을 정리했습니다.'
+    ]}
+  ]
+};
 const PATCH_V16127={
   v:'v16.12.7 업데이트',
   date:'2026-12-20',
@@ -25012,7 +25034,7 @@ function mailPatchBoot(){
   if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   /* v16.12.7 : 신규 유저는 최신 10개 업데이트 보상만 — 구버전 패치 플래그를 미리 채 지급·노출하지 않는다 */
-  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch;
+  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch;
   if(_v127fresh){
     const _old127=[['pn','v15'],['pn2','v151'],['pn3','v16'],['pn4','v161'],['pn5','v162'],['pn6','v163'],['pn7','v164'],['pn8','v1644'],['pn9','v1645'],['pn10','v1646'],['pn11','v1647'],['pn12','v16410'],['pn13','v16411'],['pn14','v1650'],['pn15','v1651'],['pn16','v1653'],['pn17','v1654'],['pn18','v1655'],['pn19','v1656'],['pn21','v1658'],['pn20','v1657'],['pn22','v1659'],['pn23','v1660'],['pn24','v1661'],['pn27','v1680'],['pn28','v1690'],['pn26','v1671'],['pn25','v1670'],['pn16b','v1652']];
     for(let i=0;i<_old127.length;i++) M[_old127[i][0]]=_old127[i][1];
@@ -25546,6 +25568,17 @@ function mailPatchBoot(){
       mailAdd({mark:'🔧', kind:'patch', t:'🔧 v16.13.1 긴급 핫픽스 안내', pn:PATCH_V16131, pnId:'v16131',
         m:'🎄 성탄제 이벤트 · 🔮 룬 소환 버튼 연결을 복구했습니다. 이제 실제 기기에서도 성탄제와 룬 기능이 정상 동작합니다!', rw:{}, days:3650});
       later(.9,function(){ toast('📬 v16.13.1 핫픽스 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.13.2 : 보유 룬 중복 자동 레벨업 · 룬 소환 가격 조정 · 프레임 최적화 (전체 유저 1회) */
+  if(M.v16132_patch!=='v16132'){
+    M.v16132_patch='v16132';
+    const has132=M.items.some(function(it){ return it.pnId==='v16132'; });
+    if(!has132){
+      mailAdd({mark:'🔮', kind:'patch', t:'🔮 v16.13.2 업데이트 안내', pn:PATCH_V16132, pnId:'v16132',
+        m:'🔮 보유 룬 중복 자동 레벨업(Lv.UP) · 룬 소환 가격 조정(1회 2,000 / 10회 20,000 / 30회 60,000💎) · ⚡ 프레임 최적화로 렉 감소!', rw:{}, days:3650});
+      later(.9,function(){ toast('📬 v16.13.2 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -26450,8 +26483,8 @@ function v127RimCanvas(kind,rn){
   }catch(e){ return null; }
 }
 /* 몸 뒤 발광 림 라이트 — 원화 실루엣을 그대로 따라 회차 색으로 테두리가 빛난다 */
-function v127MonRoundRim(g,kind,t){
-  const rn=v42RoundOf(S.stage); if(rn<=1) return;
+function v127MonRoundRim(g,kind,t,rnOpt){
+  const rn=rnOpt||v42RoundOf(S.stage); if(rn<=1) return;
   const d=SPR_DEF[kind]; if(!d) return;
   const c=v127RimCanvas(kind,rn); if(!c) return;
   const im=SPR[kind]; if(!im) return;
@@ -26471,8 +26504,8 @@ function v127MonRoundRim(g,kind,t){
   g.restore();
 }
 /* 발밑 회차별 마법진(이중 링·회전 룬) + 몸 뒤 기운 불꽃·입자 오라 */
-function v127MonRoundAura(g,kind,t){
-  const rn=v42RoundOf(S.stage); if(rn<=1) return;
+function v127MonRoundAura(g,kind,t,rnOpt){
+  const rn=rnOpt||v42RoundOf(S.stage); if(rn<=1) return;
   const P=V127_RN[rn]; if(!P) return;
   const hi=V127_ROUND_HI[rn]||'#FFFFFF';
   const G=v127MonGeo(kind); const h=G.h, w=G.w, top=G.top;
@@ -26491,27 +26524,28 @@ function v127MonRoundAura(g,kind,t){
   g.beginPath(); g.ellipse(0,2,R0*0.86,RY*0.86,0,0,6.2832); g.stroke();
   g.lineWidth=Math.max(1.2,h*0.011); g.strokeStyle=hexA(hi,0.72);
   g.beginPath(); g.ellipse(0,2,R0*0.60,RY*0.60,0,0,6.2832); g.stroke();
-  /* 회전 룬 12개 — 3개마다 큰 다이아, 나머지는 작은 룬 눈금 */
+  /* v16.13.2 최적화 : 회전 룬 12 → 8개(2개마다 큰 다이아 · 나머지 작은 눈금), 색 문자열 호이스팅 */
   const rot=t*0.55+seed;
-  for(let i=0;i<12;i++){
-    const a=rot+i*(6.2832/12);
+  const colHi92=hexA(hi,0.92), colPc85=hexA(P.c,0.85);
+  for(let i=0;i<8;i++){
+    const a=rot+i*(6.2832/8);
     const px=Math.cos(a)*R0*0.73, py=2+Math.sin(a)*RY*0.73;
-    if(i%3===0){
+    if((i&1)===0){
       const sz=Math.max(1.8,h*0.028)*(0.9+0.2*Math.sin(t*3+i));
-      g.fillStyle=hexA(hi,0.92);
+      g.fillStyle=colHi92;
       g.beginPath(); g.moveTo(px,py-sz); g.lineTo(px+sz*0.72,py); g.lineTo(px,py+sz); g.lineTo(px-sz*0.72,py); g.closePath(); g.fill();
     } else {
       const sz=Math.max(1.1,h*0.016);
-      g.fillStyle=hexA(P.c,0.85);
+      g.fillStyle=colPc85;
       g.beginPath(); g.moveTo(px-sz*0.6,py-sz*0.5); g.lineTo(px+sz*0.6,py); g.lineTo(px-sz*0.6,py+sz*0.5); g.closePath(); g.fill();
     }
   }
-  /* 반대로 도는 안쪽 룬 호(弧) 6개 */
+  /* 반대로 도는 안쪽 룬 호(弧) 6 → 4개 */
   g.save(); g.translate(0,2); g.rotate(-t*1.15-seed*0.5);
   g.strokeStyle=hexA(P.c2,0.88); g.lineWidth=Math.max(1.0,h*0.010); g.lineCap='round';
-  for(let i=0;i<6;i++){
-    const a0=i*6.2832/6;
-    g.beginPath(); g.ellipse(0,0,R0*0.47,RY*0.47,0,a0,a0+0.72); g.stroke();
+  for(let i=0;i<4;i++){
+    const a0=i*6.2832/4;
+    g.beginPath(); g.ellipse(0,0,R0*0.47,RY*0.47,0,a0,a0+0.95); g.stroke();
   }
   g.restore();
   /* ② 몸 뒤에서 피어오르는 각성 광휘 */
@@ -26523,16 +26557,16 @@ function v127MonRoundAura(g,kind,t){
   bg.addColorStop(1,hexA(P.c2,'0'));
   g.fillStyle=bg; g.beginPath(); g.arc(0,0,1,0,6.2832); g.fill();
   g.restore();
-  /* ③ 몸 좌우로 피어오르는 기운 불꽃 8줄기 — 정수리·HP바는 넘지 않는다 */
-  for(let i=0;i<8;i++){
+  /* ③ 몸 좌우로 피어오르는 기운 불꽃 8 → 4줄기 (양쪽 2줄기씩 · 폭을 살짝 키워 밀도를 유지) — 정수리·HP바는 넘지 않는다 */
+  for(let i=0;i<4;i++){
     const side=(i%2)?1:-1;
     const u=Math.floor(i/2);
-    const bx=side*w*(0.34+u*0.075);
-    const ph=((t*(0.85+u*0.11)+i*0.37+seed*0.17)%1+1)%1;
-    const y0=top+h*(0.93-u*0.05);
-    const y1=Math.max(top+h*0.02, top+h*(0.05+0.07*u)+Math.sin(t*3.1+i)*h*0.015);
+    const bx=side*w*(0.37+u*0.14);
+    const ph=((t*(0.85+u*0.16)+i*0.37+seed*0.17)%1+1)%1;
+    const y0=top+h*(0.93-u*0.10);
+    const y1=Math.max(top+h*0.02, top+h*(0.05+0.10*u)+Math.sin(t*3.1+i)*h*0.015);
     const sway=Math.sin(t*2.4+i*1.9)*w*0.06;
-    const wid=h*(0.085+0.018*(i%3));
+    const wid=h*(0.10+0.022*(i%3));
     const al=(0.46+0.30*Math.sin(Math.PI*ph))*(1-u*0.12);
     const fg=g.createLinearGradient(0,y0,0,y1);
     fg.addColorStop(0,hexA(P.c2,(al*0.82).toFixed(3)));
@@ -26546,26 +26580,26 @@ function v127MonRoundAura(g,kind,t){
     g.quadraticCurveTo(bx+wid*1.25,y0-(y0-y1)*0.42,bx+wid*0.5,y0);
     g.closePath(); g.fill();
   }
-  /* ④ 피어오르는 불티·별가루 14개 */
-  for(let i=0;i<14;i++){
-    const ph=((t*(0.40+(i%4)*0.05)+i*0.117+seed*0.09)%1+1)%1;
+  /* ④ 피어오르는 불티·별가루 14 → 6개 */
+  for(let i=0;i<6;i++){
+    const ph=((t*(0.40+(i%4)*0.05)+i*0.137+seed*0.09)%1+1)%1;
     const sx=Math.sin(i*2.3+t*1.6)*w*0.42;
     const sy=top+(1-ph)*h*0.96;
     g.globalAlpha=Math.max(0,Math.sin(Math.PI*ph))*0.85;
-    if(i%4===0){
-      const pr=Math.max(1.4,h*0.018);
+    if(i%3===0){
+      const pr=Math.max(1.5,h*0.02);
       g.fillStyle=hi;
       g.beginPath(); g.moveTo(sx,sy-pr*1.8); g.quadraticCurveTo(sx,sy,sx+pr*1.8,sy); g.quadraticCurveTo(sx,sy,sx,sy+pr*1.8); g.quadraticCurveTo(sx,sy,sx-pr*1.8,sy); g.quadraticCurveTo(sx,sy,sx,sy-pr*1.8); g.closePath(); g.fill();
     } else {
       g.fillStyle=(i%2)?P.c:hi;
-      g.beginPath(); g.arc(sx,sy,Math.max(1.1,h*0.017*(0.75+(i%3)*0.3)),0,6.2832); g.fill();
+      g.beginPath(); g.arc(sx,sy,Math.max(1.2,h*0.019*(0.75+(i%3)*0.3)),0,6.2832); g.fill();
     }
   }
   g.restore();
 }
 /* 자연스러운 각성 금속 색조 — 원화는 그대로 두고 옅게만 물들인다 */
-function v127MonRoundTint(g,kind,t){
-  const rn=v42RoundOf(S.stage); if(rn<=1) return;
+function v127MonRoundTint(g,kind,t,rnOpt){
+  const rn=rnOpt||v42RoundOf(S.stage); if(rn<=1) return;
   const P=V127_RN[rn]; if(!P) return;
   if(rn===6){ sprTint(g,kind,'#CFE8FF',.16,'overlay'); }
   else if(rn===4){ sprTint(g,kind,'#FFD24A',.22,'overlay'); }
@@ -27588,8 +27622,10 @@ function v127PetTick(dt){
         if(PETT.fx.length<24) PETT.fx.push({x:h.m.x, y:V.GY-48*V.S*(h.m.scale||1), t:performance.now()/1000, life:c.st>=3?0.36:0.42, c:c.st>=4?'#FFE06A':'#FFB040', big:c.st>=3?1:(h.h===1?0.85:1), st:c.st});
       }catch(e){}
     }
-    /* 대상이 죽거나 사라지면(스테이지 전환·보스 교체 포함) 투사체·폭발을 즉시 정리 */
-    const anyAlive=(c.targets||[]).some(function(tg){ return v127PetTargetAlive(tg&&tg.m); });
+    /* 대상이 죽거나 사라지면(스테이지 전환·보스 교체 포함) 투사체·폭발을 즉시 정리 (v16.13.2 : 매 스텝 클로저 할당 제거) */
+    let anyAlive=false;
+    const _tgArr=c.targets||[];
+    for(let _ti=0;_ti<_tgArr.length;_ti++){ if(v127PetTargetAlive(_tgArr[_ti]&&_tgArr[_ti].m)){ anyAlive=true; break; } }
     const primary=(c.targets&&c.targets[0])?c.targets[0].m:null;
     if(!anyAlive || (c.st<=2 && !v127PetTargetAlive(primary)) || c.t>=c.dur) PETT.cast=null;
   }
@@ -28015,7 +28051,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 테스트 훅 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -28031,7 +28067,7 @@ try{ if(window.__CAVE__){
     v127PetTick:v127PetTick,
     V127_CONTENTS:V127_CONTENTS, V127_DUN:V127_DUN, relicRates:relicRates, relicMaxRarity:relicMaxRarity,
     maxDropTier:maxDropTier, craftGear:craftGear, enforceGearLock:enforceGearLock, doEvolveConfirm:doEvolveConfirm,
-    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
+    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
 } }catch(e){}
 
 /* 아틀라스 자산 무결성 검사 (테스트용) */
