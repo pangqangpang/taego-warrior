@@ -21078,7 +21078,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.3</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.4</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -24416,6 +24416,18 @@ const PATCH_V16133={
     ]}
   ]
 };
+const PATCH_V16134={
+  v:'v16.13.4 업데이트',
+  date:'2026-12-22',
+  sum:'🔮 룬 장착 안정성 개선 — 일괄 장착 오류와 6칸 만석 시 더 약한 룬으로 덮어쓰던 문제를 수정했습니다.',
+  sections:[
+    {ic:'🔮', t:'룬 장착 안정성 · 버그 수정', items:[
+      '장비 → 유물·룬의 <b>일괄 장착</b>을 눌렀을 때 간혹 화면 전환이 멈추던 오류를 수정했습니다.',
+      '<b>6칸이 모두 찬 상태</b>에서 같은 종류의 <b>더 약한 룬</b>을 장착하면 더 강한 룬 자리를 덮어쓰던 문제를 수정했습니다.',
+      '이제 빈 슬롯이 있으면 빈 슬롯에, 꽉 찼으면 <b>실제로 더 강한 룬일 때만</b> 교체하고 그렇지 않으면 <b>“이미 더 강한 룬이 장착돼 있어요”</b> 안내를 보여 줍니다.'
+    ]}
+  ]
+};
 const PATCH_V16127={
   v:'v16.12.7 업데이트',
   date:'2026-12-20',
@@ -25047,7 +25059,7 @@ function mailPatchBoot(){
   if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   /* v16.12.7 : 신규 유저는 최신 10개 업데이트 보상만 — 구버전 패치 플래그를 미리 채 지급·노출하지 않는다 */
-  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch && !M.v16133_patch;
+  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch && !M.v16133_patch && !M.v16134_patch;
   if(_v127fresh){
     const _old127=[['pn','v15'],['pn2','v151'],['pn3','v16'],['pn4','v161'],['pn5','v162'],['pn6','v163'],['pn7','v164'],['pn8','v1644'],['pn9','v1645'],['pn10','v1646'],['pn11','v1647'],['pn12','v16410'],['pn13','v16411'],['pn14','v1650'],['pn15','v1651'],['pn16','v1653'],['pn17','v1654'],['pn18','v1655'],['pn19','v1656'],['pn21','v1658'],['pn20','v1657'],['pn22','v1659'],['pn23','v1660'],['pn24','v1661'],['pn27','v1680'],['pn28','v1690'],['pn26','v1671'],['pn25','v1670'],['pn16b','v1652']];
     for(let i=0;i<_old127.length;i++) M[_old127[i][0]]=_old127[i][1];
@@ -25603,6 +25615,17 @@ function mailPatchBoot(){
       mailAdd({mark:'🔮', kind:'patch', t:'🔮 v16.13.3 업데이트 안내', pn:PATCH_V16133, pnId:'v16133',
         m:'🔮 신속의 룬(스킬 쿨감) 제거 — 남은 6종 룬으로 확률 재분배(공격 21% · 치명 20% · 파괴 17% · 황금 15% · 마력 15% · 지혜 12%) · 기존 신속의 룬은 자동 삭제!', rw:{}, days:3650});
       later(.9,function(){ toast('📬 v16.13.3 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.13.4 : 룬 장착 안정성 · 버그 수정 (전체 유저 1회 · 보상 없음) */
+  if(M.v16134_patch!=='v16134'){
+    M.v16134_patch='v16134';
+    const has134=M.items.some(function(it){ return it.pnId==='v16134'; });
+    if(!has134){
+      mailAdd({mark:'🔮', kind:'patch', t:'🔮 v16.13.4 업데이트 안내', pn:PATCH_V16134, pnId:'v16134',
+        m:'🔮 룬 장착 안정성 개선 — 일괄 장착 오류와 6칸 만석 시 더 약한 룬으로 덮어쓰던 문제를 수정했습니다.', rw:{}, days:3650});
+      later(.9,function(){ toast('📬 v16.13.4 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -28075,7 +28098,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 테스트 훅 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -28091,7 +28114,7 @@ try{ if(window.__CAVE__){
     v127PetTick:v127PetTick,
     V127_CONTENTS:V127_CONTENTS, V127_DUN:V127_DUN, relicRates:relicRates, relicMaxRarity:relicMaxRarity,
     maxDropTier:maxDropTier, craftGear:craftGear, enforceGearLock:enforceGearLock, doEvolveConfirm:doEvolveConfirm,
-    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, PATCH_V16133:PATCH_V16133, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
+    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, PATCH_V16133:PATCH_V16133, PATCH_V16134:PATCH_V16134, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
 } }catch(e){}
 
 /* 아틀라스 자산 무결성 검사 (테스트용) */

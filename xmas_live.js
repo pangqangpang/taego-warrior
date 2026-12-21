@@ -1642,19 +1642,22 @@
     var slot = -1;
     /* v16.13.2 : 빈 슬롯이 있으면 먼저 그곳에 장착 */
     for (var j = 0; j < 6; j++) { if (!r.eq[j]) { slot = j; break; } }
-    /* 빈 슬롯이 없으면 — 같은 종류가 이미 장착돼 있고 새 룬의 실효 수치가 더 높을 때 그 자리를 교체 */
-    if (slot < 0) for (var i = 0; i < 6; i++) {
-      var e = byId[r.eq[i]];
-      if (e && e.t === it.t) { if (itV > runeVal(e.t, e.g, e.lv)) slot = i; break; }
-    }
     if (slot < 0) {
-      /* 같은 종류 중 실효 수치가 가장 낮은 자리, 없으면 전체에서 가장 낮은 자리 */
-      var wk = -1, wv = Infinity;
-      for (var k = 0; k < 6; k++) { var o = byId[r.eq[k]]; if (o && o.t === it.t) { var ov = runeVal(o.t, o.g, o.lv); if (ov < wv) { wv = ov; wk = k; } } }
-      if (wk < 0) {
-        for (var k2 = 0; k2 < 6; k2++) { var o2 = byId[r.eq[k2]]; if (o2) { var ov2 = runeVal(o2.t, o2.g, o2.lv); if (ov2 < wv) { wv = ov2; wk = k2; } } }
+      /* v16.13.4 : 6칸 만석 — 같은 종류 중 새 룬보다 약한 슬롯이 있으면 그 자리만 교체 (더 강한 같은 룬 자리는 보호) */
+      var sw = -1, sv = Infinity;
+      for (var i = 0; i < 6; i++) {
+        var e = byId[r.eq[i]];
+        if (e && e.t === it.t) { var ev = runeVal(e.t, e.g, e.lv); if (ev < sv) { sv = ev; sw = i; } }
       }
-      slot = wk >= 0 ? wk : 0;
+      if (sw >= 0 && itV > sv) {
+        slot = sw;
+      } else {
+        /* 같은 종류가 없거나 이미 더 강한 룬이면 — 전체 슬롯 중 최저 실효 수치와 비교해 새 룬이 실제로 더 강할 때만 교체 */
+        var wk = -1, wv = Infinity;
+        for (var k = 0; k < 6; k++) { var o = byId[r.eq[k]]; if (o) { var ov = runeVal(o.t, o.g, o.lv); if (ov < wv) { wv = ov; wk = k; } } }
+        if (wk >= 0 && itV > wv) slot = wk;
+        else { toast('이미 더 강한 룬이 장착돼 있어요'); return false; }
+      }
     }
     r.eq[slot] = id;
     try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {}
@@ -1678,7 +1681,7 @@
     r.eq = [0, 1, 2, 3, 4, 5].map(function (i) { return best[i] ? best[i].id : null; });
     try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {}
     if (RU.isOpen && RU.screen === 'equip') renderRuneSheet();
-    else if (!refreshMainPanelIfNeeded()) openRuneSheet('equip');
+    else if (!refreshMainPanelIfNeeded()) X.openRuneSheet('equip');
     return best.length;
   };
   X.unequipAll = function () {
