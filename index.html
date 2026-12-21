@@ -6549,8 +6549,8 @@ function recalc(){
   G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100+(_xm.critDmgPct||0)/100;   /* v16.12.13 : 유물·장신구 치명타 피해 · v16.13.0 : 룬 */
   G.buildSpd=bb.spd; G.buildCrit=bb.crit; G.buildSkill=1+bb.skill; G.buildCdr=bb.cdr;
   /* v16.13.0 : 룬 보너스 스탯 */
-  G.runeAtk=_xm.atkPct||0; G.runeCritDmg=_xm.critDmgPct||0; G.runeBoss=_xm.bossPct||0; G.runeCdr=_xm.cdrPct||0; G.runeGold=_xm.goldPct||0; G.runeSkill=_xm.skillPct||0; G.runeExp=_xm.expPct||0;
-  G.critDmg=G.critMul; G.bossDmg=1+(G.runeBoss||0)/100; G.skillCd=Math.min(.6,(G.buildCdr||0)+(G.runeCdr||0)/100);   /* v16.13.0 : 쿨감 총합 상한 60% (기존 빌드 40% + 룬) */
+  G.runeAtk=_xm.atkPct||0; G.runeCritDmg=_xm.critDmgPct||0; G.runeBoss=_xm.bossPct||0; G.runeGold=_xm.goldPct||0; G.runeSkill=_xm.skillPct||0; G.runeExp=_xm.expPct||0;
+  G.critDmg=G.critMul; G.bossDmg=1+(G.runeBoss||0)/100; G.skillCd=Math.min(.6,(G.buildCdr||0));   /* v16.13.3 : 신속의 룬(쿨감) 제거 — 기존 빌드 쿨감만 반영 */
   G.syn=syn; G.synDmg=1+syn.dmg;
   G.skillDmg=G.buildSkill*G.synDmg*G.statSkill*(1+(G.runeSkill||0)/100);   /* v16.13.0 : 마력의 룬 — 스킬 피해 +% */
   G.accSpd=ab.spd; G.accCrit=ab.crit; G.accCoin=ab.coin; G.accCdmg=ab.cdmg;
@@ -6566,7 +6566,7 @@ function recalc(){
   G.dps=G.atk*G.spdTotal*(1+G.crit/100*(G.critMul-1))+G.turretDps+G.compDps;
   G.coinMul=(typeof civCoinMul==='function'?civCoinMul(S.reborn.n||0):(1+.4*(S.reborn.n||0)))*(1+.02*(S.tower.atk||0))*(1+.03*(S.raid.relics||0))*(1+b.coin)*(1+ab.coin/100)*G.legCoin*G.statCoin*(1+(G.runeGold||0)/100);
   G.meatMul=1;   /* v16.12.13 : 다이아 획득 % 곱연산 전면 제거 (보상 meat 는 고정 환산만) */
-  G.cb=(G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1)*(1+(G.runeCritDmg||0)*0.0045+(G.runeBoss||0)*0.0038+(G.runeCdr||0)*0.01+(G.runeGold||0)*0.0025+(G.runeSkill||0)*0.004+(G.runeExp||0)*0.0025);
+  G.cb=(G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1)*(1+(G.runeCritDmg||0)*0.0045+(G.runeBoss||0)*0.0038+(G.runeGold||0)*0.0025+(G.runeSkill||0)*0.004+(G.runeExp||0)*0.0025);
   G.cp=cpOf(G.cb);
   if(S.hp<=0 || S.hp>G.maxHp) S.hp=G.maxHp;
 }
@@ -21078,7 +21078,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.2</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.3</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -24403,6 +24403,19 @@ const PATCH_V16132={
     ]}
   ]
 };
+const PATCH_V16133={
+  v:'v16.13.3 업데이트',
+  date:'2026-12-22',
+  sum:'🔮 신속의 룬(스킬 쿨감) 제거 — 남은 6종 룬으로 확률 재분배, 기존 신속의 룬은 자동 삭제!',
+  sections:[
+    {ic:'🔮', t:'신속의 룬(스킬 쿨감) 제거 · 확률 재분배', items:[
+      '스킬 쿨감을 올려 주던 <b>신속의 룬</b>을 룬 소환·보유 목록에서 완전히 제거했습니다.',
+      '앞으로 나오는 룬은 <b>공격의 룬 · 치명의 룬 · 파괴의 룬 · 황금의 룬 · 마력의 룬 · 지혜의 룬</b> <b>6종 × 6등급 = 최대 36종</b>이며, 신속의 룬이 쓰던 <b>15%</b>는 나머지 6종에 비율대로 재분배했습니다 — <b>공격 21% · 치명 20% · 파괴 17% · 황금 15% · 마력 15% · 지혜 12%</b>.',
+      '이미 뽑아 둔 <b>신속의 룬은 보유 목록에서 자동 삭제</b>되고, 장착돼 있던 칸은 <b>빈 슬롯</b>으로 비워집니다 (같은 룬 중복 합산은 그대로).',
+      '룬 소환 가격(1회 2,000 · 10회 20,000 · 30회 60,000💎)과 성탄 룬 상자(1,500❄️)는 그대로이며, 기존의 스킬 쿨감 스탯·스킬 쿨다운과는 무관합니다.'
+    ]}
+  ]
+};
 const PATCH_V16127={
   v:'v16.12.7 업데이트',
   date:'2026-12-20',
@@ -25034,7 +25047,7 @@ function mailPatchBoot(){
   if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   /* v16.12.7 : 신규 유저는 최신 10개 업데이트 보상만 — 구버전 패치 플래그를 미리 채 지급·노출하지 않는다 */
-  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch;
+  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch && !M.v16133_patch;
   if(_v127fresh){
     const _old127=[['pn','v15'],['pn2','v151'],['pn3','v16'],['pn4','v161'],['pn5','v162'],['pn6','v163'],['pn7','v164'],['pn8','v1644'],['pn9','v1645'],['pn10','v1646'],['pn11','v1647'],['pn12','v16410'],['pn13','v16411'],['pn14','v1650'],['pn15','v1651'],['pn16','v1653'],['pn17','v1654'],['pn18','v1655'],['pn19','v1656'],['pn21','v1658'],['pn20','v1657'],['pn22','v1659'],['pn23','v1660'],['pn24','v1661'],['pn27','v1680'],['pn28','v1690'],['pn26','v1671'],['pn25','v1670'],['pn16b','v1652']];
     for(let i=0;i<_old127.length;i++) M[_old127[i][0]]=_old127[i][1];
@@ -25579,6 +25592,17 @@ function mailPatchBoot(){
       mailAdd({mark:'🔮', kind:'patch', t:'🔮 v16.13.2 업데이트 안내', pn:PATCH_V16132, pnId:'v16132',
         m:'🔮 보유 룬 중복 자동 레벨업(Lv.UP) · 룬 소환 가격 조정(1회 2,000 / 10회 20,000 / 30회 60,000💎) · ⚡ 프레임 최적화로 렉 감소!', rw:{}, days:3650});
       later(.9,function(){ toast('📬 v16.13.2 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.13.3 : 신속의 룬(쿨감) 제거 · 확률 재분배 (전체 유저 1회) */
+  if(M.v16133_patch!=='v16133'){
+    M.v16133_patch='v16133';
+    const has133=M.items.some(function(it){ return it.pnId==='v16133'; });
+    if(!has133){
+      mailAdd({mark:'🔮', kind:'patch', t:'🔮 v16.13.3 업데이트 안내', pn:PATCH_V16133, pnId:'v16133',
+        m:'🔮 신속의 룬(스킬 쿨감) 제거 — 남은 6종 룬으로 확률 재분배(공격 21% · 치명 20% · 파괴 17% · 황금 15% · 마력 15% · 지혜 12%) · 기존 신속의 룬은 자동 삭제!', rw:{}, days:3650});
+      later(.9,function(){ toast('📬 v16.13.3 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -28051,7 +28075,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 테스트 훅 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -28067,7 +28091,7 @@ try{ if(window.__CAVE__){
     v127PetTick:v127PetTick,
     V127_CONTENTS:V127_CONTENTS, V127_DUN:V127_DUN, relicRates:relicRates, relicMaxRarity:relicMaxRarity,
     maxDropTier:maxDropTier, craftGear:craftGear, enforceGearLock:enforceGearLock, doEvolveConfirm:doEvolveConfirm,
-    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
+    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, PATCH_V16133:PATCH_V16133, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
 } }catch(e){}
 
 /* 아틀라스 자산 무결성 검사 (테스트용) */

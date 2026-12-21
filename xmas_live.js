@@ -49,8 +49,8 @@
   }
   /* 🔮 v16.13.2 : 보유 룬 '유물처럼 쌓이면 레벨업' 개편
      - 같은 (종류+등급) 룬을 얻으면 새 카드 대신 기존 룬의 lv +1
-     - 레벨 1당 룬 효과 +8% (1 + 0.08 × (lv-1)) — 신속(쿨감)은 합계 60% 캡 유지
-     - 최대 7종 × 6등급 = 42종을 넘지 않는다 */
+     - 레벨 1당 룬 효과 +8% (1 + 0.08 × (lv-1))
+     - v16.13.3 : 신속의 룬(쿨감) 제거 — 6종 룬 × 6등급 = 36종을 넘지 않는다 */
   var RUNE_LV_STEP = 0.08;
   var RUNE_LV_CAP = 999999;
   function runeLvOf(it) { var lv = Math.floor(Number(it && it.lv)); return (!isFinite(lv) || lv < 1) ? 1 : lv; }
@@ -78,6 +78,7 @@
     for (var q = 0; q < r.inv.length; q++) {
       var it = r.inv[q];
       if (!it || typeof it !== 'object' || !it.id) continue;
+      if (it.t === 'cdr') continue;   /* v16.13.3 : 신속의 룬 제거 — 보유 목록에서 삭제, 장착 슬롯은 아래 idMap 매핑에서 null 처리 */
       if (it.t === 'crit' || it.t === 'critRate') it.t = 'skillDmg';
       else if (typeof RT === 'object' && RT && !RT[it.t]) it.t = 'skillDmg';
       var gg = Number(it.g); if (!isFinite(gg)) gg = 0;
@@ -1397,15 +1398,14 @@
     atk:      { n: '공격의 룬', eff: '최종 공격력', vals: [4, 7, 11, 16, 24, 36],     col: '#FF8A5C' },
     critDmg:  { n: '치명의 룬', eff: '치명타 피해', vals: [10, 16, 25, 38, 56, 80],   col: '#FF5A5A' },
     bossDmg:  { n: '파괴의 룬', eff: '보스 피해',   vals: [10, 16, 24, 36, 52, 75],   col: '#FFB347' },
-    cdr:      { n: '신속의 룬', eff: '스킬 쿨감',   vals: [3, 5, 7, 10, 14, 20],      col: '#6FD4FF' },
     gold:     { n: '황금의 룬', eff: '골드 획득',   vals: [8, 13, 20, 30, 44, 64],    col: '#FFD24A' },
     skillDmg: { n: '마력의 룬', eff: '스킬 피해',   vals: [5, 8, 12, 18, 26, 38],     col: '#B486F0' },
     exp:      { n: '지혜의 룬', eff: '경험치 획득', vals: [7, 11, 17, 26, 38, 55],    col: '#5FE0A0' }
   };
-  var RTYPES = ['atk', 'critDmg', 'bossDmg', 'cdr', 'gold', 'skillDmg', 'exp'];
-  var RTW = [18, 17, 14, 15, 13, 13, 10];   /* 룬 종류 가중치 (합 100) */
+  var RTYPES = ['atk', 'critDmg', 'bossDmg', 'gold', 'skillDmg', 'exp'];
+  var RTW = [21, 20, 17, 15, 15, 12];   /* 룬 종류 가중치 (합 100) — v16.13.3 : 신속(cdr) 15를 비율대로 재분배 */
   var RRATE = [55, 28, 11, 4, 1.5, 0.5];   /* 등급 가중치 (합 100) */
-  var RUNE_ATLAS_IDX = { atk: 0, critDmg: 1, bossDmg: 2, cdr: 3, gold: 4, skillDmg: 5, exp: 6 };
+  var RUNE_ATLAS_IDX = { atk: 0, critDmg: 1, bossDmg: 2, gold: 4, skillDmg: 5, exp: 6 };   /* v16.13.3 : 기존 7칸 아틀라스 좌표 유지(3번 칸 미사용) */
   /* 고퀄리티 2D 룬 스톤 아틀라스(art/atlas_runes.webp · 7칸 가로) */
   function runeSVG(type, g, colOverride) {
     var gc = colOverride || RG[clamp(g | 0, 0, 5)].c;
@@ -1415,7 +1415,7 @@
   }
   function effectText(type, g, lv) {
     var v = runeVal(type, g, lv);
-    return RT[type].eff + (type === 'cdr' ? ' -' : ' +') + fmtPct(v) + '%';
+    return RT[type].eff + ' +' + fmtPct(v) + '%';
   }
   X.runeBannerHTML = function () {
     var r = runeState(), eqn = 0;
@@ -1436,7 +1436,6 @@
       out[it.t] += runeVal(it.t, it.g, it.lv);   /* v16.13.2 : 레벨 반영 실효 수치 */
     }
     for (var k = 0; k < RTYPES.length; k++) out[RTYPES[k]] = Math.round(out[RTYPES[k]] * 10) / 10;
-    if (out.cdr > 60) out.cdr = 60;   /* v16.13.2 : 신속의 룬 쿨감 총합 60% 캡 유지 */
     return out;
   }
   function gachaHTML() {
@@ -1458,13 +1457,13 @@
         '<div class="xmRTTypeTx"><b>' + t.n + '</b><em>' + effectText(ty, 5) + ' <small>(신화)</small></em></div></div>';
     }
     h += '</div>';
-    h += '<div class="xmRCostNote"><b>💎 룬 소환</b> — 1회 <em>2,000💎</em> · 10회 <em>20,000💎</em> · 30회 <em>60,000💎</em><br>등급 확률: 일반 55% · 고급 28% · 희귀 11% · 영웅 4% · 전설 1.5% · 신화 0.5%<br>10회 이상 소환 시 <b>영웅 이상 1개 확정</b> · 30회 시 <b>전설 이상 1개 확정</b><br>같은 룬 중복 획득 시 새 카드 대신 <b>Lv.UP</b> (레벨당 룬 효과 <b>+8%</b> · 최대 42종)</div>';
+    h += '<div class="xmRCostNote"><b>💎 룬 소환</b> — 1회 <em>2,000💎</em> · 10회 <em>20,000💎</em> · 30회 <em>60,000💎</em><br>등급 확률: 일반 55% · 고급 28% · 희귀 11% · 영웅 4% · 전설 1.5% · 신화 0.5%<br>10회 이상 소환 시 <b>영웅 이상 1개 확정</b> · 30회 시 <b>전설 이상 1개 확정</b><br>같은 룬 중복 획득 시 새 카드 대신 <b>Lv.UP</b> (레벨당 룬 효과 <b>+8%</b> · 최대 36종)</div>';
     h += '<div class="xmRBtnRow">' +
       '<button class="xmRBtn" data-xmact="runePull" data-n="1"><b>1회</b><em>💎 2,000</em></button>' +
       '<button class="xmRBtn b10" data-xmact="runePull" data-n="10"><b>10회</b><em>💎 20,000</em><span class="xmRBtnTag">추천!</span></button>' +
       '<button class="xmRBtn b30" data-xmact="runePull" data-n="30"><b>30회</b><em>💎 60,000</em></button>' +
     '</div>';
-    h += '<div class="xmRFoot">장착 슬롯 <b>6칸</b> · 보유 룬 <b>' + r.inv.length + '종</b>/42 · 장착 <b>' + eqn + '/6</b></div>';
+    h += '<div class="xmRFoot">장착 슬롯 <b>6칸</b> · 보유 룬 <b>' + r.inv.length + '종</b>/36 · 장착 <b>' + eqn + '/6</b></div>';
     h += '<div class="xmRResBtns"><button class="xmRConfirm" data-xmact="runeEquip">🔮 룬 장착 화면으로 →</button></div>';
     h += '</div>';
     return h;
@@ -1500,7 +1499,7 @@
   }
   function invSorted() {
     var r = runeState();
-    var order = { atk: 0, critDmg: 1, bossDmg: 2, cdr: 3, gold: 4, skillDmg: 5, exp: 6 };
+    var order = { atk: 0, critDmg: 1, bossDmg: 2, gold: 3, skillDmg: 4, exp: 5 };
     /* v16.13.2 : 레벨이 반영된 실효 수치 내림차순 정렬 */
     return r.inv.slice().sort(function (a, b) {
       var va = runeVal(a.t, a.g, a.lv), vb = runeVal(b.t, b.g, b.lv);
@@ -1549,10 +1548,10 @@
     for (var k = 0; k < RTYPES.length; k++) {
       var ty = RTYPES[k], t2 = RT[ty], v = sums[ty];
       h += '<div class="xmRERow' + (v ? ' on' : '') + '" id="xmRERow' + k + '"><span class="xmRERowIc">' + runeSVG(ty, 5, t2.col) + '</span><b>' + t2.eff + '</b>' +
-        '<em id="xmRERowV' + k + '">' + (v ? ((ty === 'cdr' ? '-' : '+') + fmtPct(v) + '%') : '—') + '</em></div>';
+        '<em id="xmRERowV' + k + '">' + (v ? ('+' + fmtPct(v) + '%') : '—') + '</em></div>';
     }
     h += '</div>';
-    h += '<div class="xmREffSum">장착 효과: ' + RTYPES.map(function (ty2) { return RT[ty2].eff + ' ' + (sums[ty2] ? ((ty2 === 'cdr' ? '-' : '+') + fmtPct(sums[ty2])) : '0') + '%'; }).join(' · ') + '</div>';
+    h += '<div class="xmREffSum">장착 효과: ' + RTYPES.map(function (ty2) { return RT[ty2].eff + ' ' + (sums[ty2] ? ('+' + fmtPct(sums[ty2])) : '0') + '%'; }).join(' · ') + '</div>';
     h += '<div class="xmRInvHead"><b>🎒 보유 룬</b><em>' + r.inv.length + '종 · 실효 수치순</em></div>';
     var list = invSorted();
     if (!list.length) h += '<div class="xmRInvEmpty">아직 뽑은 룬이 없어요 · 위로 돌아가 룬을 소환해 보세요!</div>';
@@ -1735,7 +1734,7 @@
       }
     }
     h += '</div>';
-    h += '<div class="xmGRSum">장착 효과: <b>공격력 +' + fmtPct(sums.atk || 0) + '%</b> · <b>치명피해 +' + fmtPct(sums.critDmg || 0) + '%</b> · <b>보스 +' + fmtPct(sums.bossDmg || 0) + '%</b> · <b>쿨감 -' + fmtPct(sums.cdr || 0) + '%</b> · <b>스킬 +' + fmtPct(sums.skillDmg || 0) + '%</b> · <b>골드 +' + fmtPct(sums.gold || 0) + '%</b> · <b>경험치 +' + fmtPct(sums.exp || 0) + '%</b></div>';
+    h += '<div class="xmGRSum">장착 효과: <b>공격력 +' + fmtPct(sums.atk || 0) + '%</b> · <b>치명피해 +' + fmtPct(sums.critDmg || 0) + '%</b> · <b>보스 +' + fmtPct(sums.bossDmg || 0) + '%</b> · <b>스킬 +' + fmtPct(sums.skillDmg || 0) + '%</b> · <b>골드 +' + fmtPct(sums.gold || 0) + '%</b> · <b>경험치 +' + fmtPct(sums.exp || 0) + '%</b></div>';
     h += '<div class="xmGRBtns">' +
          '<button class="xmGRBtn go" data-xmact="openRune">🔮 룬 뽑기</button>' +
          '<button class="xmGRBtn" data-xmact="openRuneEquip">🎒 룬 장착 화면</button>' +
@@ -1778,7 +1777,7 @@
     out.atkPct += sums.atk;
     out.critDmgPct += sums.critDmg;
     out.bossPct += sums.bossDmg;
-    out.cdrPct += sums.cdr;
+    /* v16.13.3 : 신속의 룬 제거 — 쿨감(cdrPct)은 항상 0 */
     out.goldPct += sums.gold;
     out.skillPct += sums.skillDmg;
     out.expPct += sums.exp;
