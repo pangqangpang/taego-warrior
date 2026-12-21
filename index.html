@@ -8117,7 +8117,7 @@ function castSkill(id){
     R.vfxT=.32;   /* v16.12.0 : 이 스킬의 그림 이펙트가 도는 동안 — 옛 도형 장식은 건너뛴다 */
     const _el=(ELEM[def.el]||ELEM.none).c;
     /* v16.7.1 : 발동 섬광은 속성마다 다르되 화면을 덮지 않게 낮춘다 (0.10~0.16) */
-    flashIt(def.el==='fire'?.16:(def.el==='ice'?.11:(def.el==='thunder'?.10:.11)));
+    flashIt(def.el==='fire'?.10:(def.el==='ice'?.07:(def.el==='thunder'?.06:.07)));   /* v16.12.15 : 발동 섬광 35% 수준 */
     try{ addShock(V.PX+10*V.S, V.GY-2*V.S, hexA(_el,.85), 12*V.S, 132*V.S, .44); }catch(e){}
     try{ addStar(V.PX+14*V.S, V.GY-56*V.S, _el, 12*V.S); }catch(e){}
     try{ sparksDir(V.PX+18*V.S, V.GY-52*V.S, 6, hexA(_el,.95), 210*V.S, 1); }catch(e){}
@@ -8241,7 +8241,7 @@ function castSkill(id){
           t:0, life:rnd(.7,1.3), color:'rgba(126,102,86,.55)', size:rnd(3,7)*V.S, type:'dust'});
       }
       sparks(ix,V.GY-40,24,'#FFB347',270);
-      shakeIt(11); flashIt(.24);
+      shakeIt(11); flashIt(.14);   /* v16.12.15 : 섬광 톤다운 */
       sfx('boss');
       const dmg=eAtk()*6.5*skillMul('meteor')*G.skillDmg;
       for(let i=0;i<targets.length;i++){
@@ -8313,7 +8313,7 @@ function castSkill(id){
   } else if(id==='storm'){
     R.stormT=2.4; R.stormTick=0;
     skillCallout('번개 폭풍', '#FFE98A');
-    flashIt(.10);
+    flashIt(.055);
     /* v16.9.0 : 상공에 먹구름이 깔리고, 그 아래로 다단 지그재그 낙뢰가 연달아 떨어진다 */
     R.stormCloud=addSfx('stormcloud', V.W*.5, V.GY-V.H*.76, {size:V.W*.20, life:2.6, col:'rgba(150,196,255,.9)'});
     if(R.stormCloud) R.stormCloud.flash=1;
@@ -8323,13 +8323,13 @@ function castSkill(id){
       const m2=_st[i];
       const mx=m2.x+rnd(-6,6), my=V.GY-54*V.S*(m2.scale||1);
       /* v16.12.0 : 그림 스프라이트가 있으면 옛 줄기 대신 스프라이트가 낙뢰를 그린다 (이중 줄기 방지) */
-      if(!vfxReady('storm')) R.bolts.push({x:mx, y:V.GY, t:0, life:.4, seed:rnd(0,6.28), w:1.18, h:V.H*.98, col:'rgba(150,215,255,.95)'});
+      if(!vfxReady('storm')) R.bolts.push({x:mx, y:V.GY, t:0, life:.4, seed:rnd(0,6.28), w:.85, h:V.H*.98, col:'rgba(150,215,255,.95)'});
       addSfx('arcring', mx, V.GY-2*V.S, {size:(56+i*6)*V.S, life:.46, col:'rgba(190,236,255,.95)', col2:'rgba(245,253,255,.9)', n:8});
       addSfx('impact', mx, my, {size:38*V.S, life:.28, col:'rgba(210,242,255,.95)'});
       addDecal('scorch', mx, V.GY+3, 18, '', 2.0);
       addGroundShock(mx, V.GY-2*V.S, 'rgba(200,238,255,.9)', 1.2);
       addSfx('elem', mx, my, {el:'light', size:46*V.S, life:.5});
-      skVfx('storm', mx, V.GY+2*V.S, {anchor:'feet', h:(V.H*.40)/V.S, a:.9});   /* v16.12.0 : 낙뢰 줄기를 그림 스프라이트로 (화면 높이 기준) */
+      skVfx('storm', mx, V.GY+2*V.S, {anchor:'feet', h:(V.H*.29)/V.S, a:.68});   /* v16.12.15 : 낙뢰 줄기 컴팩트·옅게 */
       sparks(mx, my, 8, '#EAF6FF', 210);
     }
     shakeIt(6);
@@ -8369,10 +8369,10 @@ function castSkill(id){
         const m2=hits[k];
         const mx=m2.x, my=V.GY-58*V.S*(m2.scale||1);
         /* v16.9.0 : 시드를 넣어 프레임마다 흔들리지 않는 다단 지그재그 */
-        R.zaps.push({x1:px,y1:py,x2:mx,y2:my,t:0,life:.34,color:'#9BD8FF',w:2.2,seed:rnd(0,6.28)});
+        R.zaps.push({x1:px,y1:py,x2:mx,y2:my,t:0,life:.34,color:'#9BD8FF',w:1.4,seed:rnd(0,6.28)});
         /* v16.12.0 : 튀는 번개 줄기를 그 구간 각도에 맞춰 그림 스프라이트로 */
-        skVfx('chain', (px+mx)/2, (py+my)/2, {rot:Math.atan2(my-py,mx-px), h:Math.max(74,Math.min(120,Math.abs(mx-px)*V.S/2.2)), a:.98});
-        R.zaps.push({x1:px,y1:py,x2:mx,y2:my,t:0,life:.25,color:'#FFF2A0',w:1.1,seed:rnd(0,6.28)});
+        skVfx('chain', (px+mx)/2, (py+my)/2, {rot:Math.atan2(my-py,mx-px), h:Math.max(56,Math.min(86,Math.abs(mx-px)*V.S/2.2)), a:.78});   /* v16.12.15 : 톤다운 */
+        R.zaps.push({x1:px,y1:py,x2:mx,y2:my,t:0,life:.25,color:'#FFF2A0',w:.7,seed:rnd(0,6.28)});
         sparks(mx,my,10,'#CFEFFF',210);
         addShock(mx,my,'rgba(150,220,255,.9)',4,44*V.S,.3);
         /* v16.4.6 : 연쇄 지점에 감전 고리 + 파편 */
@@ -8386,7 +8386,7 @@ function castSkill(id){
         dealDamage(m2, eAtk()*2.6*skillMul(id)*G.skillDmg, Math.random()<.25, mx, my);
         px=mx; py=my;
       }
-      flashIt(.12); shakeIt(3); sfx('crit');
+      flashIt(.07); shakeIt(3); sfx('crit');
     }
   } else if(id==='glacier'){
     skillCallout('혹한 빙결', '#A8ECFF');
@@ -8429,7 +8429,7 @@ function castSkill(id){
         }
       }
     }catch(e){} });
-    flashIt(.16); shakeIt(6);
+    flashIt(.10); shakeIt(6);
   } else if(id==='quake'){
     skillCallout('대지 강타', '#F0C680');
     const qy=V.GY;
@@ -8468,7 +8468,7 @@ function castSkill(id){
       t2[i].stun=Math.max(t2[i].stun||0,1.3);
       dealDamage(t2[i], eAtk()*4.2*skillMul(id)*G.skillDmg, false, t2[i].x, V.GY-40*V.S*(t2[i].scale||1));
     }
-    shakeIt(13); flashIt(.2); sfx('boss');
+    shakeIt(13); flashIt(.12); sfx('boss');
   } else if(id==='blackhole'){
     const t2=allTargets();
     R.blackX = t2.length ? (t2.reduce(function(a,m2){ return a+m2.x; },0)/t2.length) : V.W*.66;
@@ -8528,8 +8528,8 @@ function castSkill(id){
     if(R.judgeCloud) R.judgeCloud.flash=1;
     for(let i=0;i<t2.length;i++){
       const m2=t2[i], mx=m2.x, my=V.GY-56*V.S*(m2.scale||1);
-      R.zaps.push({x1:mx,y1:-10,x2:mx,y2:my,t:0,life:.42,color:'#FFF2A0',w:3.4,seed:rnd(0,6.28)});
-      if(!vfxReady('judge')) R.bolts.push({x:mx, y:V.GY, t:0, life:.5, seed:rnd(0,6.28), w:1.35, h:V.H*1.05, col:'rgba(255,238,170,.95)'});   /* v16.12.0 : 스프라이트가 빛기둥을 그린다 */
+      R.zaps.push({x1:mx,y1:-10,x2:mx,y2:my,t:0,life:.42,color:'#FFF2A0',w:2.0,seed:rnd(0,6.28)});
+      if(!vfxReady('judge')) R.bolts.push({x:mx, y:V.GY, t:0, life:.5, seed:rnd(0,6.28), w:.95, h:V.H*1.05, col:'rgba(255,238,170,.95)'});   /* v16.12.0 : 스프라이트가 빛기둥을 그린다 */
       addShock(mx, V.GY, 'rgba(255,240,170,.95)', 8, 96*V.S, .55);
       addStar(mx, my, '#FFE9A0', 18*V.S);
       addDecal('scorch', mx, V.GY+3, 22, '', 2.2);
@@ -8538,7 +8538,7 @@ function castSkill(id){
       if(i===0){
         let _sx=0; for(let q=0;q<t2.length;q++) _sx+=t2[q].x;
         _sx=_sx/Math.max(1,t2.length);
-        skVfx('judge', _sx, V.GY+3*V.S, {anchor:'feet', h:V.H*.41, a:.9});
+        skVfx('judge', _sx, V.GY+3*V.S, {anchor:'feet', h:V.H*.28, a:.66});   /* v16.12.15 : 빛기둥 톤다운 */
       }
       addSfx('saintring', mx, V.GY-2*V.S, {size:70*V.S, life:.55, col:'rgba(255,238,170,.95)'});
       addSfx('ringsharp', mx, V.GY-2*V.S, {size:110*V.S, life:.46, col:'rgba(255,240,170,.95)', col2:'rgba(255,255,225,.85)'});
@@ -8551,11 +8551,11 @@ function castSkill(id){
       dealDamage(m2, eAtk()*7*skillMul(id)*G.skillDmg, true, mx, my);
     }
     if(!t2.length){
-      R.zaps.push({x1:cx,y1:-10,x2:cx,y2:V.GY,t:0,life:.5,color:'#FFF2A0',w:4,seed:rnd(0,6.28)});
-      R.bolts.push({x:cx, y:V.GY, t:0, life:.5, seed:rnd(0,6.28), w:1.3, h:V.H*1.05, col:'rgba(255,238,170,.95)'});
+      R.zaps.push({x1:cx,y1:-10,x2:cx,y2:V.GY,t:0,life:.5,color:'#FFF2A0',w:2.3,seed:rnd(0,6.28)});
+      R.bolts.push({x:cx, y:V.GY, t:0, life:.5, seed:rnd(0,6.28), w:.9, h:V.H*1.05, col:'rgba(255,238,170,.95)'});
       addSfx('glyph', cx, V.GY-2*V.S, {size:96*V.S, life:.7, col:'rgba(255,232,150,.85)', n:16});
     }
-    flashIt(.3); shakeIt(14); sfx('boss');
+    flashIt(.16); shakeIt(14); sfx('boss');
   } else if(id==='shadowstrike'){
     R.shadowT=.6; R.shadowTick=0;
     skillCallout('그림자 연격', '#C9A6FF');
@@ -8734,10 +8734,10 @@ function tickBattle(dt){
         const m=pick(t);
         /* v16.9.0 : 한 번의 낙뢰 = 다단 지그재그 줄기 + 뇌운 번쩍임 + 지면 전격 아크 */
         if(!vfxReady('storm')) R.bolts.push({x:m.x+rnd(-6,6)*V.S, y:V.GY, t:0, life:.34,
-          seed:rnd(0,6.28), w:1.05, h:V.H*.96, col:'rgba(150,215,255,.95)'});
-        skVfx('storm', m.x, V.GY+2*V.S, {anchor:'feet', h:(V.H*.38)/V.S, a:.86});   /* v16.12.0 : 폭풍 8연타마다 낙뢰 스프라이트 */
+          seed:rnd(0,6.28), w:.8, h:V.H*.96, col:'rgba(150,215,255,.95)'});
+        skVfx('storm', m.x, V.GY+2*V.S, {anchor:'feet', h:(V.H*.27)/V.S, a:.64});   /* v16.12.15 : 폭풍 낙뢰 컴팩트·옅게 */
         if(R.stormCloud) R.stormCloud.flash=1;
-        flashIt(.07);
+        flashIt(.04);
         addSfx('arcring', m.x, V.GY-2*V.S, {size:(46+rnd(0,10))*V.S, life:.4,
           col:'rgba(190,236,255,.95)', col2:'rgba(245,253,255,.9)', n:7});
         addSfx('impact', m.x, V.GY-42*V.S*(m.scale||1), {size:32*V.S, life:.24,
@@ -8899,7 +8899,11 @@ function tickBattle(dt){
   /* v16.4.4 : 공격 스윙 시간이 실제로 흐르도록 수정 — 예전에는 swingT 가 0 에 멈춰
      팔이 준비 자세에서 얼어붙고 몸통만 흔들렸다. */
   if(R.swingT<9) R.swingT=Math.min(9,R.swingT+dt);
-  for(let i=R.zaps.length-1;i>=0;i--){ R.zaps[i].t+=dt; if(R.zaps[i].t>=R.zaps[i].life) R.zaps.splice(i,1); }
+  /* v16.12.15 : zaps·bolts 수명 루프 — NaN/음수 t, 실시간 만료(exp)까지 확실히 제거해 영구 잔류 차단 */
+  { const _fn=nowMs();
+    for(let i=R.zaps.length-1;i>=0;i--){ const z=R.zaps[i]; if(!isFinite(z.t)||z.t<0) z.t=0; z.t+=dt;
+      if(!z.exp) z.exp=_fn+Math.max(400,(z.life||.4)*1400+250);
+      if(!(z.t<z.life) || _fn>z.exp) R.zaps.splice(i,1); } }
   if(S.auto){
     for(let i=0;i<S.skill.eq.length;i++){
       const id=S.skill.eq[i];
@@ -9080,10 +9084,10 @@ function tickBattle(dt){
     if(p.type==='ring'||p.type==='boom'||p.type==='bolt') continue;
     p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=p.g*dt;
   }
-  for(let i=R.bolts.length-1;i>=0;i--){
-    R.bolts[i].t+=dt;
-    if(R.bolts[i].t>=R.bolts[i].life) R.bolts.splice(i,1);
-  }
+  { const _fn=nowMs();
+    for(let i=R.bolts.length-1;i>=0;i--){ const z=R.bolts[i]; if(!isFinite(z.t)||z.t<0) z.t=0; z.t+=dt;
+      if(!z.exp) z.exp=_fn+Math.max(450,(z.life||.4)*1400+250);
+      if(!(z.t<z.life) || _fn>z.exp) R.bolts.splice(i,1); } }
   for(let i=R.texts.length-1;i>=0;i--){
     const t=R.texts[i];
     t.t+=dt;
@@ -11423,20 +11427,24 @@ function addSfx(kind,x,y,o){
      그림 이펙트가 주인공이 되게 한다. 충격·파편·불티 같은 보조 연출은 그대로 둔다. */
   if((R.vfxT>0 || (R.vfx&&R.vfx.length)) && VFX_SOFT.indexOf(kind)>=0) return null;
   if(!R.sfx) R.sfx=[];
-  if(R.sfx.length>(R.lowFx?16:46)) R.sfx.shift();   /* v16.4.11 : 저사양이면 동시 이펙트 수를 줄인다 */
+  /* v16.12.15 : 뇌운은 한 장만 — 겹쳐 쌓여 오래 남지 않게 기존 뇌운을 교체 */
+  if(kind==='stormcloud'){ for(let i=R.sfx.length-1;i>=0;i--) if(R.sfx[i].kind==='stormcloud') R.sfx.splice(i,1); }
+  if(R.sfx.length>(R.lowFx?10:32)) R.sfx.shift();   /* v16.4.11 : 저사양이면 동시 이펙트 수를 줄인다 */
   const e={kind:kind, x:x, y:y, t:0, life:o.life||.6, size:o.size||60, ang:o.ang||0,
     col:o.col||'#FFE9B0', col2:o.col2||null, w:o.w||1, n:o.n||1, seed:Math.random()*6.283,
-    vx:o.vx||0, vy:o.vy||0, g:o.g||0, dir:o.dir||1};
+    vx:o.vx||0, vy:o.vy||0, g:o.g||0, dir:o.dir||1,
+    exp:nowMs()+Math.ceil((o.life||.6)*1000*1.35)+250};   /* v16.12.15 : 실시간 만료 시각 */
   R.sfx.push(e);
   return e;
 }
 function tickSfx(dt){
   if(!R.sfx || !R.sfx.length) return;
+  const _n=nowMs();
   for(let i=R.sfx.length-1;i>=0;i--){
     const e=R.sfx[i]; e.t+=dt;
     /* v16.9.0 : 뇌운 속 번쩍임은 시간에 따라 잦아든다 (낙뢰 때마다 1로 다시 찬다) */
     if(e.flash>0) e.flash=Math.max(0,e.flash-dt*3.4);
-    if(e.t>=e.life) R.sfx.splice(i,1);
+    if(!(e.t<e.life) || _n>(e.exp||1e18)) R.sfx.splice(i,1);   /* v16.12.15 : NaN·만료도 확실히 제거 */
   }
 }
 function _sfxRock(e,k,j){
@@ -11457,6 +11465,11 @@ function _sfxRock(e,k,j){
 }
 function drawSfx(){
   if(!R.sfx || !R.sfx.length) return;
+  /* v16.12.15 : 만료·비정상 시간 항목 제거 후 그리기 */
+  { const _sn=nowMs();
+    for(let i=R.sfx.length-1;i>=0;i--){ const e=R.sfx[i]; if(!e.exp) e.exp=_sn+Math.max(350,(e.life||.6)*1350+250);
+      if(!isFinite(e.t) || !(e.t<e.life) || _sn>e.exp) R.sfx.splice(i,1); } }
+  if(!R.sfx.length) return;
   ctx.save();
   for(let i=0;i<R.sfx.length;i++){
     const e=R.sfx[i];
@@ -12347,6 +12360,11 @@ function drawMeteor(){
 /* ================= 스킬 연출 (번개줄기 · 블랙홀) ================= */
 function drawZaps(){
   if(!R.zaps || !R.zaps.length) return;
+  /* v16.12.15 : 만료·비정상 시간(NaN/음수) 항목은 그리기 전에 제거 — 번개 영구 잔류 원천 차단 */
+  const _zn=nowMs();
+  for(let i=R.zaps.length-1;i>=0;i--){ const z=R.zaps[i]; if(!z.exp) z.exp=_zn+Math.max(400,(z.life||.4)*1400+250);
+    if(!isFinite(z.t) || !(z.t<z.life) || _zn>z.exp) R.zaps.splice(i,1); }
+  if(!R.zaps.length) return;
   ctx.save();
   ctx.globalCompositeOperation='lighter';
   ctx.lineJoin='round'; ctx.lineCap='round';
@@ -12354,7 +12372,7 @@ function drawZaps(){
     const z=R.zaps[i];
     const k=1-z.t/z.life;
     const s=z.seed||(i*1.7);
-    const w=z.w||2;
+    const w=(z.w||2)*.58;   /* v16.12.15 : 줄기 두께 42% 감소 */
     /* v16.9.0 : 메인 줄기를 9절로 쪼개 시드 기반 지그재그 → 프레임마다 흔들리지 않는다 */
     const seg=9;
     const pts=[[z.x1,z.y1]];
@@ -12376,43 +12394,43 @@ function drawZaps(){
       ctx.stroke();
     };
     /* 3중 발광 (밝은 바탕 대비용 어두운 테 → 광휘 → 심) */
-    path(pts, k*.18, 'rgba(40,74,120,.85)', w*8.2);
-    path(pts, k*.26, z.color, w*6.0);
-    path(pts, k*.72, z.color, w*1.9);
-    path(pts, k*.92, 'rgba(255,255,255,.94)', Math.max(.7,w*.62));
+    path(pts, k*.10, 'rgba(40,74,120,.85)', w*5.6);
+    path(pts, k*.15, z.color, w*4.2);
+    path(pts, k*.42, z.color, w*1.5);
+    path(pts, k*.68, 'rgba(255,255,255,.88)', Math.max(.55,w*.50));   /* v16.12.15 : 두께·투명도 톤다운 */
     /* 곁가지 : 2단 분기 */
     for(let b=0;b<3;b++){
       const idx=2+b*2;
       const src=pts[Math.min(pts.length-2,idx)];
       if(!src) continue;
       const dr=(b%2?1:-1);
-      const bl=len*rnd(.22,.42);
+      const bl=len*rnd(.16,.30);
       const b1=[[src[0],src[1]]];
       for(let q=1;q<=3;q++){
         const u=q/3;
         b1.push([src[0]+dr*bl*u*.55+rnd(-3,3)*V.S, src[1]+bl*u*.8+rnd(-2,2)*V.S]);
       }
-      path(b1, k*.42, z.color, Math.max(.8,w*.85));
-      path(b1, k*.6, 'rgba(255,255,255,.82)', Math.max(.5,w*.36));
+      path(b1, k*.26, z.color, Math.max(.7,w*.75));
+      path(b1, k*.38, 'rgba(255,255,255,.78)', Math.max(.45,w*.32));
       if(b===0){
         const s2=b1[2], b2=[[s2[0],s2[1]]];
         for(let q=1;q<=2;q++){
           const u=q/2;
           b2.push([s2[0]+dr*bl*u*.45+rnd(-2,2)*V.S, s2[1]+bl*u*.5+rnd(-2,2)*V.S]);
         }
-        path(b2, k*.3, z.color, Math.max(.6,w*.55));
+        path(b2, k*.18, z.color, Math.max(.5,w*.50));
       }
     }
     /* 접점 번짐 + 전격 파편 */
-    const zg=ctx.createRadialGradient(z.x2,z.y2,0,z.x2,z.y2,Math.max(6,w*8));
-    zg.addColorStop(0,'rgba(255,255,255,'+(.9*k).toFixed(3)+')');
+    const zg=ctx.createRadialGradient(z.x2,z.y2,0,z.x2,z.y2,Math.max(5,w*5.4));
+    zg.addColorStop(0,'rgba(255,255,255,'+(.72*k).toFixed(3)+')');
     zg.addColorStop(.42,z.color);
     zg.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.globalAlpha=k*.6; ctx.fillStyle=zg;
-    ctx.beginPath(); ctx.arc(z.x2,z.y2,Math.max(6,w*8),0,6.2832); ctx.fill();
-    ctx.globalAlpha=k*.42; ctx.strokeStyle=z.color; ctx.lineWidth=1.1;
+    ctx.globalAlpha=k*.34; ctx.fillStyle=zg;
+    ctx.beginPath(); ctx.arc(z.x2,z.y2,Math.max(5,w*5.4),0,6.2832); ctx.fill();
+    ctx.globalAlpha=k*.26; ctx.strokeStyle=z.color; ctx.lineWidth=.95;
     for(let q=0;q<4;q++){
-      const a=s+q*1.57+k*2.2, ql=Math.max(5,w*5)*(.5+k*.7);
+      const a=s+q*1.57+k*2.2, ql=Math.max(4,w*3.6)*(.5+k*.7);
       ctx.beginPath(); ctx.moveTo(z.x2,z.y2);
       ctx.lineTo(z.x2+Math.cos(a)*ql*.6, z.y2+Math.sin(a)*ql*.5);
       ctx.lineTo(z.x2+Math.cos(a+.2)*ql, z.y2+Math.sin(a+.2)*ql*.62);
@@ -12481,19 +12499,22 @@ const VFX_IDS=['spin','meteor','roar','freeze','storm','ember','chain','glacier'
    s0→s1: 등장 스케일 · grow: 유지 중 커지는 양 · outGrow: 사라질 때 퍼지는 양
    dx,dy: 시작 오프셋(V.S) → 0 으로 이동 (mv:'out' 감속 / 'in' 가속) · rot,spin: 회전
    flick: 번쩍임 · pulse: 맥동 · anchor:'feet' 면 y 를 발밑으로 · solid: over 합성 비중 */
+/* v16.12.15 : 스킬 이펙트 톤다운 — 과한 흰색 번개/섬광이 화면을 덮지 않게 크기·광휘·동시 표시를 줄인다 */
+const VFX_TONE={storm:{s:.68,a:.62}, judge:{s:.66,a:.60}, chain:{s:.80,a:.74}};
+const VFX_STACK={spin:2, meteor:1, roar:1, freeze:2, storm:3, ember:2, chain:3, glacier:2, quake:1, blackhole:1, blood:2, judge:1, shadowstrike:2, guardian:1};
 const VFX_DEF={
   spin:  {h:190, life:.44, enter:.09, fade:.20, s0:.66, s1:1.06, dx:-58, mv:'out', rot:.34, rotK:-.55, a:.97, solid:.9, glow:.22},
   meteor:{h:190, life:.56, enter:.02, fade:.14, s0:1, s1:1, mv:'in', rot:.10, a:1, solid:.92, glow:.20},
   roar:  {h:150, life:.78, enter:.10, fade:.42, s0:.34, s1:1.24, grow:.06, rot:0, a:.95, solid:.8, glow:.28, pulse:2.2},
   freeze:{h:100, life:.86, enter:.10, fade:.40, s0:.42, s1:1.02, grow:.03, anchor:'feet', a:.97, solid:.95, glow:.18},
-  storm: {h:470, life:.44, enter:.03, fade:.24, s0:1, s1:1, dy:-26, mv:'out', a:.99, solid:.72, glow:.38, flick:1},
+  storm: {h:470, life:.44, enter:.03, fade:.24, s0:1, s1:1, dy:-26, mv:'out', a:.95, solid:.55, glow:.16, flick:1},
   ember: {h:100, life:.32, enter:.02, fade:.16, s0:1, s1:1.04, mv:'in', rot:1.42, a:.98, solid:.9, glow:.22},
-  chain: {h:78,  life:.30, enter:.02, fade:.16, s0:.86, s1:1.02, a:.98, solid:.55, glow:.45, flick:1},
+  chain: {h:78,  life:.30, enter:.02, fade:.16, s0:.86, s1:1.02, a:.85, solid:.42, glow:.16, flick:1},
   glacier:{h:196, life:.90, enter:.12, fade:.42, s0:.30, s1:1.04, grow:.02, anchor:'feet', a:.98, solid:.95, glow:.18},
   quake: {h:150, life:.86, enter:.12, fade:.40, s0:.55, s1:1.10, grow:.04, anchor:'feet', a:.98, solid:.96, glow:.18},
   blackhole:{h:150, life:2.2, enter:.22, fade:.55, s0:.55, s1:1.0, grow:.04, spin:-1.1, a:.94, solid:.78, glow:.30, pulse:3.4},
   blood: {h:132, life:1.02, enter:.10, fade:.46, s0:.48, s1:1.08, grow:.04, spin:.45, a:.95, solid:.85, glow:.25},
-  judge: {h:330, life:.66, enter:.04, fade:.30, s0:1, s1:1.02, dy:-56, mv:'out', a:.92, solid:.42, glow:.46, flick:1},
+  judge: {h:330, life:.66, enter:.04, fade:.30, s0:1, s1:1.02, dy:-56, mv:'out', a:.80, solid:.35, glow:.16, flick:1},
   shadowstrike:{h:104, life:.32, enter:.05, fade:.18, s0:1.32, s1:1.0, rot:.06, a:.98, solid:.85, glow:.25},
   guardian:{h:150, life:1.55, enter:.18, fade:.55, s0:.52, s1:1.02, grow:.02, a:.96, solid:.8, glow:.28, pulse:2.6}
 };
@@ -12518,20 +12539,28 @@ function skVfx(id, x, y, o){
   const d=VFX_DEF[id];
   if(!d || !isFinite(x) || !isFinite(y)) return null;
   if(!R.vfx) R.vfx=[];
-  if(R.vfx.length>=(R.lowFx?10:26)) R.vfx.shift();
   o=o||{};
+  const life=(o.life||d.life)*(o.ts||1);
+  if(!(life>0) || !isFinite(life)) return null;
+  /* v16.12.15 : 같은 스킬 그림이 여러 장 겹쳐 화면을 덮지 않게 종류별 동시 표시 상한 */
+  const cap=VFX_STACK[id]||3;
+  let n=0;
+  for(let i=R.vfx.length-1;i>=0;i--){ if(R.vfx[i].id===id){ n++; if(n>=cap) R.vfx.splice(i,1); } }
+  if(R.vfx.length>=(R.lowFx?8:16)) R.vfx.shift();
   const e={id:id, x:x, y:y, t:0, seed:Math.random()*6.283,
-    life:(o.life||d.life)*(o.ts||1), h:(o.h||d.h), a:(o.a===undefined?d.a:o.a),
-    rot:(o.rot||0), dx:(o.dx||0), dy:(o.dy||0), mv:(o.mv||d.mv||'out')};
+    life:life, h:(o.h||d.h), a:(o.a===undefined?d.a:o.a),
+    rot:(o.rot||0), dx:(o.dx||0), dy:(o.dy||0), mv:(o.mv||d.mv||'out'),
+    exp:nowMs()+Math.ceil(life*1000*1.35)+200};   /* v16.12.15 : 실시간 만료 시각 — 프레임이 몰려도 영구 잔류 0 */
   R.vfx.push(e);
   return e;
 }
 function tickSkillVfx(dt){
   if(R.vfxT>0) R.vfxT=Math.max(0,R.vfxT-dt);
   if(!R.vfx || !R.vfx.length) return;
+  const _n=nowMs();
   for(let i=R.vfx.length-1;i>=0;i--){
     const e=R.vfx[i]; e.t+=dt;
-    if(e.t>=e.life) R.vfx.splice(i,1);
+    if(!(e.t<e.life) || _n>(e.exp||1e18)) R.vfx.splice(i,1);
   }
 }
 function _vfxBack(x){ const p=x-1; return 1+2.70158*p*p*p+1.70158*p*p; }
@@ -12545,6 +12574,7 @@ function drawSkillVfx(){
     if(!d) continue;
     const im=VFX_IMG[e.id];
     if(!im || !im.complete || !im.naturalWidth) continue;   /* 아직 로딩 중이면 그리지 않는다 */
+    if(nowMs()>(e.exp||1e18)) continue;   /* v16.12.15 : 만료된 그림은 그리지 않는다 */
     const L=e.life, t=e.t;
     const k=clamp(t/L,0,1);
     const pin=d.enter>0?clamp(t/d.enter,0,1):1;
@@ -12557,9 +12587,11 @@ function drawSkillVfx(){
     if(d.pulse) sc*=1+0.02*d.pulse*Math.sin(t*d.pulse*3.1+e.seed);
     let al=e.a*Math.min(1,t/.045)*(1-pout*pout);
     if(d.flick){ al*=0.42+0.58*Math.abs(Math.sin(t*34+e.seed)); }
+    /* v16.12.15 : 전체 0.84배 + 번개류는 더 컴팩트·옅게 — 겹쳐도 전사·몬스터·숫자가 보이게 */
+    const _tn=VFX_TONE[e.id]; al*=(_tn?_tn.a:.82);
     if(al<=.006) continue;
     const w0=im.naturalWidth, h0=im.naturalHeight;
-    const H=Math.max(8, e.h*V.S)*sc;
+    const H=Math.max(8, e.h*V.S)*sc*(_tn?_tn.s:.84);
     const W=H*w0/h0;
     const px=e.x+(e.dx+(d.dx||0))*V.S*(1-mvk);
     const py=e.y+(e.dy+(d.dy||0))*V.S*(1-mvk);
@@ -12573,7 +12605,7 @@ function drawSkillVfx(){
     g.drawImage(im,-W/2,topY,W,H);
     if(!R.lowFx){   /* v16.12.0 : 저사양 모드에서는 광휘 한 겹을 생략해 합성 비용을 줄인다 */
       g.globalCompositeOperation='lighter';
-      g.globalAlpha=al*(d.glow===undefined?.30:d.glow);
+      g.globalAlpha=al*(d.glow===undefined?.30:d.glow)*.5;   /* v16.12.15 : 광휘 겹침 절반 */
       g.drawImage(im,-W/2,topY,W,H);
     }
     g.restore();
@@ -16512,6 +16544,11 @@ function rnd2(seed,i,j){
   return (v-Math.floor(v))*2-1;
 }
 function drawBolts(){
+  if(!R.bolts || !R.bolts.length) return;
+  /* v16.12.15 : 만료·비정상 시간(NaN) 항목은 그리기 전에 제거 — 낙뢰 영구 잔류 차단 */
+  const _bn=nowMs();
+  for(let i=R.bolts.length-1;i>=0;i--){ const z=R.bolts[i]; if(!z.exp) z.exp=_bn+Math.max(450,(z.life||.4)*1400+250);
+    if(!isFinite(z.t) || !(z.t<z.life) || _bn>z.exp) R.bolts.splice(i,1); }
   for(let i=0;i<R.bolts.length;i++){
     const b=R.bolts[i];
     const k=1-b.t/b.life;
@@ -16593,39 +16630,40 @@ function drawBolts(){
     ctx.globalCompositeOperation='lighter';
     ctx.lineCap='round'; ctx.lineJoin='round';
     /* 바탕이 밝은 스테이지에서도 읽히도록 어두운 청색 테를 먼저 */
-    path(pts, k*.22*flick, 'rgba(40,74,120,.9)', 20*w);
+    /* v16.12.15 : 낙뢰 줄기 두께·밝기 45% 수준으로 톤다운 */
+    path(pts, k*.14*flick, 'rgba(40,74,120,.9)', 10*w);
     /* 메인 줄기 : 넓은 광휘 → 몸통 → 흰 심 */
-    path(pts, k*.20*flick, b.col||'rgba(120,190,255,.95)', 14*w);
-    path(pts, k*.62*flick, b.col||'rgba(150,215,255,.95)', 6.4*w);
-    path(pts, k*.92*flick, 'rgba(210,242,255,.95)', 3.0*w);
-    path(pts, k*.98*flick, '#FFFFFF', Math.max(1.1,1.5*w));
+    path(pts, k*.12*flick, b.col||'rgba(120,190,255,.95)', 7*w);
+    path(pts, k*.38*flick, b.col||'rgba(150,215,255,.95)', 3.4*w);
+    path(pts, k*.62*flick, 'rgba(210,242,255,.92)', 1.6*w);
+    path(pts, k*.72*flick, 'rgba(255,255,255,.92)', Math.max(.75,1.0*w));
     /* 곁가지 */
     const br=b._br||[];
     for(let q=0;q<br.length;q++){
-      path(br[q], k*.30*flick, 'rgba(40,74,120,.8)', 5.5*w);
-      path(br[q], k*.46*flick, b.col||'rgba(150,215,255,.9)', 4.2*w);
-      path(br[q], k*.72*flick, 'rgba(226,246,255,.92)', Math.max(.8,1.4*w));
-      path(br[q], k*.82*flick, '#FFFFFF', Math.max(.5,.7*w));
+      path(br[q], k*.18*flick, 'rgba(40,74,120,.8)', 2.8*w);
+      path(br[q], k*.28*flick, b.col||'rgba(150,215,255,.9)', 2.2*w);
+      path(br[q], k*.48*flick, 'rgba(226,246,255,.88)', Math.max(.65,.9*w));
+      path(br[q], k*.56*flick, 'rgba(255,255,255,.88)', Math.max(.45,.5*w));
     }
     /* 뇌운 접점 : 위쪽 번짐 */
-    const cg=ctx.createRadialGradient(pts[0][0],pts[0][1],0,pts[0][0],pts[0][1],70*V.S);
-    cg.addColorStop(0,'rgba(240,250,255,'+(.6*k).toFixed(3)+')');
+    const cg=ctx.createRadialGradient(pts[0][0],pts[0][1],0,pts[0][0],pts[0][1],42*V.S);
+    cg.addColorStop(0,'rgba(240,250,255,'+(.34*k).toFixed(3)+')');
     cg.addColorStop(.38,b.col||'rgba(140,205,255,.75)');
     cg.addColorStop(1,'rgba(120,180,255,0)');
-    ctx.globalAlpha=k*.8; ctx.fillStyle=cg;
-    ctx.beginPath(); ctx.arc(pts[0][0],pts[0][1],70*V.S,0,6.2832); ctx.fill();
-    /* 지면 섬광 + 아크 혀 */
-    const gg=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,68*V.S);
-    gg.addColorStop(0,'rgba(240,252,255,'+(.95*k).toFixed(3)+')');
-    gg.addColorStop(.28,'rgba(160,225,255,'+(.6*k).toFixed(3)+')');
+    ctx.globalAlpha=k*.5; ctx.fillStyle=cg;
+    ctx.beginPath(); ctx.arc(pts[0][0],pts[0][1],42*V.S,0,6.2832); ctx.fill();
+    /* 지면 섬광 + 아크 혀 — v16.12.15 : 반경·밝기 축소 */
+    const gg=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,42*V.S);
+    gg.addColorStop(0,'rgba(240,252,255,'+(.55*k).toFixed(3)+')');
+    gg.addColorStop(.28,'rgba(160,225,255,'+(.34*k).toFixed(3)+')');
     gg.addColorStop(1,'rgba(120,200,255,0)');
     ctx.globalAlpha=1; ctx.fillStyle=gg;
-    ctx.beginPath(); ctx.ellipse(b.x,b.y,68*V.S,21*V.S,0,0,6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(b.x,b.y,42*V.S,13*V.S,0,0,6.2832); ctx.fill();
     const tg=b._tg||[];
     for(let q=0;q<tg.length;q++){
-      path(tg[q], k*.42*flick, 'rgba(60,110,170,.8)', 4.4*w);
-      path(tg[q], k*.62*flick, b.col||'rgba(170,225,255,.9)', 2.8*w);
-      path(tg[q], k*.8*flick, 'rgba(245,253,255,.95)', Math.max(.6,1.0*w));
+      path(tg[q], k*.28*flick, 'rgba(60,110,170,.8)', 2.4*w);
+      path(tg[q], k*.42*flick, b.col||'rgba(170,225,255,.9)', 1.5*w);
+      path(tg[q], k*.62*flick, 'rgba(245,253,255,.92)', Math.max(.5,.7*w));
     }
     ctx.restore();
   }
@@ -16988,16 +17026,17 @@ function vignetteCanvas(){
   }catch(e){ return null; }
 }
 function drawOverlays(t){
+  /* v16.12.15 : 화면 전체 플래시 톤다운 (0.42→0.24 · 0.32→0.20 · 0.11→0.07) — 전투 화면이 덮이지 않게 */
   if(R.flash>0){
-    ctx.fillStyle='rgba(255,60,30,'+(R.flash*.42).toFixed(3)+')';
+    ctx.fillStyle='rgba(255,60,30,'+(R.flash*.24).toFixed(3)+')';
     ctx.fillRect(0,0,V.W,V.H);
   }
   if(R.hurt>0){
-    ctx.fillStyle='rgba(255,40,20,'+(R.hurt*.32).toFixed(3)+')';
+    ctx.fillStyle='rgba(255,40,20,'+(R.hurt*.20).toFixed(3)+')';
     ctx.fillRect(0,0,V.W,V.H);
   }
   if(R.freezeAll>0){
-    ctx.fillStyle='rgba(140,220,255,'+(R.freezeAll*.11).toFixed(3)+')';
+    ctx.fillStyle='rgba(140,220,255,'+(R.freezeAll*.07).toFixed(3)+')';
     ctx.fillRect(0,0,V.W,V.H);
   }
   if(R.auraT>0){
@@ -24177,6 +24216,11 @@ const PATCH_V161215={
     {ic:'💎', t:'다이아 보상', items:[
       '<b>승급전</b>과 <b>DPS 측정</b>의 다이아 보상을 결과창 표시와 함께 되살렸습니다.',
       '일반 · 시련의 탑 · 골드 · 경험치 · 고대 결정 던전은 다이아 0을 유지합니다.'
+    ]},
+    {ic:'⚡', t:'스킬 이펙트 · 몬스터 각성', items:[
+      '<b>천둥 심판 · 번개 폭풍 · 연쇄 번개</b> 등 스킬 이펙트를 컴팩트하고 옅게 톤다운해 여러 스킬이 겹쳐도 전사·몬스터·데미지 숫자가 또렷하게 보입니다.',
+      '번개·섬광·화면 플래시에 실시간 만료를 넣어 <b>이펙트가 화면에 남던 문제</b>를 차단했습니다.',
+      '<b>2회차 청동 ~ 6회차 태초 백금</b> 몬스터·보스가 어깨 갑주·흉갑·투구/왕관·발광 림 라이트와 바닥 마법진·기운 오라를 두르고 등장합니다.'
     ]}
   ]
 };
@@ -25310,7 +25354,7 @@ function mailPatchBoot(){
     const has1215=M.items.some(function(it){ return it.pnId==='v161215'; });
     if(!has1215){
       mailAdd({mark:'🛠️', kind:'patch', t:'🛠️ v16.12.15 업데이트 안내', pn:PATCH_V161215, pnId:'v161215',
-        m:'일괄 강화 MAX 정리 · 시련의 탑 보스 격파 표기 · 일일 시련의 탑 고층 벽 밸런스 · 승급전·DPS 측정 다이아 보상 복구!', rw:{}, days:3650});
+        m:'일괄 강화 MAX 정리 · 시련의 탑 보스 격파 표기 · 일일 시련의 탑 고층 벽 밸런스 · 승급전·DPS 측정 다이아 보상 복구 · 스킬 이펙트 톤다운 · 몬스터 각성 갑주!', rw:{}, days:3650});
       later(.9,function(){ toast('📬 v16.12.15 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
