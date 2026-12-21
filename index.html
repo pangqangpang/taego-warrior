@@ -10933,7 +10933,11 @@ function resize(){
   const sig=Math.round(band.top)+'|'+Math.round(band.bottom)+'|'+Math.round(V.GY||0);
   if(Math.abs(w-lastW)<.5 && Math.abs(h-lastH)<.5 && cv.width && !vsChanged && sig===lastSig) return;
   lastW=w; lastH=h; lastSig=sig;
-  cv.width=Math.round(w*DPR); cv.height=Math.round(h*DPR);
+  /* v16.13.1 : 캔버스 크기가 실제로 바뀔 때만 재할당한다. (하단 탭/창 열기·닫기 때마다 재할당하면
+     캔버스가 투명으로 초기화돼 다음 rAF 전까지 가운데 화면이 까맣게 비친다) */
+  const nw=Math.round(w*DPR), nh=Math.round(h*DPR);
+  const cvResized=(cv.width!==nw || cv.height!==nh);
+  if(cvResized){ cv.width=nw; cv.height=nh; }
   /* v16.11.2 : 컨텍스트 상태가 초기화되므로 다시 켠다. 태블릿(wide)은 기본 스무딩(low) 유지 */
   try{ ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality=wide?'low':'high'; }catch(e){}
   V.W=w; V.H=h; V.S=vs;
@@ -10946,6 +10950,9 @@ function resize(){
   V.READY=true;
   try{ refreshHudTargets(); }catch(e){}
   try{ setTimeout(refreshHudTargets,120); }catch(e){}
+  /* v16.13.1 : 캔버스를 재할당했으면 지금 즉시 전투 1프레임을 동기 렌더해
+     빈 검은 화면이 단 1프레임도 페인트되지 않게 한다 (부팅 중에는 try/catch 로 안전하게 건너뜀) */
+  if(cvResized){ try{ if(typeof drawBattle==='function' && R && V.READY) drawBattle(); }catch(e){} }
 }
 /* 전투 화면에서 캐릭터가 UI에 가리지 않는 세로 구간 (캔버스 좌표) */
 function arenaBand(){
@@ -21071,7 +21078,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.0</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.1</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -24363,6 +24370,17 @@ const PATCH_V16130={
     ]}
   ]
 };
+const PATCH_V16131={
+  v:'v16.13.1 긴급 핫픽스',
+  date:'2026-12-21',
+  sum:'🎄 성탄제 이벤트 · 🔮 룬 소환 버튼 연결 복구 — 실제 기기에서도 성탄제와 룬 기능이 정상 동작합니다.',
+  sections:[
+    {ic:'🔧', t:'긴급 핫픽스', items:[
+      '🎄 <b>이벤트</b> 버튼, 🔮 <b>룬 소환</b>, <b>유물·룬</b> 탭(6슬롯 장착·해제·일괄 장착·전체 해제), ❄️ 눈꽃 코인 드랍, 🎅 썰매 산타 · 🐉 산타 드래곤 · 🦌 루돌프 포탑, ⚡ 스킬 7등급, 🐢 PACE 0.78 이 실제 유저 기기에서도 정상 동작하도록 연결을 복구했습니다.',
+      '아래쪽 탭·창을 열고 닫을 때 가운데 전투 화면이 잠깐 까맣게 보이던 현상을 수정했습니다.'
+    ]}
+  ]
+};
 const PATCH_V16127={
   v:'v16.12.7 업데이트',
   date:'2026-12-20',
@@ -24994,7 +25012,7 @@ function mailPatchBoot(){
   if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   /* v16.12.7 : 신규 유저는 최신 10개 업데이트 보상만 — 구버전 패치 플래그를 미리 채 지급·노출하지 않는다 */
-  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch;
+  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch;
   if(_v127fresh){
     const _old127=[['pn','v15'],['pn2','v151'],['pn3','v16'],['pn4','v161'],['pn5','v162'],['pn6','v163'],['pn7','v164'],['pn8','v1644'],['pn9','v1645'],['pn10','v1646'],['pn11','v1647'],['pn12','v16410'],['pn13','v16411'],['pn14','v1650'],['pn15','v1651'],['pn16','v1653'],['pn17','v1654'],['pn18','v1655'],['pn19','v1656'],['pn21','v1658'],['pn20','v1657'],['pn22','v1659'],['pn23','v1660'],['pn24','v1661'],['pn27','v1680'],['pn28','v1690'],['pn26','v1671'],['pn25','v1670'],['pn16b','v1652']];
     for(let i=0;i<_old127.length;i++) M[_old127[i][0]]=_old127[i][1];
@@ -25517,6 +25535,17 @@ function mailPatchBoot(){
       mailAdd({mark:'🎄', kind:'patch', t:'🎄 v16.13.0 겨울 대형 업데이트 안내', pn:PATCH_V16130, pnId:'v16130',
         m:'🎄 태고의 성탄제 · 🔮 룬 소환·장착 · ⚡ 스킬 7등급 차등 · 🐢 전투 템포 0.78 복원! 축하 보상도 함께 받아 가세요.', rw:{g:5000, crystal:20, tk:5}, days:3650});
       later(.9,function(){ toast('📬 v16.13.0 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.13.1 : 긴급 핫픽스 — 성탄제 이벤트·룬 소환 버튼 연결 복구 (전체 유저 1회) */
+  if(M.v16131_patch!=='v16131'){
+    M.v16131_patch='v16131';
+    const has131=M.items.some(function(it){ return it.pnId==='v16131'; });
+    if(!has131){
+      mailAdd({mark:'🔧', kind:'patch', t:'🔧 v16.13.1 긴급 핫픽스 안내', pn:PATCH_V16131, pnId:'v16131',
+        m:'🎄 성탄제 이벤트 · 🔮 룬 소환 버튼 연결을 복구했습니다. 이제 실제 기기에서도 성탄제와 룬 기능이 정상 동작합니다!', rw:{}, days:3650});
+      later(.9,function(){ toast('📬 v16.13.1 핫픽스 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -26077,8 +26106,9 @@ function evtClaimAll(){
   renderEvent(true);
   return n;
 }
-/* 테스트 훅 (검증용, 게임 동작에는 영향 없음) */
-if(typeof window!=='undefined' && window.__CAVE_TEST__){
+/* v16.13.1 : 게임 내부 브릿지 — 일반 유저 기기(테스트 플래그 없음)에서도 항상 초기화한다.
+   xmas_live.js(성탄제·룬)가 이 브릿지를 통해 게임 세이브·전투 엔진과 연동한다. */
+if(typeof window!=='undefined'){
   window.__CAVE__={
     get S(){ return S; }, set S(v){ S=v; },
     get PACE(){ return PACE; },
@@ -27985,7 +28015,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 테스트 훅 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -28001,7 +28031,7 @@ try{ if(window.__CAVE__){
     v127PetTick:v127PetTick,
     V127_CONTENTS:V127_CONTENTS, V127_DUN:V127_DUN, relicRates:relicRates, relicMaxRarity:relicMaxRarity,
     maxDropTier:maxDropTier, craftGear:craftGear, enforceGearLock:enforceGearLock, doEvolveConfirm:doEvolveConfirm,
-    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
+    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
 } }catch(e){}
 
 /* 아틀라스 자산 무결성 검사 (테스트용) */
