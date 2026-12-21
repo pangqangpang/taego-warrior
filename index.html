@@ -4102,26 +4102,33 @@ function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 function easeOut(t){ t=clamp(t,0,1); return 1-Math.pow(1-t,3); }
 function nowMs(){ return Date.now(); }
 /* ── 숫자 표기 : 10^4 단위 한국어 압축 (2단위 표기) ── */
-/* ── 큰 수 단위 (v16.12.12) : 만(10^4)·억(10^8)·조(10^12)·경(10^16)·해(10^20)·자·양·구·간·정·재·극(10^48)
+/* ── 큰 수 단위 (v16.12.13) : 만(10^4)·억(10^8)·조(10^12)·경(10^16)·해(10^20)·자·양·구·간·정·재·극(10^48)
    → 극 다음부터는 ㅏ계열 가~하(10^52~), ㅑ계열 갸~햐, ㅓ계열 거~허, ㅕ계열 겨~혀, ㅗ계열 고~호, ㅛ·ㅜ·ㅠ·ㅡ·ㅣ 순서로
-   한 글자씩 이어지고(10^612 히까지), 그 위로는 2글자 조합 가가·가나… 로 무제한 이어진다. ── */
+   한 글자씩 이어지되, 기존 단위(자·조·구)와 같은 글자는 건너뛴다 (총 137음절 → k=149=10^596까지).
+   그 위부터는 2글자 조합 가가·가나·가다… 로 무제한 이어지고, k=150(10^600)=가가. ── */
 const NUMU_KO=['','만','억','조','경','해','자','양','구','간','정','재','극'];   /* k=0..12 (10^48) */
 const NUMU_CHO=[0,2,3,5,6,7,9,11,12,14,15,16,17,18];   /* 초성 ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ */
 const NUMU_JUNG=[0,2,4,6,8,12,13,17,18,20];            /* 중성 ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ */
 const NUMU_SYL=['가','나','다','라','마','바','사','아','자','차','카','타','파','하'];   /* 폴백(그 이상) */
+const NUMU_GEN=(function(){
+  const out=[];
+  for(let j=0;j<NUMU_JUNG.length;j++){
+    for(let i=0;i<NUMU_CHO.length;i++){
+      const ch=String.fromCharCode(0xAC00 + (NUMU_CHO[i]*21 + NUMU_JUNG[j])*28);
+      if(NUMU_KO.indexOf(ch)<0) out.push(ch);   /* v16.12.13 : 기존 단위 '자·조·구' 충돌 제거 */
+    }
+  }
+  return out;
+})();
+const NUMU_SINGLE=NUMU_KO.length+NUMU_GEN.length;   /* 13+137=150 (k=0..149) */
 function unitName(k){
   if(!k || k<=0) return '';
   if(k<NUMU_KO.length) return NUMU_KO[k];
-  const idx=k-NUMU_KO.length;
-  const jungIdx=Math.floor(idx/NUMU_CHO.length), choIdx=idx%NUMU_CHO.length;
-  if(jungIdx<NUMU_JUNG.length){
-    return String.fromCharCode(0xAC00 + (NUMU_CHO[choIdx]*21 + NUMU_JUNG[jungIdx])*28);
-  }
-  /* 10^612(히) 이후는 2글자 조합 가가·가나·가다… 로 무제한 */
-  let n=k-(NUMU_KO.length+NUMU_CHO.length*NUMU_JUNG.length);
-  if(!(n>=1)) n=1;
+  if(k<NUMU_SINGLE) return NUMU_GEN[k-NUMU_KO.length];
+  /* 2글자 조합은 k=150(10^600)=가가부터 — 표준 14진수로 196개(가가~하하)를 모두 고유하게 거친 뒤 3글자로 이어진다 */
+  let m=k-NUMU_SINGLE;
   let out='';
-  while(n>0){ const r=(n-1)%NUMU_SYL.length; out=NUMU_SYL[r]+out; n=Math.floor((n-1)/NUMU_SYL.length); }
+  do{ out=NUMU_SYL[m%NUMU_SYL.length]+out; m=Math.floor(m/NUMU_SYL.length); }while(m>0);
   while(out.length<2) out=NUMU_SYL[0]+out;
   return out;
 }
@@ -4452,9 +4459,10 @@ function addGachaExp(kind,n){
    (그 위 시조~종언은 소환에 나오지 않는 초월 제작 전용 — 34·36·38·40) */
 const GRADE_UNLOCK=[1,1,1,5,9,14,20,26,33,34,36,38,40];
 /* 해금 레벨에서의 확률(%) — 해금 전에는 0% */
-const RATE_BASE=[78,20,5.5,1.10,.38,.14,.045,.012,.0035,.0010,.0003,.00008,.00002];
-/* Lv.40 에서의 확률(%) — v16.10.1 : 높은 등급일수록 확실히 낮고 Lv.40 에서도 단조 감소(일반>고급>희귀>…) */
-const RATE_TOP =[30,24,18,13,8.5,4.5,1.8,0.9,0.4,.20,.08,.03,.006];
+/* v16.12.13 : 사용자 확정 확률표 — 무기 Lv.1(해금) / Lv.40 기준 (%) */
+const RATE_BASE=[84,15,3.2,0.60,0.20,0.07,0.022,0.006,0.0015,0.0005,0.00015,0.00004,0.00001];
+/* Lv.40 에서의 확률(%) — 높은 등급일수록 확실히 낮고 Lv.40 에서도 단조 감소 */
+const RATE_TOP =[42,26,14,8.5,4.8,2.5,1.0,0.45,0.18,0.09,0.035,0.012,0.0025];
 function _norm100(a){
   let s=0; for(let i=0;i<a.length;i++) s+=a[i];
   if(s<=0) return a;
@@ -4504,8 +4512,9 @@ function rollGradeTier(maxT){
 /* 장신구 뽑기 등급 확률 (8단계 : 일반~태초) — v16.4 : 고등급 하향 */
 /* v16.7.1 : 고급 등급 추가 → 9칸(일반·고급·희귀·영웅·전설·신화·초월·불멸·태초) */
 /* v16.10.0 : 장신구도 무기와 같은 등급 해금·확률 규칙을 쓴다 (일반~태초 9단계) */
-const ACC_R_BASE=[78,20,5.5,1.10,.38,.14,.045,.012,.0035];
-const ACC_R_TOP =[30,24,18,13,8.5,4.5,1.8,0.9,0.4];   /* v16.10.1 : 무기와 같은 단조 감소 곡선 */
+/* v16.12.13 : 장신구(일반~태초 9등급)도 사용자 확정 확률표의 앞 9칸을 그대로 사용 */
+const ACC_R_BASE=[84,15,3.2,0.60,0.20,0.07,0.022,0.006,0.0015];
+const ACC_R_TOP =[42,26,14,8.5,4.8,2.5,1.0,0.45,0.18];
 /* v16.5.9 : 뽑기 확률 8칸 ↔ 실제 장신구 등급 대응표.
    예전에는 이 대응을 안 해서 rollAccRarity 의 2번(희귀 24%)이 등급 2(고급) 를 찾다가 없어 일반으로 떨어지고,
    등급 3(희귀)은 영웅으로, 8번은 불멸로 나와 결과·확률표·아이템 등급이 서로 어긋났다.
@@ -4877,7 +4886,7 @@ const ACC_EFF={
   spd :{n:'공격 속도',      mark:'⚡', key:'spd',  base:1,  per:1.15},
   crit:{n:'치명타',        mark:'🎯', key:'crit', base:.5, per:.55},
   coin:{n:'코인 획득량',    mark:'🦴', key:'coin', base:3,  per:2.2},
-  meat:{n:'다이아 획득량',  mark:'💎', key:'meat', base:3,  per:2.0},
+  cdmg:{n:'치명타 피해',    mark:'💥', key:'cdmg', base:3,  per:2.0},   /* v16.12.13 : 다이아 획득량 → 치명타 피해 교체 */
   boss:{n:'보스 추가 피해', mark:'👑', key:'boss', base:4,  per:1.8}
 };
 const ACCDEF={
@@ -4915,12 +4924,12 @@ const ACCDEF={
            '성좌의 인장','성좌의 반지','성좌의 고리','성좌의 봉인',
            '창세의 인장','창세의 반지','창세의 고리','창세의 봉인',
            '종언의 인장','종언의 반지','종언의 고리','종언의 봉인'],
-    effs:['coin','meat','boss','coin','boss','coin','meat','boss','meat','boss',
-          'coin','meat','boss','coin','meat','boss','coin','meat','boss','coin',
-          'meat','boss','coin','meat','boss','coin','meat','boss','coin','meat',
-          'boss','coin','meat','boss','coin','meat','boss','coin','meat','boss',
-          'coin','meat','boss','coin','meat','boss','coin','meat','boss','coin',
-          'meat','boss']}
+    effs:['coin','cdmg','boss','coin','boss','coin','cdmg','boss','cdmg','boss',
+          'coin','cdmg','boss','coin','cdmg','boss','coin','cdmg','boss','coin',
+          'cdmg','boss','coin','cdmg','boss','coin','cdmg','boss','coin','cdmg',
+          'boss','coin','cdmg','boss','coin','cdmg','boss','coin','cdmg','boss',
+          'coin','cdmg','boss','coin','cdmg','boss','coin','cdmg','boss','coin',
+          'cdmg','boss']}
 };
 const ACC_TYPES=['neck','ring'];
 const ACC_ITEMS={};
@@ -4965,16 +4974,20 @@ function accOwnBonus(){
   let b=0;
   ACC_TYPES.forEach(function(tp){
     const a=accState(tp);
-    for(const id in a.count){
-      const it=ACC_ITEMS[id];
-      if(it && ((a.count[id]||0)>0 || (a.seen&&a.seen[id]))) b+=.001*it.tier;
-    }
+    /* v16.12.13 : 합성으로 count 에서 빠져도 한 번 획득한 장신구(seen)의 보유 보너스가 유지되게 */
+    const ids=new Set(Object.keys(a.count||{}).concat(Object.keys(a.seen||{})));
+    ids.forEach(function(id){
+      if((a.count[id]||0)>0 || (a.seen&&a.seen[id])){
+        const it=ACC_ITEMS[id];
+        if(it) b+=.001*it.tier;
+      }
+    });
   });
   return b;
 }
 /* 장착 효과 집계 */
 function accBonus(){
-  const o={atk:0, spd:0, crit:0, coin:0, meat:0, boss:0, exp:0};
+  const o={atk:0, spd:0, crit:0, coin:0, cdmg:0, boss:0, exp:0};
   ACC_TYPES.forEach(function(tp){
     const it=accEquipped(tp);
     if(!it) return;
@@ -5152,19 +5165,19 @@ const POOL={
     {id:'gw11',name:'황금 성배',    rar:4, atk:.35},
     {id:'gw12',name:'모래시계',     rar:5, atk:.55, hp:.2},
     {id:'gr1', name:'고대 금화',    rar:1, coin:.05},
-    {id:'gr2', name:'약탈자의 자루',rar:2, coin:.09, meat:.05},
-    {id:'gr3', name:'풍요의 뿔',    rar:3, coin:.14, meat:.10},
-    {id:'gr4', name:'다이아 부족의 토템',rar:3, meat:.18},
-    {id:'gr5', name:'황금 성표',    rar:4, coin:.24, meat:.12},
-    {id:'gr6', name:'태고의 보물',  rar:5, coin:.38, meat:.30},
+    {id:'gr2', name:'약탈자의 자루',rar:2, coin:.09, atk:.05},
+    {id:'gr3', name:'풍요의 뿔',    rar:3, coin:.14, cdmg:.15},
+    {id:'gr4', name:'전쟁의 토템',  rar:3, atk:.12, cdmg:.25},
+    {id:'gr5', name:'황금 성표',    rar:4, coin:.24, atk:.15},
+    {id:'gr6', name:'태고의 보물',  rar:5, coin:.38, atk:.22, cdmg:.45},
     {id:'gw13',name:'거신의 석상',  rar:5, atk:.62, hp:.25},
-    {id:'gr7', name:'창세의 유물함',rar:5, coin:.52, meat:.44}
+    {id:'gr7', name:'창세의 유물함',rar:5, coin:.52, atk:.30, cdmg:.65}
   ]
 };
 const ITEMS={};
 POOL.relic.forEach(function(it){ ITEMS[it.id]=it; });
 POOL.all=POOL.relic;
-POOL.relic.forEach(function(it){ it.cat=(it.coin||it.meat)?'수집':'스탯'; });
+POOL.relic.forEach(function(it){ it.cat=(it.coin||it.atk||it.cdmg)?(it.coin?'수집':'스탯'):'스탯'; });
 /* v16.7.1 : 일일 퀘스트 보상 대폭 상향 — 6종 합 3,320💎 (단계가 올라갈수록 6%씩 증가) */
 /* v16.10.0 : 일일 미션 다이아 보상이 과했다(1단계 530~667💎) → 약 1/3 로 하향 (150~215💎) */
 const MISSIONS=[
@@ -5217,7 +5230,9 @@ const CIV=[
     ['별의 종언','별을 삼킨 자','#8FA8FF','🌌'], ['태고의 끝','태고의 종결자','#FFD37A','✨'],
     ['영원의 너머','영원의 창조주','#FFF6D8','🌟'], ['차원의 바깥','차원 밖의 존재','#B07CFF','🕳️'],
     ['시간의 끝','시간의 종말','#8AF0D0','⏱️'], ['우주의 가장자리','경계의 왕','#6A4AC0','🌑'],
-    ['창세의 기록','기록의 수호자','#FFC46A','📜'], ['종언 이후','새벽의 개척자','#FF8FA8','🌅']
+    ['창세의 기록','기록의 수호자','#FFC46A','📜'], ['종언 이후','새벽의 개척자','#FF8FA8','🌅'],
+    ['몽환의 경계','꿈을 걷는 자','#D8B8FF','💤'], ['성운의 요람','별의 대장장이','#BFD8FF','⚒️'],
+    ['태고의 유산','유산의 계승자','#FFE0A0','🏺']
   ];
   let req=CIV[CIV.length-1].req, mul=CIV[CIV.length-1].mul;
   for(let k=0; req<=200000; k++){
@@ -5232,86 +5247,86 @@ const CIV=[
    간격: 3만 → 3만 + 2,400×(k) 로 점점 늘어남 (42번 239,000 → 120번 9,973,000) */
 (function(){
   const NEW=[
-    /* era, title, aura, mark, req */
-    ['성간 성운','성운의 길잡이','#7FE3FF','🌌',239000],
-    ['성간 성운','성운 탐험가','#FFC46A','🧭',271000],
-    ['성간 성운','별빛 마도사','#B48CFF','🔮',306000],
-    ['성간 성운','성운의 대영주','#FF8FD0','🌠',343000],
-    ['성간 성운','중력 기사','#B07CFF','🪐',383000],
-    ['성간 성운','유성 창병','#FF8A4A','☄️',425000],
-    ['성간 성운','별의 연금술사','#7FE8A8','⚗️',469000],
-    ['성간 성운','혜성 기사','#8AD6FF','💫',516000],
-    ['성간 성운','성운의 현자','#9FC8FF','📖',565000],
-    ['성간 성운','성운의 별왕','#FFF0B0','✴️',617000],
-    ['차원 균열','균열의 추적자','#FF7AD9','🌀',671000],
-    ['차원 균열','시공 암살자','#FF4AB0','🗡️',727000],
-    ['차원 균열','차원의 파괴자','#5FE3FF','🕳️',786000],
-    ['차원 균열','차원 검객','#7FE8E8','⚔️',847000],
-    ['차원 균열','균열 술사','#D07CFF','🪄',911000],
-    ['차원 균열','차원의 정복자','#B07CFF','⚔️',977000],
-    ['차원 균열','차원룡 기사','#4FE0C8','🐉',1045000],
-    ['차원 균열','균열의 폭군','#FF6AA8','👁️',1116000],
-    ['차원 균열','시공의 신','#9FE8FF','⏳',1189000],
-    ['신계 신전','성전 기사단장','#FFE9A0','🕊️',1265000],
-    ['신계 신전','태양 성기사','#FFB347','☀️',1343000],
-    ['신계 신전','천상의 심판관','#FFF0B0','⚖️',1423000],
-    ['신계 신전','천공 발키리','#8FD8FF','🪶',1506000],
-    ['신계 신전','뇌신','#6FC8FF','⚡',1591000],
-    ['신계 신전','신계의 대천사','#FFFFFF','👼',1679000],
-    ['신계 신전','달빛 신관','#BFD8FF','🌙',1769000],
-    ['신계 신전','신계의 성왕','#FFE27A','👑',1861000],
-    ['태초의 공허','공허의 망령왕','#9A7AE8','🌑',1956000],
-    ['태초의 공허','심연의 사신','#8A6AFF','💀',2053000],
-    ['태초의 공허','공허의 예언자','#B08CFF','🌘',2153000],
-    ['태초의 공허','태초의 마왕','#6A4AC0','👹',2255000],
-    ['태초의 공허','심연의 거신','#7A4AD8','🗿',2359000],
-    ['태초의 공허','공허의 대제','#C9A6FF','🕳️',2466000],
-    ['태초의 공허','공허의 절대자','#FFFFFF','⚫',2575000],
-    ['창세의 빛','창세의 사도','#FFF6D8','✨',2687000],
-    ['창세의 빛','빛의 건축가','#FFE9A0','🧊',2801000],
-    ['창세의 빛','창세의 빛기사','#FFF2C0','🔆',2917000],
-    ['창세의 빛','빛의 창조자','#FFE9A0','🌟',3036000],
-    ['창세의 빛','태초의 천사장','#FFD37A','👼',3157000],
-    ['창세의 빛','창세의 태초신','#FFFFFF','👑',3281000],
-    ['용암 심연','마그마 투사','#FF6A2A','🔥',3407000],
-    ['용암 심연','화산 검객','#FF8A3D','⚔️',3535000],
-    ['용암 심연','용암 대공','#FFB347','🌋',3666000],
-    ['용암 심연','태초의 화룡왕','#FFD24A','🐉',3799000],
-    ['수정 빙하','빙정 기사','#8FE3FF','❄️',3935000],
-    ['수정 빙하','극광 마도사','#7FE8C8','🌌',4073000],
-    ['수정 빙하','서리 사냥꾼','#BFE9FF','🏹',4213000],
-    ['수정 빙하','빙하의 여왕','#E6F6FF','👑',4356000],
-    ['고대 기계도시','태엽 정비사','#C98B4B','⚙️',4501000],
-    ['고대 기계도시','증기 기관병','#D9A05A','🛠️',4649000],
-    ['고대 기계도시','기어 폭격병','#E8B33A','💥',4799000],
-    ['고대 기계도시','기계도시의 지배자','#FFD37A','🏭',4951000],
-    ['심해 아틀란티스','해저 창병','#4FE0C8','🔱',5106000],
-    ['심해 아틀란티스','산호 술사','#FF8FB0','🪸',5263000],
-    ['심해 아틀란티스','심해 기사단장','#5FB8FF','🐚',5423000],
-    ['심해 아틀란티스','아틀란티스의 왕','#7FE8FF','👑',5585000],
-    ['핏빛 달의 숲','혈월 추적자','#FF4A5A','🌙',5749000],
-    ['핏빛 달의 숲','저주받은 사냥꾼','#C02A3A','🏹',5916000],
-    ['핏빛 달의 숲','핏빛 드루이드','#FF6A8A','🩸',6085000],
-    ['핏빛 달의 숲','혈월의 늑대왕','#FF2A3A','🐺',6257000],
-    ['용의 둥지 협곡','용골 채집가','#E8D8B0','🦴',6431000],
-    ['용의 둥지 협곡','공룡 기수','#D9A05A','🦖',6607000],
-    ['용의 둥지 협곡','뼈날 도끼병','#F0E0C0','🪓',6786000],
-    ['용의 둥지 협곡','협곡의 용왕','#FFB347','🐲',6967000],
+    /* v16.12.13 : 42~120문명 이름 전부 개별 고유 개편 — era·title 모두 겹치지 않는 79종 */
+    ['성운의 첫빛','별길 개척자','#7FE3FF','🌌',239000],
+    ['유성의 항로','혜성 사냥꾼','#FFC46A','🧭',271000],
+    ['중력의 우물','궤도 마도사','#B48CFF','🔮',306000],
+    ['성간 거래소','은하 상단주','#FF8FD0','🌠',343000],
+    ['황금 성운','별가루 연금술사','#B07CFF','🪐',383000],
+    ['블랙홀 경계','사건의 지평자','#FF8A4A','☄️',425000],
+    ['초신성 잔해','성해 채굴꾼','#7FE8A8','⚗️',469000],
+    ['은하 나선','소용돌이 기사','#8AD6FF','💫',516000],
+    ['성운의 성좌','별자리 현자','#9FC8FF','📖',565000],
+    ['우주 나침반','항성 항해사','#FFF0B0','✴️',617000],
+    ['시공의 틈새','균열 추적자','#FF7AD9','🌀',671000],
+    ['거울 차원','반전 검객','#FF4AB0','🗡️',727000],
+    ['차원 미궁','차원 도약자','#5FE3FF','🕳️',786000],
+    ['영겁 터널','위상 암살자','#7FE8E8','⚔️',847000],
+    ['평행 대륙','이중 검사','#D07CFF','🪄',911000],
+    ['차원 폭풍','붕괴 술사','#B07CFF','⚔️',977000],
+    ['시공 용족','차원룡 기수','#4FE0C8','🐉',1045000],
+    ['균열의 심장','폭군의 후예','#FF6AA8','👁️',1116000],
+    ['다차원 왕좌','시공 지배신','#9FE8FF','⏳',1189000],
+    ['천상 성채','성전 기사단장','#FFE9A0','🕊️',1265000],
+    ['태양 신전','황금 성기사','#FFB347','☀️',1343000],
+    ['천칭의 전당','심판관','#FFF0B0','⚖️',1423000],
+    ['구름 왕국','천공 발키리','#8FD8FF','🪶',1506000],
+    ['천둥 신전','뇌명 전사','#6FC8FF','⚡',1591000],
+    ['신성한 날개','대천사','#FFFFFF','👼',1679000],
+    ['달빛 성소','은월 신관','#BFD8FF','🌙',1769000],
+    ['하늘의 옥좌','신계 성왕','#FFE27A','👑',1861000],
+    ['공허의 나락','망령왕','#9A7AE8','🌑',1956000],
+    ['심연의 낙원','사신','#8A6AFF','💀',2053000],
+    ['침묵의 예언','공허 예언자','#B08CFF','🌘',2153000],
+    ['태고의 마왕성','마왕','#6A4AC0','👹',2255000],
+    ['공허 거신','심연 거신','#7A4AD8','🗿',2359000],
+    ['어둠의 제국','공허 대제','#C9A6FF','🕳️',2466000],
+    ['종말의 공허','절대자','#FFFFFF','⚫',2575000],
+    ['창세의 새벽','사도','#FFF6D8','✨',2687000],
+    ['빛의 신전','건축가','#FFE9A0','🧊',2801000],
+    ['성광 기사단','빛기사','#FFF2C0','🔆',2917000],
+    ['창조의 샘','창조자','#FFE9A0','🌟',3036000],
+    ['천상 군단','천사장','#FFD37A','👼',3157000],
+    ['태초의 옥좌','태초신','#FFFFFF','👑',3281000],
+    ['용암 계곡','마그마 투사','#FF6A2A','🔥',3407000],
+    ['화산 검무','화산 검객','#FF8A3D','⚔️',3535000],
+    ['불꽃 왕국','용암 대공','#FFB347','🌋',3666000],
+    ['화룡의 둥지','화룡왕','#FFD24A','🐉',3799000],
+    ['얼음 궁전','빙정 기사','#8FE3FF','❄️',3935000],
+    ['극광의 빙원','극광 마도사','#7FE8C8','🌌',4073000],
+    ['설원 사냥터','서리 사냥꾼','#BFE9FF','🏹',4213000],
+    ['빙하 왕좌','빙하 여왕','#E6F6FF','👑',4356000],
+    ['태엽 도시','태엽 정비사','#C98B4B','⚙️',4501000],
+    ['증기 공장','증기 기관병','#D9A05A','🛠️',4649000],
+    ['기어 요새','기어 폭격병','#E8B33A','💥',4799000],
+    ['기계 신전','기계도시 지배자','#FFD37A','🏭',4951000],
+    ['해저 유적','해저 창병','#4FE0C8','🔱',5106000],
+    ['산호 궁전','산호 술사','#FF8FB0','🪸',5263000],
+    ['심해 해구','심해 기사단장','#5FB8FF','🐚',5423000],
+    ['아틀란티스 왕궁','해왕','#7FE8FF','👑',5585000],
+    ['혈월 숲','혈월 추적자','#FF4A5A','🌙',5749000],
+    ['붉은 달 계곡','저주받은 사냥꾼','#C02A3A','🏹',5916000],
+    ['핏빛 제단','핏빛 드루이드','#FF6A8A','🩸',6085000],
+    ['늑대왕의 성역','혈월 늑대왕','#FF2A3A','🐺',6257000],
+    ['용의 둥지','용골 채집가','#E8D8B0','🦴',6431000],
+    ['공룡의 계곡','공룡 기수','#D9A05A','🦖',6607000],
+    ['뼈도끼 부족','뼈날 도끼병','#F0E0C0','🪓',6786000],
+    ['협곡의 용왕궁','협곡 용왕','#FFB347','🐲',6967000],
     ['황금 천공섬','황금 채굴꾼','#FFD24A','⛏️',7151000],
-    ['황금 천공섬','천공 창기사','#FFF0B0','🪶',7337000],
-    ['황금 천공섬','금빛 수호자','#FFE27A','🛡️',7525000],
-    ['황금 천공섬','천공섬의 황제','#FFE9A0','👑',7716000],
-    ['번개 폭풍 산맥','벼락 창병','#FFE04A','⚡',7909000],
-    ['번개 폭풍 산맥','폭풍 소환사','#6FC8FF','🌩️',8105000],
-    ['번개 폭풍 산맥','뇌전 무사','#8AD6FF','🗡️',8303000],
-    ['번개 폭풍 산맥','폭풍 산맥의 뇌제','#FFF06A','🌪️',8503000],
-    ['별빛 도서관·천문대','별의 사서','#8FA8FF','📖',8706000],
-    ['별빛 도서관·천문대','천체 마도사','#B48CFF','🔭',8911000],
-    ['별빛 도서관·천문대','황도 관측자','#9FC8FF','✨',9119000],
-    ['별빛 도서관·천문대','별빛 현자','#C9D8FF','🌠',9329000],
-    ['무한의 회랑','거울 파수꾼','#BFE9FF','🪞',9541000],
-    ['무한의 회랑','시공 반사자','#C8E8FF','💠',9756000],
-    ['무한의 회랑','무한 회랑의 지배자','#FFFFFF','♾️',9973000]
+    ['하늘 창기병단','천공 창기사','#FFF0B0','🪶',7337000],
+    ['금빛 성채','금빛 수호자','#FFE27A','🛡️',7525000],
+    ['천공 제국','천공 황제','#FFE9A0','👑',7716000],
+    ['뇌운 산맥','벼락 창병','#FFE04A','⚡',7909000],
+    ['폭풍의 탑','폭풍 소환사','#6FC8FF','🌩️',8105000],
+    ['번개의 검당','뇌전 무사','#8AD6FF','🗡️',8303000],
+    ['천둥 산맥','뇌제','#FFF06A','🌪️',8503000],
+    ['별빛 서고','별의 사서','#8FA8FF','📖',8706000],
+    ['천문대 탑','천체 마도사','#B48CFF','🔭',8911000],
+    ['황도 관측소','황도 관측자','#9FC8FF','✨',9119000],
+    ['성도 도서관','별빛 현자','#C9D8FF','🌠',9329000],
+    ['거울 회랑','거울 파수꾼','#BFE9FF','🪞',9541000],
+    ['반사 궁전','시공 반사자','#C8E8FF','💠',9756000],
+    ['무한의 왕좌','무한 회랑 지배자','#FFFFFF','♾️',9973000]
   ];
   let mul=CIV[CIV.length-1].mul;
   for(let k=0;k<NEW.length;k++){
@@ -5419,7 +5434,7 @@ function civ(){ return CIV[Math.min(S.reborn.n||0, CIV.length-1)]; }
 function nextCiv(){ const n=(S.reborn.n||0)+1; return n<CIV.length? CIV[n] : null; }
 /* 문명 발전 비용 (v16.12.12) : 스테이지 코인 곡선으로 계산 → 모든 구간에서 약 1.6분치 사냥.
    기존에는 몬스터 체력 밴드(DPS 비례)에 묶여 후반 코인 수급이 요구 레벨 비용을 따라가지 못했다. */
-const COIN_GROW_DAMP=Math.log(1.04)/Math.log(1.06);   /* 1.06^(DAMP) ≈ 1.04 : 스테이지당 코인 성장 */
+const COIN_GROW_DAMP=Math.log(1.05)/Math.log(1.06);   /* v16.12.13 : 스테이지당 코인 성장 1.04 → 1.05 (골드 수급 대폭 상향) */
 const COIN_EARLY_K=0.5;
 const COIN_CAP=1e280;
 function coinUnit(stage){
@@ -5456,9 +5471,11 @@ const LEGACY=[
   {id:'atk',  name:'야성의 힘',   mark:'⚔️', per:.03, max:3150000, fmt:function(v){ return '공격력 +'+Math.round(v*100)+'%'; }, sub:'연구할수록 강해지는 기본 공격력'},
   {id:'crit', name:'사냥꾼의 눈', mark:'🎯', per:1.0, max:2520000, fmt:function(v){ const ex=Math.max(0,Math.round(v)-95); return '치명타 +'+Math.round(v)+'%'+(ex>0?(' (95% 초과 '+ex+'%p → 치명타 피해 +'+(ex*3)+'%)'):' (95% 초과 시 1%당 치명타 피해 +3%)'); }, sub:'치명타 확률 상한 95% · 초과분은 치명타 피해로 전환'},
   {id:'boss', name:'보스 사냥',   mark:'👹', per:.04, max:2520000, fmt:function(v){ return '보스 피해 +'+Math.round(v*100)+'%'; }, sub:'보스에게 주는 피해 증가'},
-  {id:'coin', name:'풍요의 축복', mark:'🦴', per:.05, max:2520000, fmt:function(v){ return '코인 획득 +'+Math.round(v*100)+'%'; }, sub:'코인· 다이아 수급이 늘어난다'},
+  {id:'coin', name:'풍요의 축복', mark:'🦴', per:.01, max:2520000, fmt:function(v){ return '코인 획득 +'+Math.round(v*100)+'%'; }, sub:'코인 수급이 늘어난다'},
   {id:'off',  name:'시간의 가호', mark:'⏳', per:.08, max:1890000, fmt:function(v){ return '오프라인 보상 +'+Math.round(v*100)+'%'; }, sub:'자리를 비운 동안의 보상 증가'}
 ];
+const LEG_RESET_COST=30000;   /* v16.12.13 : 문명 연구 전체 초기화 비용 (💎 30,000 · 사용 포인트 전액 반환) */
+let legResetArm=0;
 function legacyState(){
   if(!S.legacy || typeof S.legacy!=='object') S.legacy={pts:0, spent:{atk:0,crit:0,boss:0,coin:0,off:0}};
   if(!S.legacy.spent || typeof S.legacy.spent!=='object') S.legacy.spent={atk:0,crit:0,boss:0,coin:0,off:0};
@@ -5473,18 +5490,58 @@ function legacyBonus(id){
   return t? legacyLv(id)*t.per : 0;
 }
 function legacyGain(){
-  /* v16.12.12 : 문명 발전 연구 보상 대폭 상향 (약 2.5배) */
-  return Math.max(4, Math.round((S.bestStage||1)/12) + (S.reborn.n||0)*10 + 3);
+  /* v16.12.13 : 문명 발전 연구 포인트 지급량 하향 (과다 지급 완화) */
+  return Math.max(2, Math.floor((S.bestStage||1)/40) + (S.reborn.n||0)*4 + 1);
 }
-function legacyBuy(id){
+function legacyBuy(id, hold){
   const t=LEGACY.find(function(x){ return x.id===id; });
   if(!t) return false;
   const L=legacyState();
-  if((L.spent[id]||0)>=t.max){ toast('이미 최대치예요'); return false; }   /* v16.12.8 : MAX 도달 확인을 포인트 검사보다 먼저 */
-  if(L.pts<=0){ toast('연구 포인트가 부족해요'); return false; }
+  if((L.spent[id]||0)>=t.max){ if(!hold) toast('이미 최대치예요'); return false; }   /* v16.12.8 : MAX 도달 확인을 포인트 검사보다 먼저 */
+  if(L.pts<=0){ if(!hold) toast('연구 포인트가 부족해요'); return false; }
   L.pts--; L.spent[id]=(L.spent[id]||0)+1;
-  recalc(); save(); sfx('gem');
+  recalc();
+  if(hold){   /* v16.12.13 : 꾹 누르기 가속 중 — 저장·효과음은 손을 뗄 때 한 번 */
+    HOLD.n=(HOLD.n||0)+1;
+    if((HOLD.n&3)===0) sfx('gem');
+    return true;
+  }
+  save(); sfx('gem');
   return true;
+}
+/* v16.12.13 : 문명 연구 초기화 — 사용한 연구 포인트 전액 반환 */
+function resetLegacy(){
+  const L=legacyState();
+  let tot=0;
+  LEGACY.forEach(function(t){ tot+=Math.max(0, Number(L.spent[t.id])||0); });
+  if(tot<=0){ toast('초기화할 문명 연구가 없어요'); return false; }
+  const have=gemBal();
+  if(!(have>=LEG_RESET_COST)){ toast('💎 다이아 '+comma(LEG_RESET_COST)+'개가 필요해요'); return false; }
+  S.gems=have-LEG_RESET_COST;
+  LEGACY.forEach(function(t){ L.spent[t.id]=0; });
+  L.pts=Math.max(0,Number(L.pts)||0)+tot;
+  recalc(); save(); pulseChip('chipGem'); sfx('level');
+  toast('♻️ 문명 연구 초기화 · 연구 +'+comma(tot)+'P 반환');
+  return true;
+}
+/* 꾹 누르는 동안 문명 발전 시트를 통째로 다시 그리지 않고 해당 줄·포인트만 갱신 */
+function legHoldRefresh(btn){
+  try{
+    const body=$('bsBody'); if(!body || !btn) return;
+    const id=btn.getAttribute('data-id');
+    const t=LEGACY.find(function(x){ return x.id===id; }); if(!t) return;
+    const lv=legacyLv(id), onMax=lv>=t.max, can=legacyPts()>0&&!onMax;
+    const head=body.querySelector('.legHead b'); if(head) head.textContent=comma(legacyPts())+'P';
+    const vals=body.querySelectorAll('.cvVals b'); if(vals && vals.length>=4) vals[3].textContent=fmtS(legacyPts())+'P';
+    const row=btn.closest('.legRow');
+    if(row){
+      const em=row.querySelector('.lname em'); if(em) em.textContent='Lv.'+comma(lv)+'/'+comma(t.max);
+      const sub=row.querySelector('.lsub'); if(sub) sub.textContent=t.fmt(lv*t.per)+' · '+t.sub;
+    }
+    btn.classList.toggle('no',!can);
+    if(onMax){ btn.disabled=true; btn.setAttribute('aria-disabled','true'); btn.textContent='MAX'; }
+    else { btn.disabled=false; btn.removeAttribute('aria-disabled'); btn.textContent='+1P'; }
+  }catch(e){}
 }
 /* ---------------- 전사 레벨 (EXP) ---------------- */
 function lvState(){
@@ -5526,17 +5583,8 @@ function lvBanner(sub){
   }catch(e){}
 }
 function onLevelUp(from,to){
-  let gems=0, tk=0;
-  for(let i=from;i<=to;i++){
-    if(i%5===0) gems+=6+Math.floor(i/5)*4;       /* 5레벨마다 다이아(소량) */
-    /* v16.1 : 레벨업으로 던전 티켓을 주지 않는다 (하루 6장 고정) */
-  }
-  if(gems>0) addGems(gems);
-  if(tk>0){ tickAdd('g',tk); tickAdd('x',tk); }
-  let sub='Lv.'+to+' 달성';
-  if(gems>0) sub+=' · 💎'+gems;
-  if(tk>0) sub+=' · 🎫+'+tk;
-  lvBanner(sub);
+  /* v16.12.13 : 일반 스테이지 다이아 획득 제거 — 레벨업 다이아 보상 폐지 */
+  lvBanner('Lv.'+to+' 달성');
   recalc(); save();
   if(typeof updateHUD==='function'){ try{ updateHUD(); }catch(e){} }
 }
@@ -5930,14 +5978,7 @@ function sprRebuildTex(){
       }catch(e){}
     })(ks[i]);
   }
-  /* v16.12.7 : 신규 몬스터 아틀라스 — 한 장만 받아서 30종으로 잘라 SPR_SRC 에 넣는다 */
-  try{
-    v127LoadAtlas('art/atlas_newmon.webp', function(im){
-      for(const k in V127_META.mon){
-        try{ SPR_SRC[k]=v127Slice(im, V127_META.mon[k]); SPR_DONE++; sprBuildOne(k); }catch(e){ SPR_DONE++; }
-      }
-    });
-  }catch(e){}
+  /* v16.12.13 : 신규 몬스터 아틀라스 로드는 V127_META·V127_ATLAS 선언 뒤로 이동 (기존 위치는 TDZ 로 조용히 실패 → 폴백 바디로만 그려짐) */
 })();
 /* 스프라이트가 있으면 그린다 (좌표계 : 발밑 원점, 위쪽이 -y) */
 function sprDraw(g, kind, oy, rot, alpha){
@@ -6405,20 +6446,23 @@ function uniqueRelics(){
   for(const id in S.items){ if(S.items[id]>0 && ITEMS[id]) n++; }
   return n;
 }
+/* v16.12.13 : 유물은 레벨 제한이 없는 대신 레벨당 스탯 상승폭을 크게 둔화 (25% → 3%/Lv) · 다이아 획득% 제거 */
+const RELIC_LV_K=.03;
+function relicLvK(lv){ return 1+RELIC_LV_K*Math.max(0,(Number(lv)||1)-1); }
 function itemBonus(){
-  let atk=0, hp=0, crit=0, coin=0, meat=0;
+  let atk=0, hp=0, crit=0, coin=0, cdmg=0;
   for(const id in S.items){
     const it=ITEMS[id]; if(!it) continue;
     const lv=S.items[id]||1;
-    const k=1+.25*(lv-1);
+    const k=relicLvK(lv);
     atk+=(it.atk||0)*k;
     hp+=(it.hp||0)*k;
     crit+=(it.crit||0)*k;
     coin+=(it.coin||0)*k;
-    meat+=(it.meat||0)*k;
+    cdmg+=(it.cdmg||0)*k;
   }
   const codex=1+.015*uniqueRelics();
-  return {atk:atk*codex, hp:hp*codex, crit:crit, coin:coin, meat:meat};
+  return {atk:atk*codex, hp:hp*codex, crit:crit, coin:coin, cdmg:cdmg};
 }
 function weaponMulOf(id){
   const w=WEAPONS.find(function(x){ return x.id===id; })||WEAPONS[0];
@@ -6483,11 +6527,11 @@ function recalc(){
   G.critRaw=rawCrit;
   G.critOver=Math.max(0, rawCrit-95);
   G.critOverDmg=G.critOver*3;
-  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100;
+  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100;   /* v16.12.13 : 유물·장신구 치명타 피해 */
   G.buildSpd=bb.spd; G.buildCrit=bb.crit; G.buildSkill=1+bb.skill; G.buildCdr=bb.cdr;
   G.syn=syn; G.synDmg=1+syn.dmg;
   G.skillDmg=G.buildSkill*G.synDmg*G.statSkill;
-  G.accSpd=ab.spd; G.accCrit=ab.crit; G.accCoin=ab.coin; G.accMeat=ab.meat;
+  G.accSpd=ab.spd; G.accCrit=ab.crit; G.accCoin=ab.coin; G.accCdmg=ab.cdmg;
   G.accBoss=ab.boss; G.accExp=ab.exp;
   G.campHeal=(S.reborn.n>=3 && S.camp.lv>0) ? (.004+.0015*S.camp.lv) : 0;
   G.campHeal*= (1+(G.rb-1)*.02);
@@ -6499,7 +6543,7 @@ function recalc(){
   G.compDps=G.atk*_cpb.dps;
   G.dps=G.atk*G.spdTotal*(1+G.crit/100*(G.critMul-1))+G.turretDps+G.compDps;
   G.coinMul=(typeof civCoinMul==='function'?civCoinMul(S.reborn.n||0):(1+.4*(S.reborn.n||0)))*(1+.02*(S.tower.atk||0))*(1+.03*(S.raid.relics||0))*(1+b.coin)*(1+ab.coin/100)*G.legCoin*G.statCoin;
-  G.meatMul=(1+b.meat)*(1+ab.meat/100)*G.legCoin;
+  G.meatMul=1;   /* v16.12.13 : 다이아 획득 % 곱연산 전면 제거 (보상 meat 는 고정 환산만) */
   G.cb=G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1;
   G.cp=cpOf(G.cb);
   if(S.hp<=0 || S.hp>G.maxHp) S.hp=G.maxHp;
@@ -6553,10 +6597,11 @@ function monDmg(stage){
   return base;
 }
 /* v15.3 : 스테이지 몬스터 코인 드롭 +22% (전투 템포가 느려진 만큼 파밍 체감을 올린다) */
+const COIN_HUNT_MULT=3;   /* v16.12.13 : 일반 사냥 코인 ×3 대폭 상향 */
 function monCoin(stage){
   /* v16.12.12 : 코인 수급량 상향 — 몬스터 체력 밴드(DPS 비례) 대신 스테이지 코인 곡선(coinUnit) 기준.
-     약한 전사도 스테이지 값을 받아 빠르게 따라잡고, 강한 전사는 더 빨리 잡아 더 많이 법니다. */
-  return Math.max(9, Math.round(coinUnit(stage)));
+     v16.12.13 : 스테이지 코인 성장 1.05 + 사냥 코인 ×3 — 공격력 강화가 막히지 않게. */
+  return Math.max(9, Math.round(coinUnit(stage)*COIN_HUNT_MULT));
 }
 function monMeat(stage){ return 1+Math.floor(stage/4); }
 function bossHp(stage){
@@ -7115,8 +7160,8 @@ function refreshQuestBar(){
 }
 /* ---------------- 뷰 좌표 ---------------- */
 const V={W:380,H:280,S:1,GY:224,PX:100,READY:false,BT:0};
-/* v15.1 : 기본 전투 템포를 차분하게 (×1 은 리드미컬, ×2 는 경쾌) */
-const PACE=.78;
+/* v16.12.13 : 본편 상시 공속 지연(PACE .78) 제거 — 던전과 같은 1.00배속(표시 공격속도 그대로) */
+const PACE=1;
 /* v16.4.6 : 전투 로직은 '실제 시간' 고정 스텝으로 돌린다.
    예전에는 프레임 dt 를 .08 초로 잘라 써서, 화면이 무거울 때(서랍 닫힘 = 캔버스가 커서 느림)
    게임 시간이 실제 시간보다 느리게 흘렀다 → 서랍 열림/닫힘 속도 차이의 원인.
@@ -7512,9 +7557,7 @@ function killMonster(m){
   addText(m.x, V.GY-70*V.S*m.scale, '+'+fmtS(c), false, '#FFD98A');
   loot(m.x, V.GY-30*V.S, 'coin');
   sfx('coin');
-  if(Math.random()<.45) loot(m.x+rnd(-8,8), V.GY-24*V.S, 'meat');
-  const mt=Math.random()<.35?monMeat(S.stage):0;
-  if(mt>0) addMeat(mt);
+  /* v16.12.13 : 일반 스테이지 다이아 드랍 0 — 고기→다이아 환산 드랍 제거 (코인·무기만) */
   if(Math.random()<.013){
     const t=Math.min(SUMMON_CAP_TIER, dropTierByStage(S.stage), maxDropTier());   /* v16.12.7 : 소환 레벨·보유 티어 상한 연결 */
     const dw=WEAPONS[t-1];
@@ -7572,7 +7615,9 @@ function killBoss(m){
   S.hp=Math.min(G.maxHp, S.hp+G.maxHp*.55);
   shakeIt(12); flashIt(.5);
   sfx('level'); sfx('gem');
-  R.spawnT=1.4;
+  /* v16.12.13 : 스테이지 전환 즉시 다음 스테이지 전투 — 보스 처치 후 1.4초 스폰 멈춤 제거 */
+  R.spawnT=.1;
+  R.atkT=Math.min(R.atkT||0,.15);
   // ── 보스 드랍 : 🦴 코인 + 💎 다이아 + 확률 무기 ──
   let dropText=farmMode ? ('🔁 파밍 · 스테이지 '+st+' 계속') : ('스테이지 '+S.stage+' · '+stageName(S.stage));
   /* v16.7.1 : 보스 드랍 = 무기 20% · 목걸이 10% · 반지 10% (꽝 60%), 티어는 스테이지 구간 고정 */
@@ -7607,7 +7652,7 @@ function killBoss(m){
   /* v15 : 스테이지 이동은 카드에서 바로 보이므로 토스트를 띄우지 않는다 (다른 안내가 묻히지 않게) */
   save();
   refreshRebDot();
-  try{ stageWalkStart(st); }catch(e){}   /* v16.12.7 : 1초 걷기 + 배경 스크롤 전환 */
+  try{ preloadStageArt(S.stage); }catch(e){}   /* v16.12.13 : 다음 스테이지 테마 아트 미리 불러오기 (걷기 연출은 만들기 전으로 롤백) */
 }
 /* v15 : 사망 처리 — 전 스테이지로 후퇴, 같은 스테이지에서 2번+ 죽으면 반복 파밍 전환 */
 function dieState(){
@@ -9284,30 +9329,35 @@ function mergeBatch(){
 function summonWeapons(n){
   const out=[];
   const maxT=maxSummonTier();
-  const tiers=[];
-  for(let i=0;i<n;i++) tiers.push(rollGradeTier(maxT));
-  /* 보장 : 10회 → 고급+, 30회 → 희귀+ 1개
-     v16.11.0 : 예전에는 maxT(36) 전체에서 골라 Lv.7 에서도 불멸·태초가 확정으로 나왔다
-     → 현재 소환 레벨에서 해금된 등급 안에서만 고른다. */
-  const minG=n>=30?3:(n>=10?2:0);
-  if(minG>0){
-    let best=0;
-    for(let i=0;i<tiers.length;i++) best=Math.max(best,gradeOfTier(tiers[i]));
-    const maxG=Math.min(summonUnlockedGrade(summonLevel()), gradeOfTier(maxT));
-    const needG=Math.min(minG, maxG);
-    if(best<needG && maxG>=needG){
-      const pool=[];
-      for(let t=1;t<=maxT;t++){ const g=gradeOfTier(t); if(g>=needG && g<=maxG) pool.push(t); }
-      if(pool.length) tiers[tiers.length-1]=pick(pool);
+  /* v16.12.13 : 30회 단위 배치로 처리 — 300회 소환도 30회×10번과 똑같이 보장 10개 + 배치마다 소환 레벨업 반영 */
+  let left=n, upSum=0, guard=0;
+  while(left>0 && guard++<2000){
+    const b=Math.min(left,30); left-=b;
+    const tiers=[];
+    for(let i=0;i<b;i++) tiers.push(rollGradeTier(maxT));
+    /* 보장 : 10회 → 고급+, 30회 → 희귀+ (배치마다 1개)
+       v16.11.0 : 현재 소환 레벨에서 해금된 등급 안에서만 고른다. */
+    const minG=b>=30?3:(b>=10?2:0);
+    if(minG>0){
+      let best=0;
+      for(let i=0;i<tiers.length;i++) best=Math.max(best,gradeOfTier(tiers[i]));
+      const maxG=Math.min(summonUnlockedGrade(summonLevel()), gradeOfTier(maxT));
+      const needG=Math.min(minG, maxG);
+      if(best<needG && maxG>=needG){
+        const pool=[];
+        for(let t=1;t<=maxT;t++){ const g=gradeOfTier(t); if(g>=needG && g<=maxG) pool.push(t); }
+        if(pool.length) tiers[tiers.length-1]=pick(pool);
+      }
     }
+    for(let i=0;i<tiers.length;i++){
+      const t=tiers[i], w=WEAPONS[t-1];
+      const before=S.weapon.count[w.id]||0;
+      addWeapon(w.id,1);
+      out.push({kind:'weapon', item:w, tier:t, grade:gradeOfTier(t), isNew:before===0, prev:before, now:before+1, dup:before>0});
+    }
+    upSum+=addSummonExp(summonExpGain(b));
   }
-  for(let i=0;i<tiers.length;i++){
-    const t=tiers[i], w=WEAPONS[t-1];
-    const before=S.weapon.count[w.id]||0;
-    addWeapon(w.id,1);
-    out.push({kind:'weapon', item:w, tier:t, grade:gradeOfTier(t), isNew:before===0, prev:before, now:before+1, dup:before>0});
-  }
-  out.lvup=addSummonExp(summonExpGain(n));
+  out.lvup=upSum;
   S.st.summons=(S.st.summons||0)+n;
   S.pulls=(S.pulls||0)+n;
   prog('pull', n);
@@ -9330,36 +9380,40 @@ function pullWeapon(count){
 function summonExpGain(n){ return Math.max(1, Math.round(n*2.5*(1+(G.accExp||0)/100))); }
 function summonAcc(n){
   const out=[];
-  const lv=GLEVEL.acc();
-  const rs=[];
-  for(let i=0;i<n;i++) rs.push(rollAccRarity(lv));
-  /* v16.11.0 : 10회 영웅+ / 30회 전설+ 확정이 소환 레벨 해금을 무시해 Lv.1 에서도 영웅·전설이 나왔다
-     → 지금 해금된 최고 등급을 넘지 않게 보정한다 (해금 전이면 해금된 최고 등급까지). */
-  const maxG=Math.min(summonUnlockedGrade(lv), ACC_RAR_GRADE.length);
-  const minR=Math.min(n>=30?5:(n>=10?4:0), maxG);
-  if(minR>0){
-    let best=0; for(let i=0;i<rs.length;i++) best=Math.max(best,rs[i]);
-    if(best<minR){
-      const pool=[]; for(let g=1;g<=maxG;g++) if(g>=minR) pool.push(g);
-      rs[rs.length-1]=pool.length?pick(pool):minR;
+  /* v16.12.13 : 30회 단위 배치 처리 — 300회도 30회×10회와 동일한 보장 개수·레벨업 반영 */
+  let left=n, upSum=0, guard=0;
+  while(left>0 && guard++<2000){
+    const b=Math.min(left,30); left-=b;
+    const lv=GLEVEL.acc();
+    const rs=[];
+    for(let i=0;i<b;i++) rs.push(rollAccRarity(lv));
+    /* v16.11.0 : 지금 해금된 최고 등급을 넘지 않게 보정한다 (10회 영웅+ · 30회 전설+). */
+    const maxG=Math.min(summonUnlockedGrade(lv), ACC_RAR_GRADE.length);
+    const minR=Math.min(b>=30?5:(b>=10?4:0), maxG);
+    if(minR>0){
+      let best=0; for(let i=0;i<rs.length;i++) best=Math.max(best,rs[i]);
+      if(best<minR){
+        const pool=[]; for(let g=1;g<=maxG;g++) if(g>=minR) pool.push(g);
+        rs[rs.length-1]=pool.length?pick(pool):minR;
+      }
     }
+    for(let i=0;i<rs.length;i++){
+      const type=Math.random()<.5?'neck':'ring';
+      const all=accDef(type).items;
+      const g=ACC_RAR_GRADE[clamp(rs[i],1,ACC_RAR_GRADE.length)-1]||1;
+      let pool=all.filter(function(it){ return it.grade===g; });
+      if(!pool.length) pool=all.filter(function(it){ return it.grade<=g; });
+      if(!pool.length) pool=all;
+      const it=pick(pool);
+      const a=accState(type);
+      const had=a.count[it.id]||0;
+      addAcc(type,it.id,1);
+      codexReg('acc', it.id);
+      out.push({kind:'acc', type:type, item:it, rar:it.grade, isNew:had===0, prev:had, now:had+1, dup:had>0});
+    }
+    upSum+=addGachaExp('acc',summonExpGain(b));
   }
-  for(let i=0;i<rs.length;i++){
-    const type=Math.random()<.5?'neck':'ring';
-    const all=accDef(type).items;
-    /* v16.5.9 : 뽑기 확률 칸(1~8) → 실제 등급(일반·희귀·영웅·전설·신화·초월·불멸·태초) */
-    const g=ACC_RAR_GRADE[clamp(rs[i],1,ACC_RAR_GRADE.length)-1]||1;
-    let pool=all.filter(function(it){ return it.grade===g; });
-    if(!pool.length) pool=all.filter(function(it){ return it.grade<=g; });
-    if(!pool.length) pool=all;
-    const it=pick(pool);
-    const a=accState(type);
-    const had=a.count[it.id]||0;
-    addAcc(type,it.id,1);
-    codexReg('acc', it.id);
-    out.push({kind:'acc', type:type, item:it, rar:it.grade, isNew:had===0, prev:had, now:had+1, dup:had>0});
-  }
-  out.lvup=addGachaExp('acc',summonExpGain(n));
+  out.lvup=upSum;
   S.pulls=(S.pulls||0)+n;
   prog('pull', n);
   recalc(); save();
@@ -9385,27 +9439,33 @@ function relicPool(){
 }
 function summonRelics(n){
   const out=[];
-  const lv=GLEVEL.relic();
-  const rs=[];
-  for(let i=0;i<n;i++) rs.push(rollRelicRarity(lv));
-  /* v16.12.7 : 10·30회 보장도 해금된 최고 등급을 넘지 않는다 */
-  const maxR=relicMaxRarity(lv);
-  const minR=Math.min(maxR, n>=30?4:(n>=10?3:0));
-  if(minR>0){
-    let best=0; for(let i=0;i<rs.length;i++) best=Math.max(best,rs[i]);
-    if(best<minR) rs[rs.length-1]=minR;
+  /* v16.12.13 : 30회 단위 배치 처리 — 300회도 30회×10회와 동일한 보장 개수·레벨업 반영 */
+  let left=n, upSum=0, guard=0;
+  while(left>0 && guard++<2000){
+    const b=Math.min(left,30); left-=b;
+    const lv=GLEVEL.relic();
+    const rs=[];
+    for(let i=0;i<b;i++) rs.push(rollRelicRarity(lv));
+    /* v16.12.7 : 10·30회 보장도 해금된 최고 등급을 넘지 않는다 */
+    const maxR=relicMaxRarity(lv);
+    const minR=Math.min(maxR, b>=30?4:(b>=10?3:0));
+    if(minR>0){
+      let best=0; for(let i=0;i<rs.length;i++) best=Math.max(best,rs[i]);
+      if(best<minR) rs[rs.length-1]=minR;
+    }
+    for(let i=0;i<rs.length;i++){
+      let pool=POOL.all.filter(function(it){ return it.rar===rs[i]; });
+      if(!pool.length) pool=POOL.all.filter(function(it){ return it.rar<=rs[i]; });
+      if(!pool.length) pool=POOL.all;
+      const it=pick(pool);
+      const had=S.items[it.id]||0;
+      S.items[it.id]=had+1;
+      codexReg('rl', it.id);
+      out.push({kind:'relic', item:it, rar:it.rar, isNew:had===0, prev:had, now:had+1, dup:had>0, cat:it.cat});
+    }
+    upSum+=addGachaExp('relic',summonExpGain(b));
   }
-  for(let i=0;i<rs.length;i++){
-    let pool=POOL.all.filter(function(it){ return it.rar===rs[i]; });
-    if(!pool.length) pool=POOL.all.filter(function(it){ return it.rar<=rs[i]; });
-    if(!pool.length) pool=POOL.all;
-    const it=pick(pool);
-    const had=S.items[it.id]||0;
-    S.items[it.id]=had+1;
-    codexReg('rl', it.id);
-    out.push({kind:'relic', item:it, rar:it.rar, isNew:had===0, prev:had, now:had+1, dup:had>0, cat:it.cat});
-  }
-  out.lvup=addGachaExp('relic',summonExpGain(n));
+  out.lvup=upSum;
   S.pulls=(S.pulls||0)+n;
   prog('pull', n);
   recalc(); save();
@@ -9568,12 +9628,10 @@ function offlineReward(){
   const stageK=1+Math.min(.20, Math.max(0,S.stage||1)/5000);
   let coins=Math.floor(monCoin(S.stage)*kps*sec*1.65*_lo);
   if(!isFinite(coins)||coins>1e300) coins=1e300;   /* v16.12.12 : 초후반 오프라인 코인 오버플로 방지 */
-  const meat=Math.floor(hours*(4+Math.max(0,S.stage||1)/450)*_lo);
-  const gems=Math.max(1, Math.floor(hours*20*stageK*_lo));
-  /* v16.5.4 : 고기→다이아로 합산 지급되므로 화면에도 💎 다이아 한 값으로 보여 준다 */
-  const dia=gems+meatDia(meat);
-  if(coins<10 && meat<1 && gems<1) return null;
-  return {sec:sec, coins:coins, meat:meat, gems:gems, dia:dia};
+  /* v16.12.13 : 오프라인 보상에서 다이아(고기→다이아 환산 포함) 전면 제거 — 🦴 코인만 */
+  const meat=0, gems=0, dia=0;
+  if(coins<10) return null;
+  return {sec:sec, coins:coins, meat:0, gems:0, dia:0};
 }
 /* ---------------- 던전 ---------------- */
 const DUN={
@@ -9582,22 +9640,22 @@ const DUN={
     desc:'반격이 없는 황금 맘모스가 30초간 버입니다. 입힌 피해에 비례해 💎 다이아를 획득합니다.'},
   tower:{id:'tower', name:'시련의 탑', emo:'🗼', cls:'t2',
     short:'층마다 보스 · 영구 공격력 보너스',
-    desc:'층마다 보스가 기다립니다. 클리어하면 💎 다이아와 <b>영구 공격력 보너스</b>를 얻고 다음 층이 열립니다. 열쇠 없이 도전할 수 있습니다.'},
+    desc:'층마다 보스가 기다립니다. 클리어하면 <b>영구 공격력 보너스</b>를 얻고 다음 층이 열립니다. 열쇠 없이 도전할 수 있습니다.'},
   raid:{id:'raid', name:'보스 토벌전', emo:'👹', cls:'t3',
-    short:'단계별 거대 보스 1:1 · 대량 다이아·유물',
-    desc:'거대 보스와 1:1로 대결합니다. 제한 시간 안에 처치하면 💎 다이아와 <b>영구 공격력 유물</b>을 획득합니다. 단계가 높을수록 보상이 커집니다.'},
+    short:'단계별 거대 보스 1:1 · 영구 공격력 유물',
+    desc:'거대 보스와 1:1로 대결합니다. 제한 시간 안에 처치하면 <b>영구 공격력 유물</b>을 획득합니다. 단계가 높을수록 보상이 커집니다.'},
   world:{id:'world', name:'월드 보스 레이드', emo:'🌋', cls:'t3',
-    short:'60초 집중 공격 · 누적 피해 25/50/75/100% 보상',
-    desc:'거대한 월드 보스가 60초간 버팁니다. 누적 피해 <b>25/50/75/100%</b>를 달성할 때마다 💎 다이아와 🔮 태고의 정수를 획득합니다. 보스도 약하게 반격합니다.'},
+    short:'60초 집중 공격 · 최고 누적 피해 기록',
+    desc:'거대한 월드 보스가 60초간 버팁니다. 누적 피해 <b>25/50/75/100%</b> 달성 기록이 남고 최고 누적 피해가 갱신됩니다. 보스도 약하게 반격합니다.'},
   trial:{id:'trial', name:'일일 시련의 탑', emo:'⏳', cls:'t2',
     short:'1일 1회 · 층마다 12초 연속 도전',
     desc:'하루 한 번 도전합니다. 층마다 보스가 등장하고 <b>12초</b> 안에 처치하면 다음 층으로 이어집니다. 도전이 끝나면 돌파한 층만큼 보상을 한꺼번에 정산하고, 다음 날은 최고 기록 근처 층에서 시작합니다.'},
   treasure:{id:'treasure', name:'보물 탐험', emo:'💎', cls:'t3',
-    short:'상자를 파괴할 때마다 보상 획득',
-    desc:'25초 동안 황금 상자를 공격합니다. 체력 1/3마다 상자가 열려 💎 다이아를 즉시 획득합니다. 세 상자를 모두 열면 추가 보상이 지급됩니다.'},
+    short:'상자를 파괴할 때마다 🦴 코인 획득',
+    desc:'25초 동안 황금 상자를 공격합니다. 체력 1/3마다 상자가 열려 🦴 코인을 즉시 획득합니다. 세 상자를 모두 열면 추가 보상이 지급됩니다.'},
   gold:{id:'gold', name:'골드 던전', emo:'🪙', cls:'t3',
-    short:'28초간 황금 보스 공략 · 단계 고정 🦴 코인',
-    desc:'단계별 황금 보스를 28초간 공격합니다. 단계마다 정해진 🦴 코인을 획득합니다(클리어 100% · 실패 시 피해 비율의 50%). 스테이지·데미지가 높아도 보상은 단계 값 그대로입니다.'},
+    short:'28초간 황금 보스 공략 · 대량 🦴 코인',
+    desc:'단계별 황금 보스를 28초간 공격합니다. <b>현재 스테이지 사냥 40마리분 × 단계 보너스(+8%/단계)</b>와 단계 고정 보상을 함께 획득합니다(클리어 100% · 실패 시 피해 비율의 50%).' },
   exp:{id:'exp', name:'경험치 던전', emo:'📘', cls:'t2',
     short:'25초간 경험치 결정 공략 · 단계 고정 전사 EXP',
     desc:'단계별 경험치 결정을 25초간 공격합니다. 단계마다 정해진 전사 EXP를 획득합니다(클리어 100% · 실패 시 피해 비율의 50%). 레벨·스테이지와 무관하게 단계 값 그대로입니다.'}
@@ -9656,7 +9714,14 @@ function v127CryBaseNew(){
   return _v127CryBase;
 }
 /* 단계별 고정 보상 (단계 T → 정해진 값 하나). v16.12.5 : 1~30단계 값은 그대로, 31~100단계는 같은 곱셈으로 이어진다 */
-function goldTierReward(t){ t=Math.max(1,Math.floor(Number(t)||1)); return dunSafeNum(1000*Math.pow(4,t-1)); }
+/* v16.12.13 : 골드 던전 중요성 대폭 상향 — 현재 스테이지 사냥 40마리분 × 단계 보너스(+8%/단계) + 단계 고정 보상 ×5 */
+function goldTierReward(t){
+  t=Math.max(1,Math.floor(Number(t)||1));
+  const fixed=1000*Math.pow(4,t-1);
+  const hunt=monCoin((typeof S!=='undefined'&&S&&S.stage)?S.stage:1)*40;
+  const tierBonus=1+0.08*Math.min(99999,t-1);
+  return dunSafeNum(fixed*5 + hunt*tierBonus);
+}
 function expTierReward(t){ t=Math.max(1,Math.floor(Number(t)||1)); return dunSafeNum(100*Math.pow(3.45,t-1)); }
 function cryTierReward(t){ t=Math.max(1,Math.floor(Number(t)||1)); return dunSafeNum(15*Math.pow(1.08,t-1)); }
 function cdState(){
@@ -9696,7 +9761,8 @@ function nextKeyMs(){
    이전에는 제한 시간보다 긴 피해량을 요구해 골드·경험치·승급전이 구조적으로 깨지지 않았다. */
 /* v16.6.0 : ⏳ 일일 시련의 탑 — 하루 1회 도전 · 층마다 보스 + 층 제한 시간 */
 const TRIAL_FLOOR_SEC=12;
-const TRIAL_HP_STEP=1.22;
+const TRIAL_HP_STEP=1.12;   /* v16.12.13 : 일일 시련의 탑 난이도 하향 — 층 체력 증가 1.22 → 1.12 */
+const TRIAL_ANCHOR_K=0.32;  /* v16.12.13 : 기준 체력 배율 0.55 → 0.32 (한 번에 약 10층 더 오를 수 있게) */
 const TRIAL_CAP=999999;   /* v16.12.7 : 무한 사다리 소프트 캡 */
 function trialDoneToday(){ return !!(S.trial && S.trial.lastDay===todayKey()); }
 function trialStartFloor(){ return Math.max(1,(Number(S.trial&&S.trial.best)||1)-5); }
@@ -9712,7 +9778,7 @@ function trialAnchor(){
   if(!(a>0) || !isFinite(a)){
     const dps=Math.max(20,G.dps||0);
     const best=clamp(Math.floor(Number(S.trial.best)||0),0,TRIAL_CAP);
-    a=dps*TRIAL_FLOOR_SEC*0.55/Math.pow(TRIAL_HP_STEP,Math.max(0,best-1));
+    a=dps*TRIAL_FLOOR_SEC*TRIAL_ANCHOR_K/Math.pow(TRIAL_HP_STEP,Math.max(0,best-1));
     if(!(a>0) || !isFinite(a)) a=800;
     S.trial.hpA=a;
     try{ save(); }catch(e){}
@@ -10308,15 +10374,14 @@ function tickDungeon(dt){
     const opened=3-D.chests;
     if(remain<= (3-opened-1)/3 && opened<3){
       D.chests--;
-      const tier2=S.treasure.best||0;
-      const g=addGems(150+Math.floor(Math.random()*101)+Math.floor(tier2/3)*10);   /* v16.7.1 : 상자마다 150~260💎 */
-      const m=Math.round(monMeat(S.stage)*4*(1+opened*.4));
-      addMeat(m);
-      D.loot.gems+=g; D.loot.meat+=m;   /* v16.4.6 : 코인 보상 제거 */
-      dtex(D.W*.5,D.H*.4,'🎁 +'+g+'💎',true);
-      for(let i=0;i<18;i++) dsparks(D.W*.5,D.H*.5,1,i%3===0?'#8AD6FF':'#FFD24A');
-      D.shake=Math.min(14,D.shake+6); sfx('gem');
-      toast('🎁 보물 상자 +💎'+g);
+      /* v16.12.13 : 보물 탐험 상자 다이아·고기 보상 제거 (코인만) */
+      const g=Math.max(1, Math.round(monCoin(S.stage)*(8+opened*4)));
+      addCoins(g);
+      D.loot.coins=(D.loot.coins||0)+g;
+      dtex(D.W*.5,D.H*.4,'🎁 +'+fmt(g)+'🦴',true);
+      for(let i=0;i<18;i++) dsparks(D.W*.5,D.H*.5,1,i%3===0?'#FFD24A':'#FFE9A0');
+      D.shake=Math.min(14,D.shake+6); sfx('coin');
+      toast('🎁 보물 상자 +🦴'+fmt(g));
       if(D.chests<=0 && D.hp<=0){ D.dead=true; D.end='win'; syncDunHud(); setTimeout(function(){ endDungeon(); },540); return; }
     }
   }
@@ -10395,14 +10460,9 @@ function trialSettleRun(){
   S.trial.lastDay=todayKey();
   S.trial.lastFloor=clearedN>0?topF:startF;
   S.trial.lastCleared=clearedN;
-  let fg=0;
-  for(let i=0;i<Math.min(clearedN,300);i++){
-    const fl=startF+i;
-    fg+=200+Math.min(200,Math.floor(fl*8));   /* v16.7.1 : 층당 200~400💎 */
-  }
-  const essN=clearedN>0?Math.max(1,Math.floor(clearedN/2)):0;   /* 🔮 태고의 정수 (v16.5.4 다이아 통일 → 💎 환산 합산) */
-  const newRecBonus=newRec?500:0;
-  const gems=fg+essN*30+newRecBonus;
+  /* v16.12.13 : 일일 시련의 탑 다이아·태고의 정수 보상 제거 — 🧿 고대 결정만 */
+  const fg=0, essN=0, newRecBonus=0;
+  const gems=0;
   const cryWant=clearedN>=3?Math.max(1,Math.floor(clearedN/3)):0;
   const cry=addCrystal(cryWant);
   let extra='';
@@ -10418,7 +10478,7 @@ function settleTrialQuit(){
   addGems(tr.gems);
   try{ recalc(); }catch(e){}
   save();
-  if(tr.clearedN>0) toast('⏳ '+tr.clearedN+'층 돌파 정산 · 💎+'+tr.gems+(tr.cry>0?' · 🧿+'+tr.cry:''));
+  if(tr.clearedN>0) toast('⏳ '+tr.clearedN+'층 돌파 정산'+(tr.cry>0?' · 🧿+'+tr.cry:''));
   else toast('⏳ 오늘의 시련 도전을 마쳤어요 · 다음 도전까지 '+trialLeftTxt());
 }
 function endDungeon(){
@@ -10447,7 +10507,7 @@ function endDungeon(){
     const _full=Math.round(480+Math.min(700,_dl*55))+(pct>=0.999?220:0);   /* v16.7.1 : DPS 비례 480~1,400💎 */
     const _newRec=dpsv>(S.dpsBest||0);
     gems=_newRec?_full:Math.min(420,Math.round(_full*0.3));
-    if(_newRec){ S.dpsBest=dpsv; extra='🎯 최고 DPS 갱신! 보상 ×1'; }
+    if(_newRec){ S.dpsBest=dpsv; extra='🎯 최고 DPS 갱신!'; }
     else extra=(S.dpsBest>0?('최고 DPS '+fmt(S.dpsBest)):'첫 DPS 기록!');
   } else if(mode==='promo'){
     if(cleared){
@@ -10562,6 +10622,9 @@ function endDungeon(){
       extra='보스 체력 '+(100-Math.round(pct*100))+'% 남음'+(_ix>0?' · ⚡ 패턴 차단 '+_ix+'회':'');
     }
   }
+  /* v16.12.13 : '모든 곳에서 다이아 획득 제거' — 모든 던전 보상에서 💎 다이아·고기(💎 환산)·태고의 정수(💎 환산) 제거.
+     던전 보상은 🦴 코인 / 📘 EXP / 🧿 고대 결정 / 영구 성장만 남긴다. */
+  gems=0; meat=0; ess=0; if(_trialTr){ _trialTr.gems=0; _trialTr.ess=0; }
   addGems(gems); if(coins>0) addCoins(coins); if(meat>0) addMeat(meat);
   if(cry>0 && mode!=='crystal') extra=(extra?extra+' · ':'')+'🧿 고대 결정 +'+cry;
   if(ess>0) addEssence(ess);
@@ -10575,13 +10638,13 @@ function endDungeon(){
       const _nx=Math.max(1,S.promo.tier||1);
       mailAdd({mark:'⚔️', kind:'promo', t:'승급전 '+pt+'단계 돌파!',
         m:'승급전 '+pt+'단계를 돌파했어요. 보상으로 받은 <b>영구 공격력 +2%</b>는 계속 쌓입니다. 다음은 <b>'+_nx+'단계</b>입니다.',
-        rw:{g:Math.min(3000,600+pt*30)}, days:10});   /* v16.7.1 : 승급 기념 다이아 상향 */
+        rw:{}, days:10});   /* v16.12.13 : 승급 기념 우편 다이아 보상 제거 */
       toast('📬 승급 기념 우편이 도착했어요!');
     }catch(e){}
   }
   D.result={gems:gems, coins:Math.floor(coins), meat:meat, ess:ess, exp:exp, cry:cry, pct:pct, cleared:cleared,
     trialCleared:_trialTr?_trialTr.clearedN:0, trialStart:_trialTr?_trialTr.startF:1, newRec:_trialTr?!!_trialTr.newRec:false,
-    trialEss:_trialTr?_trialTr.ess:0, trialCryWant:_trialTr?_trialTr.cryWant:0};
+    trialEss:0, trialCryWant:_trialTr?_trialTr.cryWant:0};
   recalc(); save();
   const body=$('dResBody');
   if(body){
@@ -10620,7 +10683,7 @@ function endDungeon(){
     } else if(mode==='gold'||mode==='exp'){
       const _tr=Math.max(1,D.tier|0);   /* v16.4.10 : 0단계 표기 방지 */
       h+='<div class="center" style="font-size:24px;margin:2px 0">'+(cleared?('🏆 '+_tr+'단계 클리어!'):('⏳ '+_tr+'단계 격파 실패'))+'</div>';
-      h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">'+(mode==='gold'?('단계 고정 보상 🦴 '+fmt(goldTierReward(_tr))+(cleared?'':' · 실패 시 피해 비율의 50%')):('단계 고정 보상 📘 '+fmt(expTierReward(_tr))+(cleared?'':' · 실패 시 피해 비율의 50%')))+'</div>';
+      h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">'+(mode==='gold'?('단계 보상 🦴 '+fmt(goldTierReward(_tr))+(cleared?'':' · 실패 시 피해 비율의 50%')):('단계 고정 보상 📘 '+fmt(expTierReward(_tr))+(cleared?'':' · 실패 시 피해 비율의 50%')))+'</div>';
     } else if(mode==='crystal'){
       const _ct=Math.max(1,D.tier|0);
       h+='<div class="center" style="font-size:24px;margin:2px 0">'+(cleared?('🧿 '+_ct+'단계 수호자 격파!'):('🧿 '+_ct+'단계 결정 채굴 완료'))+'</div>';
@@ -10630,9 +10693,9 @@ function endDungeon(){
       h+='<div class="center" style="font-size:24px;margin:2px 0">'+(cleared?'🏆 토벌 성공!':'💀 토벌 실패')+'</div>';
       h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">'+(cleared?('다음 단계: '+(Math.max(1,D.tier|0)+1)+'단계'):('화력이 모자랐어요 · '+Math.max(1,D.tier|0)+'단계부터 다시'))+'</div>';
     }
-    /* v16.5.4 : 💎 다이아 한 줄로 통일 (고기→다이아 환산분까지 합산 표기) */
+    /* v16.12.13 : 던전 다이아 보상 제거 — 다이아 줄은 값이 있을 때만 표시 */
     const diaGot=gems+meatDia(meat);
-    h+='<div class="dl"><b>💎 다이아</b><span class="gemc">+'+fmt(diaGot)+'</span>'+
+    h+='<div class="dl">'+(diaGot>0?('<b>💎 다이아</b><span class="gemc">+'+fmt(diaGot)+'</span>'):'')+
        (coins>0?'<b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(Math.floor(coins))+'</span>':'')+
        (ess>0?'<b>🔮 태고의 정수</b><span style="color:#CFA6FF">+'+ess+'</span>':'')+
        (exp>0?'<b>📘 전사 EXP</b><span style="color:#9EE8FF">+'+fmt(exp)+'</span>':'')+
@@ -12571,7 +12634,7 @@ function bgRocks(yBase, col, w, n, hBase, seed){
 /* v16.1 : 테마별 2D 셀 아트 배경 */
 const BG_IMG={};
 (function(){
-  ['jungle','volcano','snow','ruins','desert','temple','sky','abyss'].forEach(function(k){   /* v16.12.7 : 신규 15종은 아틀라스에서 지연 로드 */
+  ['jungle','volcano','snow','ruins','desert','temple','sky','abyss','camp'].forEach(function(k){   /* v16.12.7 : 신규 15종은 아틀라스에서 지연 로드 · v16.12.13 : camp(태고의 마을) 아트 보완 */
     try{ const im=new Image(); im.src=artPath('bg_'+k); BG_IMG[k]=im; }catch(e){}
   });
 })();
@@ -13799,12 +13862,10 @@ function drawHeroSprite(t){
   const _pose = swIm ? swPoseOf(n,swCut) : heroPose(swinging?sp:null, t, hk);
   curHeroArmTh=_pose.th||0;
   const WARt=weaponOf(S.weapon.eq).art;
-  const _pw=WALK.on?WALK.heroXf(t):null;
   ctx.save();
-  ctx.translate(V.PX+(_pw?_pw.dx:0),V.GY+(_pw?_pw.dy:0));
+  ctx.translate(V.PX,V.GY);   /* v16.12.13 : 걷기/이동 모션 없음 — 평소 제자리, 공격할 때만 팔 스윙 */
   ctx.scale(V.S,V.S);
-  if(_pw){ ctx.rotate(_pw.rot||0); ctx.scale(_pw.sx||1,_pw.sy||1); }
-  ctx.translate(0,bob+heroFootOf(hk)+(_pw?_pw.bob:0));   /* v16.4.10 : 발바닥을 지면선에 정확히 */
+  ctx.translate(0,bob+heroFootOf(hk));   /* v16.4.10 : 발바닥을 지면선에 정확히 */
   /* v16.4.7 : 몸통은 기울지 않는다 — 잘라 낸 실제 팔(heroX_arm)만 어깨 축으로 돌아간다. */
   ctx.lineJoin='round'; ctx.lineCap='round';
   /* v16.4.4 : 몸통 회전도 없다 — 움직이는 것은 무기를 쥔 팔과 무기뿐이다. */
@@ -13951,7 +14012,7 @@ function drawHeroSprite(t){
     const _k4=clamp((sp-SW_CUT_T[3])/Math.max(1e-3,SW_CUT_T[4]-SW_CUT_T[3]),0,1);
     ang=ang+(SW_IDLE_ANG-ang)*_k4;
   }else if(!swinging){
-    ang=SW_IDLE_ANG+(_pw?_pw.arm||0:0);
+    ang=SW_IDLE_ANG;   /* v16.12.13 : 걷기 모션 제거 — 대기 자세 고정 */
   }
   /* v16.4.6 : 스프라이트 위에 갈색 팔(막대기)을 덧그리지 않는다.
      전사 일러스트의 팔이 직접 무기를 쥐고 휘두르도록, 몸 전체를 발을 축으로 기울여 스윙한다 (아래 _lean). */
@@ -16719,7 +16780,6 @@ const _bgSoftStore={};
 let _bgCv=null, _bgG=null, _bgKey='', _bgT=-9;
 let _bgSoftKey='', _bgSoftT=-9;
 function drawBGCached(t){
-  if(WALK.on && WALK.drawBG(ctx,V,t)) return true;
   try{
     const W=Math.max(1,Math.round(V.W)), H=Math.max(1,Math.round(V.H));
     const key=W+'x'+H+'|'+themeOf(S.stage).id+'|'+v42RoundOf(S.stage)+'|'+DPR+'|'+Math.round(V.GY);   /* v16.12.7 : 회차 색조 캐시 구분 */
@@ -16835,13 +16895,14 @@ function drawBattle(){
   if(!drawBGCached(t)) drawBG(t);
   drawDecals();
   drawAmbient(t,false);
-  if(!WALK.on){ drawCamp(t); drawTurret(t); }   /* v16.12.7 : 스테이지 걷기 전환 중엔 캠프·포탑 숨김 */
+  drawCamp(t);
+  drawTurret(t);
   if(R.bpat && R.bossM) drawBossTelegraph(R.bossM);
   for(let i=0;i<R.monsters.length;i++) drawMonster(R.monsters[i], t);
   if(R.bossM) drawMonster(R.bossM, t);
   drawCompanions(t);
   drawHero(t);
-  try{ if(!WALK.on) v127DrawPet(ctx,V,t); }catch(e){}   /* v16.12.12 : 걷기 전환 중에는 펫·잔여 화염구 이펙트를 숨김 */
+  try{ v127DrawPet(ctx,V,t); }catch(e){}
   drawSpinFx(t);
   drawWaves();
   drawSlashes();
@@ -17564,7 +17625,7 @@ function drawDungeonFrame(){
   /* ── v14 : 던전 안에서도 전사가 실제로 싸운다 (왼쪽) ── */
   drawDungeonHero(t);
   const shake=D.shake>0?rnd(-D.shake,D.shake):0;
-  let mx=w*(w>=720?0.66:0.68)+shake, my=h*.60;
+  let mx=w*(w>=720?0.66:0.68)+shake, my=(D.mode==='dps')?h*0.855:h*.60;   /* v16.12.13 : DPS 허수아비는 전사와 같은 바닥선(V.GY)에 */
   try{ const _pb=v127DunBoss(w,h); if(_pb){ mx+=_pb.dx; my+=_pb.dy; } }catch(e){}
   let kind='mammoth', pal=MONSTERS.mammoth.pal, scale=1;
   if(D.mode==='tower'){
@@ -17605,7 +17666,9 @@ function drawDungeonFrame(){
     const maxB=w*(w>=720?0.56:0.64);
     if(bw>maxB) S2*=maxB/bw;
   })();
-  try{ const _pb=v127DunBoss(w,h); if(_pb){ S2=_pb.sc; } }catch(e){}
+  /* v16.12.13 : DPS 허수아비(보스) — 바닥선에 맞춘 높이(화면 높이의 33.5%)로 고정 배율 */
+  if(D.mode==='dps'){ S2=Math.max(.5,(h*0.335)/176); }
+  else { try{ const _pb=v127DunBoss(w,h); if(_pb){ S2=_pb.sc; } }catch(e){} }
   ctxD.fillStyle='rgba(0,0,0,.35)';
   ctxD.beginPath(); ctxD.ellipse(mx,my+6,120*S2*.5,22*S2*.5,0,0,6.2832); ctxD.fill();
   const hit=D.hit>0?D.hit/.16:0;
@@ -18437,13 +18500,13 @@ function gearRelic(){
   if(it){
     const lv=S.items[it.id]||0;
     const rr=RARITY[it.rar]||RARITY[1];
-    const k=1+.25*Math.max(0,lv-1);
+    const k=relicLvK(lv);
     const eff=[];
     if(it.atk) eff.push('공격력 <b>+'+(it.atk*k*100).toFixed(1)+'%</b>');
     if(it.hp) eff.push('체력 <b>+'+(it.hp*k*100).toFixed(1)+'%</b>');
     if(it.crit) eff.push('치명타 <b>'+(it.crit*k).toFixed(1)+'%</b>');
     if(it.coin) eff.push('코인 획득 <b>+'+(it.coin*k*100).toFixed(1)+'%</b>');
-    if(it.meat) eff.push('다이아 획득 <b>+'+(it.meat*k*100).toFixed(1)+'%</b>');
+    if(it.cdmg) eff.push('치명타 피해 <b>+'+(it.cdmg*k*100).toFixed(1)+'%</b>');
     h+='<div class="eqTop'+(it.rar>=4?' epic':'')+'" style="--gcl:'+rr.glow+'">'+
       '<div class="eqIcon"><img class="artIco" src="'+artPath(it.id)+'" alt=""></div>'+
       '<div class="eqInfo">'+
@@ -18465,7 +18528,7 @@ function gearRelic(){
       '<span class="wn">'+(lv?it2.name:'???')+'</span>'+
       '</button>';
   }).join('')+'</div>';
-  h+='<div class="hint">유물은 <b>중복 획득 시 자동 레벨업</b>되고, 레벨마다 효과가 25%씩 강해져요. 공격·체력·치명타 유물과 <b>코인· 다이아 획득</b> 유물이 있어요.</div>';
+  h+='<div class="hint">유물은 레벨 제한이 없는 대신 <b>중복 획득 시 자동 레벨업</b>되고 레벨마다 효과가 <b>3%씩만</b> 강해져요. 공격·체력·치명타·치명타 피해 유물과 <b>코인 획득</b> 유물이 있어요.</div>';
   return h;
 }
 /* ── 🔨 초월 제작 박스 (v16.7.1 : 등급 경계를 고대 결정으로 1개씩 '반복' 제작) ── */
@@ -18707,7 +18770,7 @@ function bannerHTML(kind){
     title='📿 장신구 소환'; cls='bc'; curIcon='💎';
     /* v16.8.1 : 티어 52 기준으로 표기 (32 → ACC_TIER_MAX) · 불멸·태초 확률 인덱스가 한 칸 밀려 있던 것 수정 · relicRates 오용 제거 */
     info='목걸이 <b>'+accOwnedCount('neck')+'/'+ACC_TIER_MAX+'</b> · 반지 <b>'+accOwnedCount('ring')+'/'+ACC_TIER_MAX+'</b> · 불멸 <b>'+rateTxt(accRates(lv)[7])+'%</b> · 태초 <b>'+rateTxt(accRates(lv)[8])+'%</b>';
-    info2='목걸이 = 소환 경험치·공격 속도·치명타 / 반지 = 코인 획득·다이아 획득·보스 추가 피해';
+    info2='목걸이 = 소환 경험치·공격 속도·치명타 / 반지 = 코인 획득·치명타 피해·보스 추가 피해';
   } else {
     title='🏺 유물 소환'; cls='br'; curIcon='💎';
     const r=relicRates(lv);
@@ -19074,7 +19137,7 @@ function panelContent(){
     const cBest=clamp(Math.floor(Number(cdState().best)||0),0,CRY_TIER_MAX);
     h+='<div class="tkRow">'+tickChipHTML('g')+tickChipHTML('x')+(crystalOpen()?tickChipHTML('c'):'')+'</div>';
     h+=contentCard({emo:'🪙',name:'골드 던전',mode:'gold',badge:'🪙 '+tickCount('g'),badgeCls:'tkGold',can:tickCount('g')>0,cls:'hot',
-      desc:'🪙 <b>황금 갑주 맘모스</b>를 28초간 공략해 <b>단계 고정 🦴 코인</b>을 획득합니다. 🪙 <b>황금 고블린</b>을 탭하면 코인 보너스!',
+      desc:'🪙 <b>황금 갑주 맘모스</b>를 28초간 공략해 <b>사냥 40마리분 × 단계 보너스(+8%/단계) + 단계 고정</b> 🦴 코인을 획득합니다. 🪙 <b>황금 고블린</b>을 탭하면 코인 보너스!',
       rec:'최고 '+(gBest?(gBest+'단계'):'미클리어')+(gBest>=GOLD_TIER_MAX?' 달성':' · 다음 '+(gBest+1)+'단계 도전 가능')});
     h+=contentCard({emo:'📘',name:'경험치 던전',mode:'exp',badge:'📘 '+tickCount('x'),badgeCls:'tkExp',can:tickCount('x')>0,cls:'hot2',
       desc:'📘 <b>지혜의 토템 거신</b>을 25초간 공략해 <b>단계 고정 전사 EXP</b>를 획득합니다. 📘 <b>경험치 수정</b>을 탭하면 EXP·공속 버프!',
@@ -19110,7 +19173,7 @@ function panelContent(){
     h+='<div class="hint">승급전은 열쇠를 사용하지 않습니다. 단계가 높을수록 보상이 커집니다.</div>';
   } else if(sub==='dps'){
     h+=contentCard({emo:'🎯',name:'DPS 측정',mode:'dps',badge:'15초',can:true,
-      desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 달성도에 따라 💎 보상을 획득합니다.',
+      desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 최고 DPS 기록이 갱신됩니다.',
       rec:(S.dpsBest>0?('최고 DPS '+fmt(S.dpsBest)):'DPS 기록 없음')});
     h+='<div class="hint">DPS 측정은 열쇠를 사용하지 않습니다. 장비를 교체한 뒤 바로 확인해 보세요.</div>';
   } else {
@@ -19118,7 +19181,7 @@ function panelContent(){
     /* v16.11.4 : 던전 탭의 티켓 칩과 같은 모양으로 '보유 열쇠 · 다음 충전'을 항상 보이게 */
     h+=keyStatusHTML();
     h+=contentCard({emo:'👹',name:'보스 토벌전 '+t+'단계',mode:'raid',badge:'🗝️'+keyCount(),can:k>0,
-      desc:'거대 보스와 1:1로 대결합니다. 제한 시간 안에 처치하면 💎 보상과 <b>영구 유물</b>을 획득합니다.',
+      desc:'거대 보스와 1:1로 대결합니다. 제한 시간 안에 처치하면 <b>영구 유물</b>을 획득합니다.',
       rec:'최고 단계 '+(S.raid.best||0)+' · 영구 공격력 +'+((S.raid.relics||0)*2)+'%'});
     h+='<div class="hint">열쇠 1개를 사용합니다. 실패해도 일부 보상을 획득합니다.</div>';
   }
@@ -20099,7 +20162,7 @@ function nmCount(){
   c.textContent=String(inp.value||'').trim().length+'/'+NICK_MAX;
 }
 /* v16.12.12 : 닉네임 비속어·욕설 필터 — 공백·기호·숫자·반복문자를 정리해 우회 표기까지 막는다 */
-const NICK_BAD_KO=['시발','씨발','시팔','씨팔','시벌','씨벌','쉬발','쉐발','십팔','좆','좃','존나','좆나','졸라','쫄라','씹','씹년','씹놈','씹새','씹할','개새끼','개색끼','개세끼','개시키','개시끼','새끼','쌔끼','병신','븅신','빙신','지랄','지럴','쥐랄','염병','느금마','니미','니애미','애미','개년','개놈','걸레','창녀','매춘','강간','화냥','호로새끼','뒈진','뒈질'];
+const NICK_BAD_KO=['시발','씨발','시팔','씨팔','시벌','씨벌','쉬발','쉐발','십팔','좆','좃','존나','좆나','졸라','쫄라','씹','씹년','씹놈','씹새','씹할','개새끼','개색끼','개세끼','개시키','개시끼','새끼','쌔끼','병신','븅신','빙신','지랄','지럴','쥐랄','염병','느금마','니미','니애미','애미','개년','개놈','걸레','창녀','매춘','강간','화냥','호로새끼','뒈진','뒈질','죽어라','죽여라','뒤져라','뒈져라','뒤진다'];
 const NICK_BAD_JJ=['ㅅㅂ','ㅆㅂ','ㅅㅄㅂ','ㅄ','ㅂㅅ','ㅂㅅㄲ','ㅂㅆ','ㅈㄹ','ㅈㄴ','ㅁㅊ','ㅁㅊㄴ','ㄲㅈ','ㄱㅅㄲ','ㅅㄲ','ㅗ','ㅈ같','ㄴㄱㅁ','ㅅㅂㄴ','ㅅㅂㄹ'];
 const NICK_BAD_EN=['fuck','fck','fack','phuck','motherfuck','fucker','fucked','fucking','fuq','shit','bullshit','bitch','asshole','asshat','bastard','dick','dickhead','cocksuck','pussy','cunt','whore','slut','nigger','nigga','faggot','fag','retard','dumbass','jackass','wanker','twat','prick','penis','vagina','porn','rapist','boob','cumshot'];
 function nickFilterVariants(v){
@@ -20119,6 +20182,9 @@ function nickBadword(v){
   for(let vi=0;vi<vars.length;vi++){
     const t=vars[vi]; if(!t) continue;
     const tt=t.replace(/(시|씨|쉬|쉐|샤|셰|지|찌)[이으]+(?=(발|팔|벌|불|랄))/g,'$1');
+    /* v16.12.13 : 초성·기호·영문 우회 차단 — ㅅ발·ㅆ발·ㅅ!발·ㅅㅏ발·시!발 등 */
+    if(/[ㅅㅆ][ㅏㅓㅑㅕㅗㅜㅣa-z]*\s*(발|벌|불|빨|팔|뻘|뽈)/.test(tt)) return true;
+    if(/(시|씨|쉬|쉐|샤|셰|지|찌)[이으a-z]*(발|팔|벌|불|랄)/.test(tt)) return true;
     for(let i=0;i<NICK_BAD_KO.length;i++) if(tt.indexOf(NICK_BAD_KO[i])>=0) return true;
     for(let i=0;i<NICK_BAD_JJ.length;i++) if(tt.indexOf(NICK_BAD_JJ[i])>=0) return true;
     for(let i=0;i<NICK_BAD_EN.length;i++) if(tt.indexOf(NICK_BAD_EN[i])>=0) return true;
@@ -20856,7 +20922,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.12</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.12.13</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -21005,6 +21071,14 @@ function renderEvolve(){
        '<button class="legBuy'+(canBuy?'':' no')+'" data-act="legbuy" data-id="'+t.id+'"'+(onMax?' disabled aria-disabled="true"':'')+'>'+(onMax?'MAX':'+1P')+'</button>'+
        '</div>';
   }
+  const _spentTot=LEGACY.reduce(function(a,t2){ return a+(Number(_lg.spent[t2.id])||0); },0);
+  const _armed=legResetArm && (Date.now()-legResetArm<4000);
+  h+='<div class="legRow" style="border-top:1px solid rgba(255,255,255,.12);margin-top:4px;padding-top:8px">'+
+     '<div class="lm">♻️</div>'+
+     '<div class="ln"><div class="lname">문명 연구 초기화</div>'+
+       '<div class="lsub">포인트 <b>'+comma(_spentTot)+'P</b> 전액 반환 · <b>💎 '+comma(LEG_RESET_COST)+'</b></div></div>'+
+     '<button class="legBuy'+((_spentTot>0)?'':' no')+'" data-act="legreset" style="min-width:92px">'+(_armed?'정말 초기화?':'💎 '+comma(LEG_RESET_COST))+'</button>'+
+     '</div>';
   h+='</div>';
   h+='<div class="secRow"><span class="secTitle">🌅 문명 연대기</span><em>'+CIV.length+'문명</em></div>';
   for(let i=0;i<CIV.length;i++){
@@ -21309,8 +21383,7 @@ function skipDungeon(mode){
   D.dead=D.hp<=0;
   if(mode==='treasure'){
     const opened=Math.min(3, Math.floor(Math.min(1, dmg/D.maxHp)*3));
-    D.chests=3-opened;
-    if(opened>=1){ const g=opened*2; D.loot.gems+=g; addGems(g); }
+    D.chests=3-opened;   /* v16.12.13 : 즉시 다이아 지급 제거 */
   }
   D.end=D.dead?'win':'timeout';
   D.intro=0;
@@ -21318,26 +21391,26 @@ function skipDungeon(mode){
 }
 /* ---------------- 던전 안내 ---------------- */
 const DUNINFO={
-  mammoth:{emo:'🐘',name:'황금 맘모스',time:'30초',reward:'💎 다이아',key:1,
-    desc:'반격이 없는 황금 맘모스를 30초간 공격합니다. 입힌 피해에 비례해 다이아를 획득합니다.'},
-  meat:{emo:'💎',name:'다이아 동굴',time:'30초',reward:'💎 다이아',key:1,
-    desc:'동굴 벽을 30초간 공격합니다. 입힌 피해에 비례해 다이아를 획득합니다.'},
-  tower:{emo:'🗼',name:'시련의 탑',time:'30초',reward:'💎 다이아 + 영구 공격력',key:0,
+  mammoth:{emo:'🐘',name:'황금 맘모스',time:'30초',reward:'🦴 코인',key:1,
+    desc:'반격이 없는 황금 맘모스를 30초간 공격합니다. 입힌 피해에 비례해 코인을 획득합니다.'},
+  meat:{emo:'💎',name:'다이아 동굴',time:'30초',reward:'🦴 코인',key:1,
+    desc:'동굴 벽을 30초간 공격합니다. 입힌 피해에 비례해 코인을 획득합니다.'},
+  tower:{emo:'🗼',name:'시련의 탑',time:'30초',reward:'영구 공격력',key:0,
     desc:'층마다 보스가 기다립니다. 클리어하면 영구 공격력이 상승하고 다음 층이 열립니다. 열쇠 없이 도전할 수 있습니다.'},
-  promo:{emo:'⚔️',name:'승급전',time:'45초',reward:'💎 다이아 + 영구 공격력 + 우편',key:0,
+  promo:{emo:'⚔️',name:'승급전',time:'45초',reward:'영구 공격력 + 승급 단계',key:0,
     desc:'승급 보스와 1:1로 대결합니다. 체력 65%·30%에서 🛡️ 방어막이 펼쳐지는 3페이즈 전투이며, 방어막을 파괴해야 피해가 들어갑니다. 보스가 <b>⚠️ 강타 · 방어막</b> 패턴을 예고하면 스킬·탭으로 끊어 막을 수 있습니다. 승리하면 승급 단계와 영구 공격력이 상승하고 기념 우편이 도착합니다.'},
-  dps:{emo:'🎯',name:'DPS 측정',time:'15초',reward:'💎 다이아',key:0,
-    desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 달성도가 높을수록 보상이 커집니다.'},
-  raid:{emo:'👹',name:'보스 토벌전',time:'40초',reward:'💎 다이아 + 영구 유물',key:1,
+  dps:{emo:'🎯',name:'DPS 측정',time:'15초',reward:'최고 DPS 기록',key:0,
+    desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 최고 DPS 기록이 갱신됩니다.'},
+  raid:{emo:'👹',name:'보스 토벌전',time:'40초',reward:'영구 유물',key:1,
     desc:'거대 보스와 1:1로 대결합니다. 보스도 반격합니다. 보스가 <b>⚠️ 돌진 · 강타</b>를 예고하면 스킬을 쓰거나 경고 표식을 탭해 <b>패턴을 차단</b>하면 큰 추가 피해를 줍니다. 제한 시간 안에 처치하면 영구 유물을 획득합니다.'},
-  world:{emo:'🌋',name:'월드 보스 레이드',time:'60초',reward:'💎 다이아 (누적 피해 보상)',key:1,
-    desc:'60초 동안 월드 보스에 집중 공격합니다. 누적 피해 25/50/75/100%마다 보상이 지급되고 최고 누적 피해가 기록됩니다.'},
-  trial:{emo:'⏳',name:'일일 시련의 탑',time:'층당 12초',reward:'💎 다이아 + 🧿 고대 결정 + 🔮 태고의 정수',key:0,
-    desc:'하루 한 번 도전합니다. 층마다 보스가 등장하고 <b>12초</b> 안에 처치하면 다음 층으로 연속 도전합니다. 도전이 끝나면 돌파한 층수와 최고 기록에 따라 보상을 한꺼번에 정산합니다. 첫 도전은 1층, 다음 날부터는 이전 최고 층 근처에서 시작합니다.'},
-  treasure:{emo:'💎',name:'보물 탐험',time:'25초',reward:'💎·🦴 (상자마다 즉시)',key:1,
-    desc:'황금 상자를 공격합니다. 체력 1/3마다 상자가 열려 보상을 즉시 획득하며, 3개를 모두 열면 추가 보상이 지급됩니다.'},
-  gold:{emo:'🪙',name:'골드 던전',time:'28초',reward:'🦴 단계별 고정 코인',key:0,
-    desc:'단계별 황금 보스를 28초간 공격합니다. <b>단계마다 정해진 🦴 코인</b>을 획득합니다(클리어 100% · 실패 시 피해 비율의 50%) — 스테이지·데미지가 높아도 보상은 그대로입니다. 주기적으로 나타나는 <b>🪙 황금 고블린</b>을 탭(또는 스킬)로 잡으면 보너스 타격과 <b>코인 +12%</b> 보너스를 얻습니다. 🪙 골드 티켓 1장을 사용합니다.'},
+  world:{emo:'🌋',name:'월드 보스 레이드',time:'60초',reward:'최고 누적 피해 기록',key:1,
+    desc:'60초 동안 월드 보스에 집중 공격합니다. 누적 피해 25/50/75/100% 달성 기록과 최고 누적 피해가 남습니다.'},
+  trial:{emo:'⏳',name:'일일 시련의 탑',time:'층당 12초',reward:'🧿 고대 결정 (3층마다 +1)',key:0,
+    desc:'하루 한 번 도전합니다. 층마다 보스가 등장하고 <b>12초</b> 안에 처치하면 다음 층으로 연속 도전합니다. 도전이 끝나면 돌파한 층에 따라 🧿 고대 결정을 한꺼번에 정산합니다. 첫 도전은 1층, 다음 날부터는 이전 최고 층 근처에서 시작합니다.'},
+  treasure:{emo:'💎',name:'보물 탐험',time:'25초',reward:'🦴 코인 (상자마다 즉시)',key:1,
+    desc:'황금 상자를 공격합니다. 체력 1/3마다 상자가 열려 🦴 코인을 즉시 획득하며, 3개를 모두 열면 추가 보상이 지급됩니다.'},
+  gold:{emo:'🪙',name:'골드 던전',time:'28초',reward:'🦴 사냥 40마리분 × 단계 보너스 + 단계 고정',key:0,
+    desc:'단계별 황금 보스를 28초간 공격합니다. <b>현재 스테이지 사냥 40마리분 × 단계 보너스(+8%/단계)</b>와 <b>단계 고정 보상</b>을 함께 획득합니다(클리어 100% · 실패 시 피해 비율의 50%). 주기적으로 나타나는 <b>🪙 황금 고블린</b>을 탭(또는 스킬)로 잡으면 보너스 타격과 <b>코인 +12%</b> 보너스를 얻습니다. 🪙 골드 티켓 1장을 사용합니다.'},
   exp:{emo:'📘',name:'경험치 던전',time:'25초',reward:'📘 단계별 고정 EXP',key:0,
     desc:'단계별 경험치 결정을 25초간 공격합니다. <b>단계마다 정해진 전사 EXP</b>를 획득합니다(클리어 100% · 실패 시 피해 비율의 50%) — 레벨·스테이지와 무관하게 단계 값 그대로입니다. 주기적으로 생기는 <b>📘 경험치 수정</b>을 탭(또는 스킬)로 깨면 <b>EXP +15% · 공격 속도 +30%</b> 버프를 얻습니다. 📘 경험치 티켓 1장을 사용합니다.'},
   /* v16.4.4 : 🧿 고대 결정 던전 — 스테이지 4000 달성 시 개방 · v16.11.0 단계제 */
@@ -21407,7 +21480,7 @@ function renderDungeonInfo(mode){
   if(isTier){
     if(best>=1 && !locked && (!isCry || crystalSweepReady())){
       const sw=Math.min(dT,best);
-      h+='<button class="bigBtn gray small" data-act="dsweep" data-m="'+mode+'" data-t="'+sw+'">⚡ '+sw+'단계 소탕 ('+tickIcon(tkK)+' 1)</button>';
+      h+='<button class="bigBtn gray small" data-act="dsweep" data-m="'+mode+'" data-t="'+sw+'">⚡ '+sw+'단계 소탕하기 <span class="swcBtnSub">'+tickIcon(tkK)+' '+tk+'장 보유</span></button>';
     }
   }
   if(mode==='raid' && (S.raid.tier||1)>1){
@@ -21417,6 +21490,179 @@ function renderDungeonInfo(mode){
   if(isCry) h+='<div class="hint" style="text-align:center">'+tickIcon('c')+' 고대 결정 던전 티켓은 <b>매일 3장</b> 충전돼요. 클리어한 단계는 <b>소탕</b>으로 바로 정산할 수 있어요.</div>';
   openSheet(d.name, h);
 }
+/* ===== v16.12.13 : 던전 소탕 횟수 선택 바텀시트(시안 A) + 소탕 완료 결과 팝업 =====
+   보상은 v16.12.13 최신 던전 보상과 100% 일치 — 🦴 코인(coinMul) / 📘 EXP(expMul) / 🧿 고대 결정만, 💎 다이아 없음 */
+let SWC={modal:false,mode:'',tier:0,n:1,sel:'1'};
+function swcMeta(mode){
+  if(mode==='crystal') return {name:'고대 결정 던전',key:'c',resIcon:'🧿',resLabel:'고대 결정',resCls:'cry',unit:'개'};
+  if(mode==='exp') return {name:'경험치 던전',key:'x',resIcon:'📘',resLabel:'전사 EXP',resCls:'exp',unit:''};
+  return {name:'골드 던전',key:'g',resIcon:'🦴',resLabel:'코인',resCls:'gold',unit:''};
+}
+function swcCap(mode){ return mode==='crystal'?CRY_TIER_MAX:(mode==='gold'?GOLD_TIER_MAX:EXP_TIER_MAX); }
+function swcBest(mode){
+  const b=mode==='crystal'?(cdState().best||0):(mode==='gold'?(S.gd.best||0):(S.xd.best||0));
+  return clamp(Math.floor(Number(b)||0),0,swcCap(mode));
+}
+function swcTier(mode){
+  const cur=mode==='crystal'?(cdState().tier||1):(mode==='gold'?(S.gd.tier||1):(S.xd.tier||1));
+  const best=swcBest(mode);
+  const t=clamp(Math.floor(Number(cur)||1),1,swcCap(mode));
+  return best>=1?Math.min(t,best):t;
+}
+function swcReady(mode){
+  if(mode==='crystal') return crystalOpen() && crystalSweepReady();
+  return swcBest(mode)>=1;
+}
+function swcHave(mode){ return Math.max(0, tickCount(swcMeta(mode).key)); }
+/* 1회 소탕 실제 지급량과 같은 계산 (addCoins/addExp/addCrystal 과 동일) */
+function swcPerRun(mode,t){
+  t=Math.max(1,Math.floor(Number(t)||1));
+  if(mode==='crystal') return Math.max(0, Math.round(cryTierReward(t)));
+  if(mode==='exp') return Math.round(expTierReward(t)*(G.expMul||1));
+  let c=Number(goldTierReward(t))*(G.coinMul||1);
+  if(!isFinite(c) || c>1e305) c=1e305;
+  return Math.max(0, Math.floor(c));
+}
+function swcQuickHTML(have){
+  const opts=[['1',1,'1회'],['5',5,'5회'],['10',10,'10회'],['max',have,'최대']];
+  let h='';
+  for(let i=0;i<opts.length;i++){
+    const val=opts[i][0], cnt=opts[i][1], lbl=opts[i][2];
+    const ok = val==='max' ? have>0 : cnt<=have;
+    const on = ok && SWC.sel===val;
+    h+='<button type="button" class="'+(on?'on':'')+(ok?'':' off')+'" data-swc="q" data-v="'+val+'"'+(ok?'':' disabled')+'>'+lbl+'</button>';
+  }
+  return h;
+}
+function swcSheetHTML(){
+  const mode=SWC.mode, t=SWC.tier||1, have=swcHave(mode);
+  const n=clamp(SWC.n||0, 0, have);
+  const md=swcMeta(mode), ic=tickIcon(md.key);
+  const per=swcPerRun(mode,t), tot=per*n;
+  const low=have<=0;
+  const tlabel=tickLabel(md.key);
+  let h='';
+  h+='<div class="swcHero"><div class="ci" style="--gcg:'+(CONTONE[mode]||'rgba(226,96,58,.28)')+'">'+contIco(mode)+'</div>'+
+     '<div class="tx"><div class="t1">'+t+'단계 소탕<em>'+md.name+'</em></div>'+
+     '<div class="t2">1회당 '+md.resIcon+' <b>+'+fmt(per)+md.unit+'</b></div></div>'+
+     '<div class="swcHave'+(low?' low':'')+'">보유 티켓<span>'+ic+' <b>'+have+'장</b></span></div></div>';
+  h+='<div class="swcStepBox">'+
+     '<div class="swcStepRow">'+
+       '<button type="button" class="swcStepBtn'+(n<=1?' off':'')+'" data-swc="dec"'+(n<=1?' disabled':'')+' aria-label="횟수 줄이기">−</button>'+
+       '<div class="swcStepMid"><div class="swcCount"><b>'+n+'</b><small>회</small></div>'+
+         '<div class="swcCost'+(have-n<=0?' low':'')+'">소모 '+ic+' <b>'+n+'장</b> · 잔여 <b>'+(have-n)+'장</b></div></div>'+
+       '<button type="button" class="swcStepBtn'+(n>=have?' off':'')+'" data-swc="inc"'+(n>=have?' disabled':'')+' aria-label="횟수 늘리기">＋</button>'+
+     '</div>'+
+     '<div class="swcQuick">'+swcQuickHTML(have)+'</div>'+
+     '</div>';
+  h+='<div class="swcPrev'+(low?' low':'')+'">'+
+       '<div class="swcPrevHead"><span>예상 보상</span><em>×'+n+'</em></div>'+
+       '<div class="swcPrevRow"><span class="k">'+md.resIcon+' '+md.resLabel+'</span><span class="v '+md.resCls+'">+'+fmt(tot)+md.unit+'</span></div>'+
+       '<div class="swcPrevNote">1회당 '+md.resIcon+' +'+fmt(per)+md.unit+'</div>'+
+     '</div>';
+  if(low){
+    h+='<button type="button" class="bigBtn no swcGo" data-swc="go" disabled>'+ic+' '+tlabel+'이 없어요</button>';
+    h+='<div class="hint swcHint">'+ic+' '+tlabel+'이 없어요 — '+(mode==='crystal'?'<b>매일 3장</b> 충전돼요.':'<b>매일 6장</b> 충전되고, 일일 무료 보급으로 <b>1장</b> 더 받을 수 있어요.')+'</div>';
+  } else {
+    h+='<button type="button" class="bigBtn swcGo" data-swc="go">⚡ <b>'+n+'회</b> 소탕하기 <span class="swcGoSub">('+ic+' '+n+'장 소모)</span></button>';
+    h+='<div class="hint swcHint">보유 티켓 <b>'+have+'장</b> 기준 최대 <b>'+have+'회</b>까지 한 번에 소탕할 수 있어요. 티켓이 부족한 횟수는 자동으로 비활성화돼요.</div>';
+  }
+  return h;
+}
+function swcRefresh(){
+  if(!SWC.modal) return;
+  const body=$('bsBody'); const wrap=$('bsWrap');
+  if(!body || !wrap || wrap.hidden){ SWC.modal=false; return; }
+  body.innerHTML=swcSheetHTML();
+}
+function swcOpenSheet(mode, tier){
+  mode=(mode==='crystal'||mode==='exp')?mode:'gold';
+  const t=clamp(Math.floor(Number(tier)||0)||swcTier(mode), 1, swcCap(mode));
+  if(!swcReady(mode)){ toast(mode==='crystal'?'먼저 고대 결정 수호자를 한 번 격파해야 소탕할 수 있어요':('먼저 '+t+'단계를 클리어해야 소탕할 수 있어요')); return false; }
+  const have=swcHave(mode);
+  SWC.modal=true; SWC.mode=mode; SWC.tier=t; SWC.n=have>0?1:0; SWC.sel=have>0?'1':'max';
+  openSheet('⚡ '+swcMeta(mode).name+' 소탕', swcSheetHTML());
+  return true;
+}
+function swcShowResult(o){
+  const old=document.getElementById('swcRes'); if(old) old.remove();
+  let h='<div class="inner">';
+  h+='<div class="center" style="font-size:24px;margin:2px 0">⚡ 소탕 완료!</div>';
+  h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">'+o.sub+'</div>';
+  h+='<div class="dl">'+o.rows+'</div>';
+  h+='<button class="bigBtn" data-swc="resclose">확인</button>';
+  h+='</div>';
+  const d=document.createElement('div'); d.id='swcRes'; d.className='dResult swcRes'; d.innerHTML=h;
+  document.body.appendChild(d);
+  d.addEventListener('click', function(e){
+    if(e.target===d || (e.target.closest && e.target.closest('[data-swc="resclose"]'))){ d.remove(); try{ buildPanel(); }catch(err){} }
+  });
+}
+function swcGo(){
+  if(!SWC.modal) return false;
+  const mode=SWC.mode, t=SWC.tier||1, have=swcHave(mode);
+  const n=Math.min(Math.max(0, SWC.n|0), have);
+  const md=swcMeta(mode), ic=tickIcon(md.key);
+  if(n<=0){ toast(tickIconTxt(md.key)+' '+tickLabel(md.key)+'이 없어요!'); return false; }
+  if(!swcReady(mode)) return false;
+  if(!tickUse(md.key, n)) return false;
+  S.dun.runs=(S.dun.runs||0)+n;
+  prog('dun', n);
+  let rows='';
+  if(mode==='crystal'){
+    S.dun.cryRuns=(S.dun.cryRuns||0)+n;
+    const perCry=Math.max(0, Math.round(cryTierReward(t)));
+    const cry=addCrystal(perCry*n);
+    if(perCry>(S.dun.cryBest||0)) S.dun.cryBest=perCry;
+    save(); sfx('gem');
+    rows+='<b>🧿 고대 결정</b><span style="color:#B7A6FF">+'+fmt(cry)+'</span>';
+  } else if(mode==='gold'){
+    const coins=addCoins(goldTierReward(t)*n);
+    save(); sfx('coin');
+    rows+='<b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(coins)+'</span>';
+  } else {
+    const ex=addExp(expTierReward(t)*n);
+    save(); sfx('level');
+    rows+='<b>📘 전사 EXP</b><span style="color:#9EE8FF">+'+fmt(ex)+'</span>';
+  }
+  refreshDunDot(); updateHUD(); recalc();
+  const left=swcHave(mode);
+  rows+='<b>'+ic+' 사용 티켓</b><span>'+n+'장 · 남은 '+left+'장</span>';
+  SWC.n=Math.min(n, left); if(SWC.n<1 && left>0) SWC.n=1;
+  SWC.sel=SWC.n===1?'1':(SWC.n===5?'5':(SWC.n===10?'10':(SWC.n===left&&left>0?'max':'')));
+  SWC.modal=false;
+  if(sheetOpen) closeSheet();
+  buildPanel();
+  swcShowResult({sub:md.name+' · '+t+'단계 × '+n+'회', rows:rows});
+  return true;
+}
+function swcPickN(n, sel){
+  const have=swcHave(SWC.mode);
+  SWC.n=clamp(Math.round(Number(n)||0), have>0?1:0, have);
+  SWC.sel=sel||'';
+  swcRefresh();
+}
+document.addEventListener('click', function(e){
+  const b=e.target && e.target.closest ? e.target.closest('[data-swc]') : null;
+  if(!b || b.disabled || b.classList.contains('off')) return;
+  const act=b.getAttribute('data-swc');
+  if(act==='q'){
+    const v=b.getAttribute('data-v'); const have=swcHave(SWC.mode);
+    if(v==='max'){ SWC.n=have; SWC.sel='max'; }
+    else { SWC.n=clamp(parseInt(v,10)||1,1,Math.max(1,have)); SWC.sel=v; }
+    swcRefresh(); sfx('tap'); return;
+  }
+  if(act==='dec' || act==='inc'){
+    const have=swcHave(SWC.mode);
+    const n=clamp((SWC.n|0)+(act==='inc'?1:-1), have>0?1:0, have);
+    SWC.n=n;
+    SWC.sel = n===1?'1':(n===5?'5':(n===10?'10':(n===have&&have>0?'max':'')));
+    swcRefresh(); sfx('tap'); return;
+  }
+  if(act==='go'){ swcGo(); }
+});
+window.__SWC__={state:SWC, openSheet:swcOpenSheet, go:swcGo, refresh:swcRefresh};
+
 /* ---------------- 던전 소탕 (클리어한 단계 즉시 정산) ---------------- */
 function sweepDungeon(mode,tier){
   /* v16.6.1 : 🧿 고대 결정 던전 소탕은 전용 티켓(c) 1장을 쓴다 (열쇠 X) */
@@ -21432,10 +21678,9 @@ function sweepDungeon(mode,tier){
     const _ct=clamp(Math.round(Number(tier)||0)||_cbest,1,_cbest);
     const got=cryTierReward(_ct);
     const cry=addCrystal(got);
-    const gems=addGems(800);
     if(got>(S.dun.cryBest||0)) S.dun.cryBest=got;
     save(); sfx('gem');
-    toast('⚡ 소탕 완료 ('+_ct+'단계) · 🧿 +'+cry+' · 💎'+gems);
+    toast('⚡ 소탕 완료 ('+_ct+'단계) · 🧿 +'+cry);   /* v16.12.13 : 소탕 다이아 제거 */
     refreshDunDot(); buildPanel(); updateHUD();
     return true;
   }
@@ -21449,14 +21694,12 @@ function sweepDungeon(mode,tier){
   if(mode==='gold'){
     /* v16.11.0 : 클리어와 같은 '단계 고정 보상' */
     const coins=addCoins(goldTierReward(T));
-    const gems=addGems(Math.round(520+T*30));
     save(); sfx('coin');
-    toast('⚡ 소탕 완료 ('+T+'단계) · 🦴 '+fmt(coins)+' · 💎'+gems);
+    toast('⚡ 소탕 완료 ('+T+'단계) · 🦴 '+fmt(coins));
   } else {
     const ex=addExp(expTierReward(T));
-    const gems=addGems(Math.round(520+T*28));
     save(); sfx('level');
-    toast('⚡ 소탕 완료 ('+T+'단계) · EXP +'+fmt(ex)+' · 💎'+gems);
+    toast('⚡ 소탕 완료 ('+T+'단계) · EXP +'+fmt(ex));
   }
   refreshDunDot(); buildPanel(); updateHUD();
   return true;
@@ -21464,16 +21707,14 @@ function sweepDungeon(mode,tier){
 function offlineSheet(o){
   let h='<div class="center" style="font-size:34px;margin:2px 0 4px">🦴💤</div>';
   h+='<div class="hint" style="text-align:center">자리를 비운 <b>'+dur(o.sec)+'</b> 동안 전사가 열심히 사냥했어요.</div>';
-  /* v16.5.4 : 💎 다이아 · 💠 보석 두 줄 → 실제 합산된 💎 다이아 한 줄 */
-  const _od=(typeof o.dia==='number')?o.dia:((o.gems||0)+meatDia(o.meat));
-  h+='<div class="dl"><b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(o.coins)+'</span>'+
-     '<b>💎 다이아</b><span style="color:#8AD6FF">+'+fmt(_od)+'</span></div>';
+  /* v16.12.13 : 오프라인 보상 = 🦴 코인만 (다이아 획득 제거) */
+  h+='<div class="dl"><b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(o.coins)+'</span></div>';
   h+='<button class="bigBtn" data-act="offline">받기</button>';
   openSheet('💎 전사가 사냥하고 돌아왔다', h);
 }
 function claimOffline(){
   const rw=S.__offline;
-  if(rw){ addCoins(rw.coins); addMeat(rw.meat); if(rw.gems) addGems(rw.gems); }
+  if(rw){ addCoins(rw.coins); }   /* v16.12.13 : 오프라인 다이아 지급 제거 */
   S.__offline=null;
   S.t=nowMs(); save(); closeSheet(); buildPanel(); pulseChip('chipCoin');
 }
@@ -21635,7 +21876,7 @@ function bind(){
   document.addEventListener('click', panelActHandler);
   /* 시트(#bsBody)가 직접 처리하는 액션 목록 — 여기 없는 액션은 아래 document 위임이 받는다 */
   const BS_ACTS=['stgj','stgmode','stgtab','chgo','chset','chcur','mileall','stgboss','claim','mile','cx','cxall',
-    'legbuy','patch','pnclose','dstart','dsweep','tierchg','tierdown','evolve','rate','offline','rtab',
+    'legbuy','legreset','patch','pnclose','dstart','dsweep','tierchg','tierdown','evolve','rate','offline','rtab',
     'rkrefresh','wclaim','ach','achall','dayclaim','savex','saveload','savesel','logout','acclink','algo','review',
     'reviewclaim','cloudsync','cfcowrite','cfload','lccLoad','lccOverwrite','opentitle','openday','netretry','tutorial','again','mergemini','bestgear','gdone','snd',
     'opt','skineq','skinbuy','sleep','speed','autotog','opencodex','cxtab','ml','mldel','mltab','mlall','evm','evtab',
@@ -21721,15 +21962,20 @@ function bind(){
     else if(act==='mile'){ if(doMileClaim(parseInt(b.getAttribute('data-s'),10))) renderStageSheet(true); }
     else if(act==='cx'){ doCodexClaim(b.getAttribute('data-k'), b.getAttribute('data-id')); }
     else if(act==='cxall'){ doCodexClaimAll(); }
-    else if(act==='legbuy'){ const lid=b.getAttribute('data-id'); if(legacyBuy(lid)){ renderEvolve(); } }
+    else if(act==='legbuy'){ if(window.__lpSwallow && window.__lpSwallow()) return; const lid=b.getAttribute('data-id'); if(legacyBuy(lid)){ renderEvolve(); } }
+    else if(act==='legreset'){
+      const nowT=Date.now();
+      if(!legResetArm || nowT-legResetArm>4000){ legResetArm=nowT; renderEvolve(); toast('♻️ 한 번 더 누르면 문명 연구를 초기화해요 (💎 '+comma(LEG_RESET_COST)+')'); return; }
+      legResetArm=0;
+      if(resetLegacy()) renderEvolve(); else renderEvolve();
+    }
     else if(act==='patch'){ patchNoteSheet(b.getAttribute('data-id')); }
     else if(act==='pnclose'){ closeSheet(); }
     else if(act==='dstart'){ const m=b.getAttribute('data-m'); closeSheet(); startDungeon(m); }
     else if(act==='dsweep'){
       const m=b.getAttribute('data-m');
       const dt=parseInt(b.getAttribute('data-t'),10);
-      closeSheet();
-      sweepDungeon(m, isFinite(dt)?dt:(m==='gold'?(S.gd.tier||1):(m==='exp'?(S.xd.tier||1):(cdState().tier||1))));
+      swcOpenSheet(m, isFinite(dt)?dt:(m==='gold'?(S.gd.tier||1):(m==='exp'?(S.xd.tier||1):(cdState().tier||1))));
     }
     else if(act==='tierchg'){
       const m=b.getAttribute('data-m'), dd=parseInt(b.getAttribute('data-d'),10)||0;
@@ -22019,12 +22265,17 @@ function bind(){
     } else if(act==='stat'){
       const cnt=parseInt(el.getAttribute('data-cnt'),10)||1;
       ok=buyStat(el.getAttribute('data-id'), ui().mult==='max'?'max':cnt);
+    } else if(act==='legbuy'){
+      ok=legacyBuy(el.getAttribute('data-id'), true);
+      legHoldRefresh(el);
+      _lpAcc++;
+      return ok;
     }
     _lpAcc++;
     return ok;
   };
   document.addEventListener('pointerdown', function(e){
-    const b=e.target && e.target.closest ? e.target.closest('[data-hold],[data-act="stat"]') : null;
+    const b=e.target && e.target.closest ? e.target.closest('[data-hold],[data-act="stat"],[data-act="legbuy"]') : null;
     if(!b) return;
     _lpStop(true);
     _lpEl=b; _lpAcc=0; _lpIv=80;
@@ -22116,8 +22367,8 @@ function bind(){
       const mode=D.mode;
       const T=D.tier||1;
       dRes.hidden=true;
-      sweepDungeon(mode,T);
       closeDungeon();
+      swcOpenSheet(mode,T);
     } else if(act==='out'){ dRes.hidden=true; closeDungeon(); }
   });
   window.addEventListener('resize', function(){ fitAppHeight(); resize(); if(D.on) resizeDun(); });
@@ -22281,7 +22532,7 @@ function stepBattle(dt, skipDraw){
   if(metaAcc>1){ metaAcc=0; refreshDunDot(); try{ netSubmit(); }catch(e){}
     try{ if(Date.now()-netPingAt>=50000) netPing(); }catch(e){} }
 }
-function stepLogic(dt){ if(v127BlockBattleStep()) return; stepBattle(dt, true); }
+function stepLogic(dt){ stepBattle(dt, true); }
 function frame(ts){
   if(GAME_PAUSED){ rafLast=ts; stepAcc=0; if(window.requestAnimationFrame) window.requestAnimationFrame(frame); return; }
   if(!rafLast) rafLast=ts;
@@ -23834,6 +24085,40 @@ const PATCH_V16124={
 };
 /* v16.12.5 — 🪜 던전 3종 100단계 확장 · 컨텐츠 전수 점검 (전체 유저 1회) */
 
+const PATCH_V161213={
+  v:'v16.12.13 업데이트',
+  date:'2026-12-21',
+  sum:'걷기 전환 롤백 · 일반 스테이지 다이아 드랍 0 · 유물/문명연구 밸런스 · 120문명 고유 이름 · 소환 확률표 · 전수 버그 수정!',
+  sections:[
+    {ic:'🏃', t:'전투 · 스테이지 전환', items:[
+      '스테이지 걷기·배경 스크롤 전환을 <b>만들기 전으로 롤백</b>했습니다. 전사는 평소 제자리에 서 있고 <b>때릴 때만 팔을 휘두릅니다</b>.',
+      '스테이지 돌파 시 멈춤·공격 텀 없이 <b>즉시 다음 스테이지 전투</b>가 이어집니다. 본편 공속 지연(PACE 0.78)도 제거해 던전과 같은 1.00배속으로 맞췄습니다.',
+      'DPS 측정 던전의 허수아비가 바닥선보다 위에 떠 있던 문제를 고쳐 <b>전사와 같은 바닥선</b>에 서게 했습니다.'
+    ]},
+    {ic:'💎', t:'다이아 획득 정리', items:[
+      '일반 스테이지(일반 몹 · 보스 · 오프라인 보상 · 레벨업)에서 <b>다이아가 전혀 나오지 않습니다</b>.',
+      '유물과 장신구의 <b>다이아 획득 +%</b> 효과를 전부 제거하고 <b>공격력 · 치명타 피해</b>로 바꿨습니다.',
+      '문명 연구 <b>풍요의 축복</b>은 다이아 문구를 빼고 코인 획득만 남겼으며 레벨당 상승폭을 낮췄습니다.'
+    ]},
+    {ic:'⚖️', t:'밸런스', items:[
+      '유물은 레벨 제한이 없는 대신 레벨당 스탯 상승폭을 <b>25% → 3%</b>로 크게 둔화했습니다.',
+      '일반 사냥 골드를 대폭 상향하고 <b>골드 던전</b> 보상을 현재 스테이지·단계에 비례해 대폭 올렸습니다.',
+      '일일 시련의 탑 층 체력 증가를 <b>1.22 → 1.12배</b>로 낮춰 더 깊이 오를 수 있습니다.',
+      '문명 발전 연구 포인트 지급량을 하향했습니다.'
+    ]},
+    {ic:'🏛️', t:'문명 · 연구', items:[
+      '<b>120문명 이름을 전부 고유하게</b> 개편했습니다 (문명명 · 칭호 모두 겹치지 않음).',
+      '문명 연구 <b>+1P 버튼을 꾹 누르면 가속 연속 레벨업</b>됩니다.',
+      '<b>💎 30,000</b>으로 문명 연구를 <b>전체 초기화</b>할 수 있습니다 (사용한 포인트 전액 반환).'
+    ]},
+    {ic:'🎲', t:'소환 · 확률 · 버그', items:[
+      '무기 · 장신구 소환 확률을 새 확정표로 낮췄고, 확률표와 실제 뽑기가 100% 일치합니다.',
+      '<b>300회 소환</b>이 30회×10번보다 손해 보지 않게 보장 <b>10개</b>와 배치별 레벨업을 적용했습니다.',
+      '장신구 합성 시 보유 보너스가 줄던 문제, 큰 수 단위 <b>자 · 조 · 구</b> 충돌, 닉네임 비속어 우회(ㅅ발 · ㅆ발 · 죽어라 등)를 고쳤습니다.',
+      '<b>태고의 마을</b> 전용 배경 아트를 추가하고, 신규 몬스터 30종 · 배경 24종 각성 루프를 전 구간 확인했습니다.'
+    ]}
+  ]
+};
 const PATCH_V16127={
   v:'v16.12.7 업데이트',
   date:'2026-12-20',
@@ -24465,7 +24750,7 @@ function mailPatchBoot(){
   if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   /* v16.12.7 : 신규 유저는 최신 10개 업데이트 보상만 — 구버전 패치 플래그를 미리 채 지급·노출하지 않는다 */
-  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch;
+  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch;
   if(_v127fresh){
     const _old127=[['pn','v15'],['pn2','v151'],['pn3','v16'],['pn4','v161'],['pn5','v162'],['pn6','v163'],['pn7','v164'],['pn8','v1644'],['pn9','v1645'],['pn10','v1646'],['pn11','v1647'],['pn12','v16410'],['pn13','v16411'],['pn14','v1650'],['pn15','v1651'],['pn16','v1653'],['pn17','v1654'],['pn18','v1655'],['pn19','v1656'],['pn21','v1658'],['pn20','v1657'],['pn22','v1659'],['pn23','v1660'],['pn24','v1661'],['pn27','v1680'],['pn28','v1690'],['pn26','v1671'],['pn25','v1670'],['pn16b','v1652']];
     for(let i=0;i<_old127.length;i++) M[_old127[i][0]]=_old127[i][1];
@@ -24933,6 +25218,17 @@ function mailPatchBoot(){
       mailAdd({mark:'🚀', kind:'patch', t:'🚀 v16.12.7 대개편 업데이트 안내', pn:PATCH_V16127, pnId:'v16127',
         m:'스테이지 1,000만 · 120문명 · 드래곤 펫 · 컨텐츠 보스 7종 · 스킬 6등급 · 일괄 강화!', rw:{g:8000, crystal:20, tk:6}, days:3650});
       later(.9,function(){ toast('📬 v16.12.7 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.12.13 : 이번 버전 소식 — 버그·밸런스·문명 개편 (전체 유저 1회) */
+  if(M.v161213_patch!=='v161213'){
+    M.v161213_patch='v161213';
+    const has1213=M.items.some(function(it){ return it.pnId==='v161213'; });
+    if(!has1213){
+      mailAdd({mark:'🛠️', kind:'patch', t:'🛠️ v16.12.13 업데이트 안내', pn:PATCH_V161213, pnId:'v161213',
+        m:'걷기 전환 롤백 · 다이아 드랍 제거 · 유물·연구 밸런스 · 120문명 고유 이름 · 소환 확률표 · 버그 수정!', rw:{tk:3}, days:3650});
+      later(.9,function(){ toast('📬 v16.12.13 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -25558,7 +25854,8 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
     /* v16.6.0 : 검증용 — 일일 시련의 탑 · 던전 기믹 · 장비 비교 */
     trialStartFloor:trialStartFloor, trialDoneToday:trialDoneToday, trialNextMs:trialNextMs, trialLeftTxt:trialLeftTxt,
     trialFloorHp:trialFloorHp, trialSettleRun:trialSettleRun, settleTrialQuit:settleTrialQuit,
-    TRIAL_FLOOR_SEC:TRIAL_FLOOR_SEC, TRIAL_HP_STEP:TRIAL_HP_STEP,
+    TRIAL_FLOOR_SEC:TRIAL_FLOOR_SEC, TRIAL_HP_STEP:TRIAL_HP_STEP, TRIAL_ANCHOR_K:TRIAL_ANCHOR_K,
+    SWC:SWC, swcOpenSheet:swcOpenSheet, swcGo:swcGo, swcSheetHTML:swcSheetHTML, swcPerRun:swcPerRun, swcHave:swcHave, swcTier:swcTier,
     dGimTapWorld:dGimTapWorld, dGimSpawnGold:dGimSpawnGold, dGimSpawnExp:dGimSpawnExp, dGimHitActive:dGimHitActive,
     dGimInterrupt:dGimInterrupt, dGimStartPat:dGimStartPat, dGimFirePat:dGimFirePat, dGimCrystalBreak:dGimCrystalBreak,
     tickDGim:tickDGim, weaponCmp:weaponCmp, accCmpOf:accCmpOf, statNextN:statNextN, fmtCmpPct:fmtCmpPct, fmtMul:fmtMul,
@@ -25590,7 +25887,7 @@ if(typeof window!=='undefined' && window.__CAVE_TEST__){
         full:t(function(){ drawBattle(); }) };
     },
     mailPatchBoot:mailPatchBoot, mailDel:mailDel, mailDelClaimed:mailDelClaimed, mailState:mailState,
-    LEGACY:LEGACY, legacyState:legacyState, legacyBuy:legacyBuy, legacyGain:legacyGain, legacyBonus:legacyBonus, legacyLv:legacyLv, legacyPts:legacyPts, renderEvolve:renderEvolve,
+    LEGACY:LEGACY, legacyState:legacyState, legacyBuy:legacyBuy, legacyGain:legacyGain, legacyBonus:legacyBonus, legacyLv:legacyLv, legacyPts:legacyPts, renderEvolve:renderEvolve, resetLegacy:resetLegacy, LEG_RESET_COST:LEG_RESET_COST, legHoldRefresh:legHoldRefresh,
     civCondOf:civCondOf, civCondList:civCondList, civProgInfo:civProgInfo, maxDropTier:maxDropTier, CIV_ALL:function(){ return CIV; },
     MON_KEYS:MON_KEYS, FEVER:FEVER, WMAXLV:WMAXLV, WMERGE:WMERGE,
     get SPR(){ return SPR; }, SPR_DEF:SPR_DEF, sprDraw:sprDraw, sprTint:sprTint,
@@ -25697,6 +25994,14 @@ function v127LoadAtlas(src, cb){
   if(im.complete && im.naturalWidth){ try{ cb(im); }catch(e){} return; }
   im.addEventListener('load', function(){ try{ cb(im); }catch(e){} }, {once:true});
 }
+/* v16.12.13 : 신규 몬스터 30종 아틀라스 로드 (V127_META·V127_ATLAS 초기화 이후 위치로 이동) */
+try{
+  v127LoadAtlas('art/atlas_newmon.webp', function(im){
+    for(const k in V127_META.mon){
+      try{ SPR_SRC[k]=v127Slice(im, V127_META.mon[k]); SPR_DONE++; sprBuildOne(k); }catch(e){ SPR_DONE++; }
+    }
+  });
+}catch(e){}
 
 /* ── 회차(각성) 팔레트 : 2회차 청동 → 3 심연 적색 → 4 신성 금빛 → 5 공허 보라 → 6 태초 백금 ── */
 const V127_RN = [null, null,
@@ -25840,183 +26145,6 @@ function preloadStageArt(stage){
     if(V127_META.bg && V127_META.bg[th]) v127BgLazy(th);
   }catch(e){}
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   스테이지 이동 — 전사 1초 걷기 + 배경 스크롤 전환
-   ═══════════════════════════════════════════════════════════════════════════ */
-const WALK = { on:false, pending:false, from:1, to:2, armT:0, t0:0, walkDur:0.96, arrived:false, arriveAt:0, released:false, sxMax:380, sx:0, parts:[], lastStep:-1 };
-function stageWalkStart(st){
-  if(WALK.on || WALK.pending) return;
-  WALK.from=st; WALK.to=Math.min(MAX_STAGE, Math.max(st+1, S.stage||st+1));
-  WALK.pending=true; WALK.armT=performance.now()/1000;
-}
-function v127WalkBegin(){
-  WALK.pending=false; WALK.on=true; WALK.t0=performance.now()/1000; WALK.arrived=false; WALK.released=false; WALK.sx=0; WALK.parts.length=0; WALK.lastStep=-1;
-  try{
-    const stT=document.getElementById('stageTxt'), stN=document.getElementById('stageName');
-    if(stT) stT.textContent='스테이지 '+comma(WALK.from);
-    if(stN) stN.textContent=stageName(WALK.from)+' · '+((Math.floor(Number(S.reborn.n)||0))+1)+'문명';
-    R.monsters.length=0; R.bossM=null; S.boss=false; S.waveKills=0; R.spawnT=99;
-    R.bossIntro=0; R.bossTL=0; R.flash=0; R.hurt=0; R.lvFx=null; R.auraT=0; R.bloodT=0; R.feverT=0; R.combo=0;
-    try{ bossWarnClear(); }catch(e){}
-    ['texts','parts','loots','slashes','waves','bolts','shots','decals','flyers','rings','jobs','zaps','sfx','calls','vfx'].forEach(function(k){ if(R[k]&&R[k].length!==undefined) R[k].length=0; });
-    try{ v127PetCancel(); }catch(e){}   /* v16.12.12 : 걷는 동안 드래곤 화염구가 허공에 멈춰 남지 않게 정리 */
-    const stT2=document.getElementById('stageTxt'); if(stT2) stT2.textContent='스테이지 '+comma(WALK.from);
-    preloadStageArt(WALK.to);
-  }catch(e){}
-}
-function v127BlockBattleStep(){
-  const now=performance.now()/1000;
-  if(WALK.pending && !WALK.on){ if(now-WALK.armT>=0.02) v127WalkBegin(); return false; }
-  if(WALK.on && !WALK.released){
-    const tw=now-WALK.t0;
-    if(!WALK.arrived && tw>=WALK.walkDur){
-      WALK.arrived=true; WALK.arriveAt=now;
-      try{ updateHUD(); }catch(e){}
-    }
-    if(tw>=WALK.walkDur+0.46){ WALK.released=true; WALK.on=false; return false; }
-    return true;
-  }
-  return false;
-}
-function v127HeroWalkXf(t){
-  if(!WALK.on) return null;
-  const tw=performance.now()/1000-WALK.t0;
-  if(tw<WALK.walkDur){
-    const ph=tw*Math.PI*2/0.30;
-    const adv=(v127EaseInOut(clamp(tw/WALK.walkDur,0,1))-0.5)*14;
-    return { dx:adv+Math.sin(ph)*1.1, dy:-Math.abs(Math.sin(ph))*3.4, rot:0.055+Math.sin(ph)*0.052,
-      sx:1+0.028*Math.cos(ph*2), sy:1-0.028*Math.cos(ph*2), bob:-Math.abs(Math.sin(ph))*3.8, arm:Math.sin(ph+0.55)*0.14 };
-  }
-  const ka=(tw-WALK.walkDur)/0.36;
-  if(ka>=0 && ka<1) return { dx:5.5, dy:-Math.sin(Math.PI*ka)*7.5, rot:0.018, sx:1+0.035*Math.sin(Math.PI*ka), sy:1-0.035*Math.sin(Math.PI*ka), bob:0, arm:0 };
-  return { dx:5.5, dy:0, rot:0, sx:1, sy:1, bob:0, arm:0 };
-}
-function v127ArriveBanner(g,W,H,a){
-  if(a<0 || a>1.3) return;
-  const kIn=v127EaseOutBack(clamp(a/0.32,0,1));
-  const alpha=Math.min(1,a/0.12)*(1-clamp((a-0.82)/0.42,0,1));
-  if(alpha<=0) return;
-  g.save(); g.globalAlpha=alpha;
-  g.translate(W*0.5, H*0.245);
-  g.scale(lerp(1.25,1,kIn), lerp(1.25,1,kIn));
-  const bw=W*0.86, bh=46;
-  let lg=g.createLinearGradient(-bw/2,0,bw/2,0);
-  lg.addColorStop(0,'rgba(16,10,4,0)'); lg.addColorStop(.2,'rgba(16,10,4,.82)'); lg.addColorStop(.5,'rgba(30,20,8,.90)'); lg.addColorStop(.8,'rgba(16,10,4,.82)'); lg.addColorStop(1,'rgba(16,10,4,0)');
-  g.fillStyle=lg; g.fillRect(-bw/2,-bh/2,bw,bh);
-  let lg2=g.createLinearGradient(-bw/2,0,bw/2,0);
-  lg2.addColorStop(0,'rgba(255,214,130,0)'); lg2.addColorStop(.22,'rgba(255,214,130,.9)'); lg2.addColorStop(.5,'rgba(255,244,204,1)'); lg2.addColorStop(.78,'rgba(255,214,130,.9)'); lg2.addColorStop(1,'rgba(255,214,130,0)');
-  g.fillStyle=lg2; g.fillRect(-bw/2,-bh/2,bw,1.5); g.fillRect(-bw/2,bh/2-1.5,bw,1.5);
-  g.textAlign='center'; g.textBaseline='middle';
-  g.font='italic 900 24px '+V127_FN;
-  g.save(); g.shadowColor='rgba(255,170,60,.9)'; g.shadowBlur=12;
-  const tg=g.createLinearGradient(0,-13,0,13);
-  tg.addColorStop(0,'#FFF9E6'); tg.addColorStop(.55,'#FFD779'); tg.addColorStop(1,'#FFA63E');
-  g.fillStyle=tg;
-  const txt='STAGE '+comma(WALK.to);
-  g.fillText(txt,0,0); g.fillText(txt,0,0);
-  g.restore();
-  g.font='800 11px '+V127_FK; g.fillStyle='#FFE3B0';
-  g.fillText(stageName(WALK.to)+' · '+(CIV[Math.min(S.reborn.n||0,CIV.length-1)].era)+' · 다음 스테이지 진입',0,bh/2+13);
-  g.restore();
-}
-WALK.heroXf=function(t){ return v127HeroWalkXf(t); };
-WALK.drawBG=function(ctx,V,t){
-  if(!WALK.on) return false;
-  const W=V.W, H=V.H, GY=V.GY;
-  const oldIm=v127BgAny(themeOf(WALK.from).id), newIm=v127BgAny(themeOf(WALK.to).id);
-  const okOld=v127BgReady(oldIm), okNew=v127BgReady(newIm);
-  if(!okOld && !okNew) return false;
-  const tw=performance.now()/1000-WALK.t0;
-  const T=WALK.walkDur+0.46;
-  const p=clamp(tw/T,0,1), e=v127EaseInOut(p);
-  WALK.sx=WALK.sxMax*e;
-  /* v16.12.12 : 걷기 배경 전환 — 타일 이음매·시작/끝 점프·같은 배경 이중 겹침 제거.
-     · drawBGArt 와 똑같은 cover 공식(1.02)을 써서 크기 팝이 없다.
-     · 같은 테마: 배경 1장만 부드럽게 살짝 기울였다(줌+글라이드)가 0으로 복귀 → 양 끝에서 정지 화면과 정확히 일치.
-     · 테마가 바뀔 때만: 옛 배경이 왼쪽으로 빠지고 새 배경이 오른쪽에서 들어와 크로스페이드(끝에서 정지 화면과 정확히 일치). */
-  const geomOf=function(im){
-    const bw=(im.naturalWidth||im.width), bh=(im.naturalHeight||im.height);
-    const sc=Math.max((W+2)/bw,(H+2)/bh*1.02);
-    const dw=bw*sc;
-    return {margin:Math.max(0,(dw-W)*0.5), sway:Math.sin((t||0)*0.06)*Math.min(8,Math.max(0,(dw-W)*0.12))};
-  };
-  const drawLayer=function(im, off, scale){
-    const bw=(im.naturalWidth||im.width), bh=(im.naturalHeight||im.height);
-    const sc=Math.max((W+2)/bw,(H+2)/bh*1.02)*(scale||1);
-    const dw=bw*sc, dh=bh*sc, dy=H-dh;
-    ctx.drawImage(im, (W-dw)*0.5+off, dy, dw, dh);
-  };
-  ctx.save();
-  ctx.fillStyle='#0B0710'; ctx.fillRect(0,0,W,H);
-  const sameTh=(themeOf(WALK.from).id===themeOf(WALK.to).id);
-  const mix=clamp((e-0.12)/0.64,0,1), mixE=v127EaseInOut(mix);
-  if(sameTh && okOld){
-    const g=geomOf(oldIm);
-    const sw=Math.sin(Math.PI*e);                 /* 0 → 1 → 0 (양 끝 0) */
-    const amp=Math.min(34, g.margin*0.30);
-    drawLayer(oldIm, g.sway - amp*sw, 1+0.018*sw);
-  } else {
-    if(okOld){
-      const gO=geomOf(oldIm);
-      const ampO=Math.min(W*0.30, gO.margin*0.80);
-      drawLayer(oldIm, gO.sway - ampO*e, 1);
-    }
-    if(okNew){
-      const gN=geomOf(newIm);
-      const ampN=Math.min(W*0.30, gN.margin*0.80);
-      ctx.globalAlpha=okOld?mixE:1;
-      drawLayer(newIm, gN.sway + ampN*(1-e), 1);
-      ctx.globalAlpha=1;
-    }
-  }
-  /* 도착 회차 색조 */
-  try{ const rn=v42RoundOf(WALK.to); if(rn>1) v127BgRoundFx(ctx,W,H,GY,rn,t,(sameTh?1:(okNew?mixE:0.6))); }catch(e2){}
-  /* 이동 속도감 — 바람결 선 */
-  if(tw<WALK.walkDur){
-    ctx.save(); ctx.globalCompositeOperation='lighter';
-    for(let s=0;s<8;s++){
-      const speed=460+s*70;
-      const sx2=W+60-((tw*speed+s*137)%(W+120));
-      const sy2=H*(0.28+((s*31)%100)/100*0.44);
-      const ln=28+(s%3)*16;
-      const lg=ctx.createLinearGradient(sx2,sy2,sx2+ln,sy2);
-      lg.addColorStop(0,'rgba(255,255,255,0)'); lg.addColorStop(.5,'rgba(255,252,240,.26)'); lg.addColorStop(1,'rgba(255,255,255,0)');
-      ctx.strokeStyle=lg; ctx.lineWidth=1.2;
-      ctx.beginPath(); ctx.moveTo(sx2,sy2); ctx.lineTo(sx2+ln,sy2-1.5); ctx.stroke();
-    }
-    ctx.restore();
-    /* 발걸음 먼지 */
-    const stepIdx=Math.floor(tw/0.16);
-    while(WALK.lastStep<stepIdx){
-      WALK.lastStep++;
-      const side=(WALK.lastStep%2)?1:-1;
-      for(let k=0;k<4;k++){
-        WALK.parts.push({ x:V.PX+side*7+(Math.random()-0.5)*12, y:GY-1+(Math.random()-0.5)*2,
-          vx:-(20+Math.random()*34), vy:-(8+Math.random()*20), r:4+Math.random()*5, t0:tw, life:0.45+Math.random()*0.32 });
-      }
-    }
-  }
-  for(let i=WALK.parts.length-1;i>=0;i--){
-    const p=WALK.parts[i], age=tw-p.t0;
-    if(age>p.life){ WALK.parts.splice(i,1); continue; }
-    if(age<0) continue;
-    const kk=age/p.life;
-    const px=p.x+p.vx*age, py=p.y+p.vy*age-age*age*10;
-    const rad=p.r*(0.7+kk*1.6);
-    const dg=ctx.createRadialGradient(px,py,0,px,py,rad);
-    dg.addColorStop(0,'rgba(244,226,186,'+((1-kk)*0.78).toFixed(3)+')');
-    dg.addColorStop(1,'rgba(232,212,170,0)');
-    ctx.fillStyle=dg; ctx.beginPath(); ctx.arc(px,py,rad,0,6.2832); ctx.fill();
-  }
-  /* 아래쪽 어둡게 */
-  const gr=ctx.createLinearGradient(0,GY-70,0,H);
-  gr.addColorStop(0,'rgba(6,9,14,0)'); gr.addColorStop(1,'rgba(6,9,14,.55)');
-  ctx.fillStyle=gr; ctx.fillRect(0,GY-70,W,H-GY+70);
-  if(WALK.arrived) v127ArriveBanner(ctx,W,H,performance.now()/1000-WALK.arriveAt);
-  ctx.restore();
-  return true;
-};
 
 /* ═══════════════════════════════════════════════════════════════════════════
    컨텐츠 고정 보스 7종 — 전용 배경 · 걸어 등장 · 머리 잘림 방지
@@ -27406,7 +27534,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100','v1691'];
+const V127_LATEST_PATCH=['v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 테스트 훅 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -27419,10 +27547,10 @@ try{ if(window.__CAVE__){
     gearEnhanceAll:gearEnhanceAll, v127WeaponEnhCost:v127WeaponEnhCost, v127WeaponEnhBase:v127WeaponEnhBase,
     accEnhCost:accEnhCost, accLvOf:accLvOf, accEffValLv:accEffValLv, upgradeAcc:upgradeAcc,
     skillGradeOf:skillGradeOf, v127PatchIsLatest:v127PatchIsLatest, v127OpenPetSheet:v127OpenPetSheet, v127ClosePetSheet:v127ClosePetSheet,
-    WALK:WALK, stageWalkStart:stageWalkStart, v127BlockBattleStep:v127BlockBattleStep, v127PetTick:v127PetTick,
+    v127PetTick:v127PetTick,
     V127_CONTENTS:V127_CONTENTS, V127_DUN:V127_DUN, relicRates:relicRates, relicMaxRarity:relicMaxRarity,
     maxDropTier:maxDropTier, craftGear:craftGear, enforceGearLock:enforceGearLock, doEvolveConfirm:doEvolveConfirm,
-    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127 });
+    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
 } }catch(e){}
 
 /* 아틀라스 자산 무결성 검사 (테스트용) */
@@ -27660,5 +27788,62 @@ async function waitForGame(ms) {
 })();
 </script>
 
+
+<style id="swc-css">
+/* ===== v16.12.13 : 던전 소탕 횟수 선택 바텀시트 + 소탕 완료 결과 팝업 (시안 A) ===== */
+.swcBtnSub{font:600 9.5px Pretendard,sans-serif;color:#FFE2A8;background:rgba(0,0,0,.28);border:1px solid rgba(217,168,85,.35);
+  border-radius:6px;padding:1px 5px;margin-left:5px;vertical-align:1px;white-space:nowrap}
+.swcHero{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:13px;margin-bottom:8px;
+  background:linear-gradient(140deg,#2E2419,#1D1710);border:1px solid #54402A}
+.swcHero .ci{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+  background:radial-gradient(circle at 50% 40%,rgba(255,190,90,.22),rgba(20,14,8,.6));border:1px solid #57422B;overflow:hidden;position:relative}
+.swcHero .ci img,.swcHero .ci svg{width:36px;height:36px;object-fit:cover;display:block;border-radius:9px}
+.swcHero .tx{min-width:0;flex:1 1 auto}
+.swcHero .t1{font:700 13.5px Pretendard,sans-serif;color:#FFF3DF;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swcHero .t1 em{font:600 9px Pretendard,sans-serif;font-style:normal;color:#F5D995;background:rgba(217,168,85,.14);
+  border:1px solid rgba(217,168,85,.34);border-radius:5px;padding:1px 4px;margin-left:5px;vertical-align:1px}
+.swcHero .t2{font:500 10px Pretendard,sans-serif;color:#A7917A;margin-top:3px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swcHero .t2 b{color:#FFE2A8;font-weight:700}
+.swcHave{flex:0 0 auto;text-align:right;font:600 9px Pretendard,sans-serif;color:#B39B7C;line-height:1.25}
+.swcHave span{display:block;font:700 13px Pretendard,sans-serif;color:#FFD37A;white-space:nowrap;margin-top:1px}
+.swcHave.low span{color:#FF9A7C}
+.swcStepBox{border:1px solid #4C3A28;border-radius:13px;background:linear-gradient(180deg,#28211A,#1D1811);padding:9px 9px 9px;margin-bottom:8px}
+.swcStepRow{display:flex;align-items:center;gap:8px}
+.swcStepBtn{width:42px;height:42px;flex:0 0 auto;border-radius:11px;border:1px solid #6A5136;
+  background:linear-gradient(180deg,#3A2E21,#241C14);color:#FFE9C4;font:700 20px/1 Pretendard,sans-serif;
+  box-shadow:0 2px 0 #120D09,inset 0 1px 0 rgba(255,228,180,.18);display:grid;place-items:center;padding:0}
+.swcStepBtn:active{transform:translateY(1px)}
+.swcStepBtn.off{opacity:.32;filter:grayscale(.6)}
+.swcStepMid{flex:1 1 auto;text-align:center;min-width:0}
+.swcCount{font:700 22px/1 Pretendard,sans-serif;color:#FFD37A;font-variant-numeric:tabular-nums}
+.swcCount small{font:600 11px Pretendard,sans-serif;color:#C9AF8B;margin-left:2px}
+.swcCost{font:600 9.5px Pretendard,sans-serif;color:#B39B7C;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swcCost b{color:#FFE2A8}
+.swcCost.low b{color:#FF9A7C}
+.swcQuick{display:flex;gap:5px;margin-top:8px}
+.swcQuick button{flex:1 1 0;min-width:0;height:30px;border-radius:8px;border:1px solid #50402C;
+  background:linear-gradient(180deg,#2E251C,#221B14);color:#D8C3A2;font:700 11px Pretendard,sans-serif;
+  white-space:nowrap;padding:0}
+.swcQuick button.on{border-color:#E8C57E;background:linear-gradient(180deg,#E9BE6A,#B98632);color:#2B1905;
+  box-shadow:inset 0 1px 0 rgba(255,246,220,.6)}
+.swcQuick button.off{opacity:.35;filter:grayscale(.7);text-decoration:line-through}
+.swcQuick button:not(.off):active{transform:translateY(1px)}
+.swcPrev{border:1px solid #4C3A28;border-radius:13px;background:linear-gradient(180deg,#221C15,#1A1510);padding:8px 10px;margin-bottom:8px}
+.swcPrev.low{opacity:.48;filter:grayscale(.35)}
+.swcPrevHead{display:flex;align-items:center;justify-content:space-between;font:600 10px Pretendard,sans-serif;color:#B39B7C}
+.swcPrevHead em{font:700 11px Pretendard,sans-serif;font-style:normal;color:#2B1905;background:linear-gradient(180deg,#F0C36A,#C28E36);
+  border-radius:6px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.swcPrevRow{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0 0;border-top:1px dashed rgba(120,92,60,.35);margin-top:5px}
+.swcPrevRow .k{font:600 10.5px Pretendard,sans-serif;color:#C9AF8B}
+.swcPrevRow .v{font:700 13px Pretendard,sans-serif;color:#FFF3DF;font-variant-numeric:tabular-nums}
+.swcPrevRow .v.gold{color:#FFD37A}
+.swcPrevRow .v.exp{color:#9EE8FF}
+.swcPrevRow .v.cry{color:#B7A6FF}
+.swcPrevNote{font:500 9px Pretendard,sans-serif;color:#8E7C68;margin-top:5px;text-align:right}
+.swcGo{margin-top:2px!important;padding:12px 10px!important;font-size:13.5px!important}
+.swcGoSub{font:600 11px Pretendard,sans-serif;opacity:.8;margin-left:2px}
+.swcHint{text-align:center;margin:6px 1px 2px!important}
+.swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
+</style>
 </body>
 </html>
