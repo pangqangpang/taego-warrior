@@ -21114,7 +21114,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.5</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.6</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -24479,6 +24479,20 @@ const PATCH_V16135={
     ]}
   ]
 };
+const PATCH_V16136={
+  v:'v16.13.6 업데이트',
+  date:'2026-12-22',
+  sum:'🔮 룬 장착 화면 ↔ 유물·룬 탭 동기화 수정 · 룬 소환 배너 문구 정리!',
+  sections:[
+    {ic:'🔮', t:'룬 장착 ↔ 유물·룬 탭 동기화 수정', items:[
+      '<b>룬 장착 화면</b>에서 룬을 장착·<b>일괄 장착</b>해도 바깥 <b>유물·룬</b> 탭이 빈 슬롯으로 남던 동기화 문제를 수정했습니다.',
+      '이제 장착·해제 즉시 바깥 탭의 슬롯과 장착 효과가 <b>항상 같은 상태</b>로 맞춰집니다.'
+    ]},
+    {ic:'📝', t:'룬 소환 배너 문구 정리', items:[
+      '<b>소환</b> 탭의 <b>룬 소환 · 장착</b> 배너에서 <b>Lv.UP!</b> 안내가 단독 줄바꿈 없이 깔끔하게 보이도록 문구를 정리했습니다.'
+    ]}
+  ]
+};
 const PATCH_V16127={
   v:'v16.12.7 업데이트',
   date:'2026-12-20',
@@ -25110,7 +25124,7 @@ function mailPatchBoot(){
   if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   /* v16.12.7 : 신규 유저는 최신 10개 업데이트 보상만 — 구버전 패치 플래그를 미리 채 지급·노출하지 않는다 */
-  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch && !M.v16133_patch && !M.v16134_patch && !M.v16135_patch;
+  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch && !M.v16133_patch && !M.v16134_patch && !M.v16135_patch && !M.v16136_patch;
   if(_v127fresh){
     const _old127=[['pn','v15'],['pn2','v151'],['pn3','v16'],['pn4','v161'],['pn5','v162'],['pn6','v163'],['pn7','v164'],['pn8','v1644'],['pn9','v1645'],['pn10','v1646'],['pn11','v1647'],['pn12','v16410'],['pn13','v16411'],['pn14','v1650'],['pn15','v1651'],['pn16','v1653'],['pn17','v1654'],['pn18','v1655'],['pn19','v1656'],['pn21','v1658'],['pn20','v1657'],['pn22','v1659'],['pn23','v1660'],['pn24','v1661'],['pn27','v1680'],['pn28','v1690'],['pn26','v1671'],['pn25','v1670'],['pn16b','v1652']];
     for(let i=0;i<_old127.length;i++) M[_old127[i][0]]=_old127[i][1];
@@ -25688,6 +25702,17 @@ function mailPatchBoot(){
       mailAdd({mark:'🎯', kind:'patch', t:'🎯 v16.13.5 업데이트 안내', pn:PATCH_V16135, pnId:'v16135',
         m:'🎯 치명타 95% MAX 처리(골드 중복 소모 방지) · 🔮 룬 장착 스크롤 유지 · 등급순 정렬!', rw:{}, days:3650});
       later(.9,function(){ toast('📬 v16.13.5 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.13.6 : 룬 장착 ↔ 유물·룬 탭 동기화 · 룬 소환 배너 문구 (전체 유저 1회 · 보상 없음) */
+  if(M.v16136_patch!=='v16136'){
+    M.v16136_patch='v16136';
+    const has136=M.items.some(function(it){ return it.pnId==='v16136'; });
+    if(!has136){
+      mailAdd({mark:'🔮', kind:'patch', t:'🔮 v16.13.6 업데이트 안내', pn:PATCH_V16136, pnId:'v16136',
+        m:'🔮 룬 장착 화면에서 장착해도 유물·룬 탭이 즉시 동기화되도록 수정 · 룬 소환 배너 문구 정리!', rw:{}, days:3650});
+      later(.9,function(){ toast('📬 v16.13.6 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -28160,7 +28185,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 테스트 훅 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -28176,7 +28201,7 @@ try{ if(window.__CAVE__){
     v127PetTick:v127PetTick,
     V127_CONTENTS:V127_CONTENTS, V127_DUN:V127_DUN, relicRates:relicRates, relicMaxRarity:relicMaxRarity,
     maxDropTier:maxDropTier, craftGear:craftGear, enforceGearLock:enforceGearLock, doEvolveConfirm:doEvolveConfirm,
-    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, PATCH_V16133:PATCH_V16133, PATCH_V16134:PATCH_V16134, PATCH_V16135:PATCH_V16135, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
+    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, PATCH_V16133:PATCH_V16133, PATCH_V16134:PATCH_V16134, PATCH_V16135:PATCH_V16135, PATCH_V16136:PATCH_V16136, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
 } }catch(e){}
 
 /* 아틀라스 자산 무결성 검사 (테스트용) */

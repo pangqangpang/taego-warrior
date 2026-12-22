@@ -363,7 +363,8 @@ html.xmClean .toast, html.xmClean .banner, html.xmClean .bq { display:none !impo
 .xmRuneBanIc svg{ width:100%; height:100%; display:block; }
 .xmRuneBanTx{ min-width:0; flex:1 1 auto; }
 .xmRuneBanTx b{ display:block; font:800 13px Pretendard,sans-serif; color:#FFE6EE; letter-spacing:-.2px; }
-.xmRuneBanTx em{ display:block; margin-top:2px; font:600 8.5px Pretendard,sans-serif; font-style:normal; color:#E0C6DA; }
+.xmRuneBanTx em{ display:block; margin-top:2px; font:600 8.5px Pretendard,sans-serif; font-style:normal; color:#E0C6DA; word-break:keep-all; }
+.xmRuneBanTx em b{ display:inline; font:800 8.5px Pretendard,sans-serif; color:#FFD25A; }   /* v16.13.6 : 강조 Lv.UP! 가 블록(13px)으로 떨어져 '!'가 단독 줄바꿈되던 문제 수정 */
 .xmRuneBanBtn{ flex:0 0 auto; height:34px; padding:0 12px; border-radius:10px; font:800 11px Pretendard,sans-serif; color:#2A1206;
   background:linear-gradient(180deg,#FFF0BC,#FFB83E 56%,#E08A18); border:1px solid #FFF6DC; box-shadow:0 2px 10px rgba(255,150,40,.4); }
 .xmRuneBanBtn:active{ transform:translateY(1px); }

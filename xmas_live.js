@@ -1422,7 +1422,7 @@
     for (var i = 0; i < 6; i++) if (r.eq[i]) eqn++;
     return '<div class="xmRuneBan">' +
       '<div class="xmRuneBanIc">' + runeSVG('atk', 5) + '</div>' +
-      '<div class="xmRuneBanTx"><b>🔮 룬 소환 · 장착</b><em>일반~신화 6등급 · 같은 룬 중복 획득 시 <b>Lv.UP</b>!</em></div>' +
+      '<div class="xmRuneBanTx"><b>🔮 룬 소환 · 장착</b><em>일반~신화 6등급 · 같은 룬 중복 획득 시 <b><span style="white-space:nowrap">Lv.UP!</span></b></em></div>' +
       '<button class="xmRuneBanBtn" data-xmact="openRune">입장</button>' +
       '</div>';
   };
@@ -1699,7 +1699,8 @@
     var best = invByValue().slice(0, 6);
     r.eq = [0, 1, 2, 3, 4, 5].map(function (i) { return best[i] ? best[i].id : null; });
     try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {}
-    if (RU.isOpen && RU.screen === 'equip') renderRuneSheet();
+    /* v16.13.6 : 시트(룬 장착 화면)에서 눌러도 바깥 유물·룬 탭 패널을 항상 즉시 재렌더 — 6/6 장착 후 바깥이 빈 슬롯 6칸으로 남던 동기화 버그 수정 */
+    if (RU.isOpen && RU.screen === 'equip') { renderRuneSheet(); refreshMainPanelIfNeeded(); }
     else if (!refreshMainPanelIfNeeded()) X.openRuneSheet('equip');
     return best.length;
   };
@@ -1814,7 +1815,7 @@
      ══════════════════════════════════════════════════════════════════ */
   function onDocClick(e) {
     var tg = e.target;
-    if (tg && (tg.id === 'bsX' || tg.id === 'bsBack')) { XEV.open = false; RU.isOpen = false; return; }
+    if (tg && (tg.id === 'bsX' || tg.id === 'bsBack')) { XEV.open = false; RU.isOpen = false; refreshMainPanelIfNeeded(); return; }
     var el = tg && tg.closest ? tg.closest('[data-xmact]') : null;
     if (!el) return;
     var act = el.getAttribute('data-xmact');
