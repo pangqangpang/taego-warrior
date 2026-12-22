@@ -4899,7 +4899,7 @@ function accRomOf(tier){ return ACC_ROMAN[(clamp(tier,1,ACC_TIER_MAX)-1)%4]; }
 /* 착용 효과 종류 */
 const ACC_EFF={
   exp :{n:'소환 경험치',    mark:'✨', key:'exp',  base:2,  per:1.7},
-  spd :{n:'공격 속도',      mark:'⚡', key:'spd',  base:1,  per:1.15},
+  atk :{n:'최종 공격력',    mark:'⚔️', key:'atk',  base:1,  per:1.15},   /* v16.13.7 : 공격 속도 → 최종 공격력 교체 */
   crit:{n:'치명타',        mark:'🎯', key:'crit', base:.5, per:.55},
   coin:{n:'코인 획득량',    mark:'🦴', key:'coin', base:3,  per:2.2},
   cdmg:{n:'치명타 피해',    mark:'💥', key:'cdmg', base:3,  per:2.0},   /* v16.12.13 : 다이아 획득량 → 치명타 피해 교체 */
@@ -4920,12 +4920,12 @@ const ACCDEF={
            '성좌의 목걸이','성좌의 눈','성좌의 고리','성좌의 성표',
            '창세의 목걸이','창세의 눈','창세의 고리','창세의 성표',
            '종언의 목걸이','종언의 눈','종언의 고리','종언의 성표'],
-    effs:['exp','spd','crit','exp','spd','crit','exp','spd','spd','crit',
-          'exp','spd','crit','exp','spd','crit','exp','spd','crit','exp',
-          'spd','crit','exp','spd','crit','exp','spd','crit','exp','spd',
-          'crit','exp','spd','crit','exp','spd','crit','exp','spd','crit',
-          'exp','spd','crit','exp','spd','crit','exp','spd','crit','exp',
-          'spd','crit']},
+    effs:['exp','atk','crit','exp','atk','crit','exp','atk','atk','crit',
+          'exp','atk','crit','exp','atk','crit','exp','atk','crit','exp',
+          'atk','crit','exp','atk','crit','exp','atk','crit','exp','atk',
+          'crit','exp','atk','crit','exp','atk','crit','exp','atk','crit',
+          'exp','atk','crit','exp','atk','crit','exp','atk','crit','exp',
+          'atk','crit']},
   ring:{id:'ring', name:'반지', mark:'💍', ico:'ring', slot:'손가락에 끼는 장신구',
     names:['뼈 반지','구리 반지','가죽 반지','조약돌 반지',
            '뼈 구슬 반지','청동 고리 반지','돌비늘 반지','사냥꾼의 인장',
@@ -5091,7 +5091,7 @@ function accAutoEquip(type){
 const SKILLS=[
   {id:'spin',   name:'회전 몽둥이', mark:'🪓', el:'earth',  cd:6, cost:65,  sub:'2초 동안 주변의 모든 적을 연타'},
   {id:'meteor', name:'운석 낙하',   mark:'☄️', el:'fire',   cd:12, cost:115,  sub:'하늘에서 거대한 운석이 떨어진다'},
-  {id:'roar',   name:'태고의 포효',   mark:'📣', el:'none',   cd:15, cost:180,  sub:'5초간 공격력·공속 폭발'},
+  {id:'roar',   name:'태고의 포효',   mark:'📣', el:'none',   cd:15, cost:180,  sub:'공격력 폭발 · 공속 상승'},   /* v16.13.7 : 공속 배율 대폭 하향 */
   {id:'freeze', name:'빙결 함정',   mark:'❄️', el:'ice',    cd:13, cost:155,  sub:'모든 적을 3초간 빙결'},
   {id:'storm',  name:'번개 폭풍',   mark:'⚡', el:'light',  cd:17, cost:245,  sub:'번개가 여덟 번 연달아 떨어진다'},
   {id:'ember',  name:'화염 유성',   mark:'🔥', el:'fire',   cd:14, cost:140,  sub:'불덩이가 세 차례 쏟아진다'},
@@ -5117,8 +5117,8 @@ const ELEM={
 /* ── 세팅(빌드) ── */
 const BUILDS=[
   {id:'storm', name:'폭풍 연타', mark:'⚡', c:'#7FE8FF',
-   desc:'공격 속도 +<b>2.5%</b>p · 연타로 밀어붙이는 세팅',
-   sub:'공속이 빨라지고 화면이 쉴 틈이 없다'},
+   desc:'보스 추가 피해 +<b>2.5%</b>p · 보스를 몰아붙이는 세팅',
+   sub:'보스전에서 한 방이 무거워진다'},   /* v16.13.7 : 공속 → 보스 추가 피해 */
   {id:'ruin', name:'파멸 일격', mark:'💥', c:'#FF6A3D',
    desc:'치명타 +<b>1.6%</b>p · 치명피해 +<b>5%</b>p',
    sub:'한 방이 터지면 보스가 녹는다'},
@@ -5138,8 +5138,9 @@ function buildLv(){ return buildState().lv; }
 function buildCost(){ const lv=buildLv(); return lv>=BUILD_MAX?0:Math.floor(9000*Math.pow(1.85,lv-1)); }
 function buildBonus(){
   const st=buildState(), d=buildDef(st.id), n=st.lv-1;
-  const o={spd:0, crit:0, critMul:0, skill:0, cdr:0};
-  if(d.id==='storm'){ o.spd=.025*n; }
+  const o={spd:0, crit:0, critMul:0, skill:0, cdr:0, boss:0};
+  /* v16.13.7 : 폭풍 연타 — 공속 → 보스 추가 피해 (Lv.1 +5% → Lv.15 +40%) */
+  if(d.id==='storm'){ o.boss=.05+.025*n; }
   else if(d.id==='ruin'){ o.crit=1.6*n; o.critMul=.05*n; }
   else { o.skill=.03*n; o.cdr=Math.min(.4,.02*n); }
   return o;
@@ -6528,6 +6529,7 @@ function recalc(){
   G.petAtk=(typeof petAtkMul==='function')?petAtkMul():1;   /* v16.12.7 : 드래곤 펫 공격력 배율 */
   G.atk=ST.atk.base*Math.pow(ST.atk.mul, S.stats.atk-1)*G.wmul*(1+b.atk)*G.rb*G.towerAtk*G.raidAtk*G.promoAtk*G.wOwn*G.aOwn*G.cx*G.legAtk*G.skinAtk*G.lvAtk*G.petAtk;
   G.atk*=(1+(_xm.atkPct||0)/100);   /* v16.13.0 : 룬·성탄 스킨/오라 최종 공격력 보너스 */
+  G.atk*=(1+(ab.atk||0)/100);   /* v16.13.7 : 장신구 최종 공격력(공속 옵션 대체) */
   /* v15 : 해금한 동료의 공격력 보너스 */
   const _cpb=compBonus();
   G.compAtk=_cpb.atk; G.compCount=_cpb.n;
@@ -6542,7 +6544,7 @@ function recalc(){
   G.statBoss=1+ST.bossdmg.per*(_sLv('bossdmg')-1)/100;
   G.statCoin=1+ST.coingain.per*(_sLv('coingain')-1)/100;
   G.spd=Math.min(6, ST.spd.base+ST.spd.add*(S.stats.spd-1));
-  G.spdTotal=G.spd*(1+Math.min(100,ab.spd)/100)*(1+bb.spd);   /* v16.12.7 : 장신구 공격속도 강화 상한 100% 안전장치 */
+  G.spdTotal=G.spd*(1+bb.spd);   /* v16.13.7 : 장신구 공속 옵션 제거 — 공속은 기본 상한(6타/s)·포효(최대 1.25배)·피버(2배)만 */
   /* v16.12.9 : 치명타 확률 상한은 95% 유지, 넘친 초과분 1%p당 치명타 피해 +3% 자동 전환 */
   const rawCrit=ST.crit.base+ST.crit.add*(S.stats.crit-1)+b.crit+ab.crit+bb.crit+G.legCrit+G.lvCrit;
   G.crit=Math.min(95, rawCrit);
@@ -6550,13 +6552,13 @@ function recalc(){
   G.critOver=Math.max(0, rawCrit-95);
   G.critOverDmg=G.critOver*3;
   G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100+(_xm.critDmgPct||0)/100;   /* v16.12.13 : 유물·장신구 치명타 피해 · v16.13.0 : 룬 */
-  G.buildSpd=bb.spd; G.buildCrit=bb.crit; G.buildSkill=1+bb.skill; G.buildCdr=bb.cdr;
+  G.buildSpd=bb.spd; G.buildCrit=bb.crit; G.buildSkill=1+bb.skill; G.buildCdr=bb.cdr; G.buildBoss=bb.boss||0;
   /* v16.13.0 : 룬 보너스 스탯 */
   G.runeAtk=_xm.atkPct||0; G.runeCritDmg=_xm.critDmgPct||0; G.runeBoss=_xm.bossPct||0; G.runeGold=_xm.goldPct||0; G.runeSkill=_xm.skillPct||0; G.runeExp=_xm.expPct||0;
   G.critDmg=G.critMul; G.bossDmg=1+(G.runeBoss||0)/100; G.skillCd=Math.min(.6,(G.buildCdr||0));   /* v16.13.3 : 신속의 룬(쿨감) 제거 — 기존 빌드 쿨감만 반영 */
   G.syn=syn; G.synDmg=1+syn.dmg;
   G.skillDmg=G.buildSkill*G.synDmg*G.statSkill*(1+(G.runeSkill||0)/100);   /* v16.13.0 : 마력의 룬 — 스킬 피해 +% */
-  G.accSpd=ab.spd; G.accCrit=ab.crit; G.accCoin=ab.coin; G.accCdmg=ab.cdmg;
+  G.accAtk=ab.atk; G.accSpd=0; G.accCrit=ab.crit; G.accCoin=ab.coin; G.accCdmg=ab.cdmg;
   G.accBoss=ab.boss; G.accExp=ab.exp;
   G.campHeal=(S.reborn.n>=3 && S.camp.lv>0) ? (.004+.0015*S.camp.lv) : 0;
   G.campHeal*= (1+(G.rb-1)*.02);
@@ -7827,7 +7829,7 @@ function chainLightning(from, dmg){
     if(n>=2) break;
   }
 }
-function bossMul(){ return (1+(G.accBoss||0)/100)*(1+(G.legBoss||0))*(1+(G.skinBoss||0))*(G.statBoss||1)*(1+(G.runeBoss||0)/100); }
+function bossMul(){ return (1+(G.accBoss||0)/100)*(1+(G.buildBoss||0))*(1+(G.legBoss||0))*(1+(G.skinBoss||0))*(G.statBoss||1)*(1+(G.runeBoss||0)/100); }   /* v16.13.7 : 폭풍 연타 빌드 보스 추가 피해 반영 */
 /* 치명타 배율 : 2배 치명타(슈퍼 크리)가 터지면 치명타 피해가 2배 */
 function critX(crit){
   if(!crit) return 1;
@@ -7925,8 +7927,8 @@ function dealDamage(m, dmg, crit, hx, hy, src, sup){
     if(m.hp/m.maxHp<.3 && !m.rage2){ m.rage2=true; sfx('boss'); shakeIt(3); }
   }
 }
-function eAtk(){ return G.atk*(R.auraT>0?(R.auraMul||1.8):1)*(R.feverT>0?FEVER.atk:1)*(R.bloodT>0?(R.bloodMul||1.3):1); }
-function eSpd(){ return G.spdTotal*(R.auraT>0?(R.auraMul||1.8):1)*(R.feverT>0?FEVER.spd:1); }
+function eAtk(){ return G.atk*(R.auraT>0?(R.auraAtkMul||1.8):1)*(R.feverT>0?FEVER.atk:1)*(R.bloodT>0?(R.bloodMul||1.3):1); }
+function eSpd(){ return G.spdTotal*(R.auraT>0?(R.auraSpdMul||1.25):1)*(R.feverT>0?FEVER.spd:1); }   /* v16.13.7 : 포효 공속은 auraSpdMul(최대 1.25배)로 분리 */
 /* ---------------- 피버 타임 ---------------- */
 function addFever(n){
   if(R.feverT>0) return;
@@ -8162,7 +8164,7 @@ function skillEffectLine(s, lv){
   const id=s.id, g=skillGradeIdxOf(id), b=skillBufMul(id);
   const pw=Math.round(skillPowAt(id,lv)*100), nx=lv<SKILL_LV_MAX?Math.round(skillPowAt(id,lv+1)*100):0;
   const dmgTxt='피해량 <b>'+pw+'%</b>'+(nx?' <i class="gradeNext">→ '+nx+'%</i>':'');
-  if(id==='roar'){ const d=5+g*0.4, p=Math.round(0.8*b*100); return '공격력·공속 <b>+'+p+'%</b> · 지속 <b>'+(Math.round(d*10)/10)+'초</b>'; }
+  if(id==='roar'){ const d=5+g*0.4, pa=Math.round(0.8*b*100), ps=Math.round((Math.min(1.25,1+0.12*b)-1)*100); return '공격력 <b>+'+pa+'%</b> · 공속 <b>+'+ps+'%</b> · 지속 <b>'+(Math.round(d*10)/10)+'초</b>'; }   /* v16.13.7 : 실제 수치와 일치 */
   if(id==='freeze'){ const d=3+g*0.5; return '빙결 <b>'+(Math.round(d*10)/10)+'초</b> · '+dmgTxt; }
   if(id==='blood'){ const d=6+g*0.6, p=Math.round(0.3*b*100), l=Math.round(0.05*b*1000)/10; return '공격력 <b>+'+p+'%</b> · 흡혈 <b>'+l+'%</b> · 지속 <b>'+(Math.round(d*10)/10)+'초</b>'; }
   if(id==='guardian'){ const d=8+g*0.5, cut=Math.round((1-Math.max(.28,.55-.055*g))*100), h=Math.round(0.25*b*1000)/10; return '보호막 <b>'+(Math.round(d*10)/10)+'초</b> · 피해 감소 <b>'+cut+'%</b> · 회복 <b>'+h+'%</b> · '+dmgTxt; }
@@ -8313,7 +8315,7 @@ function castSkill(id){
       }
     });
   } else if(id==='roar'){
-    { const _g=skillGradeIdxOf('roar'), _b=skillBufMul('roar'); R.auraT=5+_g*0.4; R.auraMul=1+0.8*_b; }
+    { const _g=skillGradeIdxOf('roar'), _b=skillBufMul('roar'); R.auraT=5+_g*0.4; R.auraAtkMul=1+0.8*_b; R.auraSpdMul=Math.min(1.25, 1+0.12*_b); }   /* v16.13.7 : 공격력 버프와 공속 버프 분리(공속 최대 +25%) */
     skillCallout('태고의 포효', '#FF9C6A');
     ring(V.PX, V.GY-60*V.S, '#FF6A3D');
     addShock(V.PX, V.GY-30*V.S, 'rgba(255,130,60,.95)', 10, 110*V.S, .66);
@@ -18880,7 +18882,7 @@ function panelSkill(){
     }).join('')+'</div>'+
     '<div class="bbSub">'+((function(){
         const bb=buildBonus();
-        if(st.id==='storm') return '공격 속도 <b>+'+((bb.spd*100)||0).toFixed(1)+'%</b> · 연타로 밀어붙이는 세팅';
+        if(st.id==='storm') return '보스 추가 피해 <b>+'+((bb.boss*100)||0).toFixed(1).replace(/\.0$/,'')+'%</b> · 보스를 몰아붙이는 세팅';
         if(st.id==='ruin') return '치명타 <b>+'+bb.crit.toFixed(1)+'%</b> · 치명피해 <b>+'+(bb.critMul*100).toFixed(0)+'%</b>';
         return '스킬 피해 <b>+'+Math.round(bb.skill*100)+'%</b> · 쿨감 <b>+'+(bb.cdr*100).toFixed(1)+'%</b>';
       })())+' · '+bd.sub+'</div>'+
@@ -18902,11 +18904,11 @@ function panelSkill(){
   }
   h+='</div>';
   h+='<div class="hint">장착 <b>'+S.skill.eq.length+'/'+SKILL_SLOTS+'</b> · 배틀 화면 버튼을 직접 눌러도 발동해요 · 14종 스킬 중 <b>4개</b>를 골라 장착해요.</div>';
-  /* v16.13.5 : 스킬 목록 정렬 — 높은 등급(태초→일반) → 같은 등급은 높은 레벨 → ID 순 */
+  /* v16.13.7 : 스킬 목록 정렬 — 낮은 등급(일반→고급→희귀→영웅→전설→신화→태초) → 같은 등급은 높은 레벨 → ID 순 */
   const skillOrder=SKILLS.map(function(s,idx){ return {s:s, idx:idx}; });
   skillOrder.sort(function(A,B){
     const ga=SKILL_GRADES.indexOf(skillGradeOf(A.s)), gb=SKILL_GRADES.indexOf(skillGradeOf(B.s));
-    if(gb!==ga) return gb-ga;
+    if(ga!==gb) return ga-gb;
     const la=S.skill.owned[A.s.id]?skillLv(A.s.id):1, lb=S.skill.owned[B.s.id]?skillLv(B.s.id):1;
     if(lb!==la) return lb-la;
     if(A.s.id!==B.s.id) return (A.s.id<B.s.id)?-1:1;
@@ -18961,7 +18963,7 @@ function bannerHTML(kind){
     title='📿 장신구 소환'; cls='bc'; curIcon='💎';
     /* v16.8.1 : 티어 52 기준으로 표기 (32 → ACC_TIER_MAX) · 불멸·태초 확률 인덱스가 한 칸 밀려 있던 것 수정 · relicRates 오용 제거 */
     info='목걸이 <b>'+accOwnedCount('neck')+'/'+ACC_TIER_MAX+'</b> · 반지 <b>'+accOwnedCount('ring')+'/'+ACC_TIER_MAX+'</b> · 불멸 <b>'+rateTxt(accRates(lv)[7])+'%</b> · 태초 <b>'+rateTxt(accRates(lv)[8])+'%</b>';
-    info2='목걸이 = 소환 경험치·공격 속도·치명타 / 반지 = 코인 획득·치명타 피해·보스 추가 피해';
+    info2='목걸이 = 소환 경험치·최종 공격력·치명타 / 반지 = 코인 획득·치명타 피해·보스 추가 피해';   /* v16.13.7 : 장신구에서 공속 제거 */
   } else {
     title='🏺 유물 소환'; cls='br'; curIcon='💎';
     const r=relicRates(lv);
@@ -21114,7 +21116,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.6</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.7</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -24493,6 +24495,19 @@ const PATCH_V16136={
     ]}
   ]
 };
+const PATCH_V16137={
+  v:'v16.13.7 업데이트',
+  date:'2026-12-22',
+  sum:'⚖️ 장신구 공속 → 최종 공격력 교체 · 폭풍 연타 빌드 보스 피해 전환 · 태고의 포효 공속 대폭 하향 · 스킬 정렬 순서 변경!',
+  sections:[
+    {ic:'⚖️', t:'공속 밸런스 전면 정리', items:[
+      '목걸이의 <b>공격 속도</b> 옵션을 <b>최종 공격력</b>으로 전부 교체했습니다. 이제 장신구로는 공속이 오르지 않습니다 — 이미 가진 목걸이도 자동으로 새 옵션으로 계산됩니다.',
+      '<b>폭풍 연타</b> 세팅은 공격 속도 대신 <b>보스 추가 피해</b> 세팅으로 바뀝니다 (Lv.1 <b>+5%</b> → Lv.15 <b>+40%</b>).',
+      '<b>태고의 포효</b>의 공속 상승분을 크게 낮췄습니다 — 공격력은 그대로, 공속은 최대 <b>+25%</b>까지만 오릅니다.',
+      '스킬 목록을 <b>일반 → 고급 → 희귀 → 영웅 → 전설 → 신화 → 태초</b> 순으로 정렬했습니다 (같은 등급은 높은 레벨 순).'
+    ]}
+  ]
+};
 const PATCH_V16127={
   v:'v16.12.7 업데이트',
   date:'2026-12-20',
@@ -25124,7 +25139,7 @@ function mailPatchBoot(){
   if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   /* v16.12.7 : 신규 유저는 최신 10개 업데이트 보상만 — 구버전 패치 플래그를 미리 채 지급·노출하지 않는다 */
-  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch && !M.v16133_patch && !M.v16134_patch && !M.v16135_patch && !M.v16136_patch;
+  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch && !M.v16133_patch && !M.v16134_patch && !M.v16135_patch && !M.v16136_patch && !M.v16137_patch;
   if(_v127fresh){
     const _old127=[['pn','v15'],['pn2','v151'],['pn3','v16'],['pn4','v161'],['pn5','v162'],['pn6','v163'],['pn7','v164'],['pn8','v1644'],['pn9','v1645'],['pn10','v1646'],['pn11','v1647'],['pn12','v16410'],['pn13','v16411'],['pn14','v1650'],['pn15','v1651'],['pn16','v1653'],['pn17','v1654'],['pn18','v1655'],['pn19','v1656'],['pn21','v1658'],['pn20','v1657'],['pn22','v1659'],['pn23','v1660'],['pn24','v1661'],['pn27','v1680'],['pn28','v1690'],['pn26','v1671'],['pn25','v1670'],['pn16b','v1652']];
     for(let i=0;i<_old127.length;i++) M[_old127[i][0]]=_old127[i][1];
@@ -25716,6 +25731,17 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.13.7 : 공속 밸런스 전면 정리 · 스킬 정렬 순서 (전체 유저 1회 · 보상 없음) */
+  if(M.v16137_patch!=='v16137'){
+    M.v16137_patch='v16137';
+    const has137=M.items.some(function(it){ return it.pnId==='v16137'; });
+    if(!has137){
+      mailAdd({mark:'⚖️', kind:'patch', t:'⚖️ v16.13.7 업데이트 안내', pn:PATCH_V16137, pnId:'v16137',
+        m:'⚖️ 장신구 공속 → 최종 공격력 교체 · 폭풍 연타 보스 피해 전환 · 태고의 포효 공속 하향 · 스킬 정렬 순서 변경!', rw:{}, days:3650});
+      later(.9,function(){ toast('📬 v16.13.7 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.11.3 : 2등 전사님(벽사신당유진수지) 밸런스 안내 · 감사 보상 70,000 다이아 (1회)
      게스트가 닉네임만 같게 적어 받지 못하도록 클라우드 계정 로그인(_cloudNick)일 때만 지급한다. */
   if(M.vip_byeoksa_rank2_70k!=='1'){
@@ -26294,7 +26320,7 @@ if(typeof window!=='undefined'){
     wcardHTML:wcardHTML, tickChipHTML:tickChipHTML, curHeroSplit:curHeroSplit, holdRefreshRow:holdRefreshRow, HOLD:HOLD,
     armXf:armXf, HERO_ARM:HERO_ARM, WGRIP:WGRIP, tickIcon:tickIcon, tickLabel:tickLabel, sweepDungeon:sweepDungeon, closeDungeon:closeDungeon, tickState:tickState, tickUse:tickUse,
     /* v16.5.6 : 검증용 — 티켓 한도 폐지 확인 */ tickAdd:tickAdd, tickCount:tickCount, claimSupply:claimSupply, renderDungeonInfo:renderDungeonInfo,
-    swingDur:swingDur, eSpd:eSpd, heroPose:heroPose,
+    swingDur:swingDur, eSpd:eSpd, eAtk:eAtk, bossMul:bossMul, buildState:buildState, buildBonus:buildBonus, BUILDS:BUILDS, ACC_EFF:ACC_EFF, heroPose:heroPose,
     weaponCP:weaponCP, weaponOwnBonus:weaponOwnBonus, weaponMulOf:weaponMulOf, weaponOf:weaponOf, tierOf:tierOf,
     pullWeapon:pullWeapon, pullAcc:pullAcc, pullRelic:pullRelic, summonWeapons:summonWeapons, summonAcc:summonAcc, summonRelics:summonRelics,
     summonExpGain:summonExpGain, cpOf:cpOf, gearAcc:gearAcc, panelGear:panelGear, panelSummon:panelSummon,
@@ -28185,7 +28211,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16137','v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 테스트 훅 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -28201,7 +28227,7 @@ try{ if(window.__CAVE__){
     v127PetTick:v127PetTick,
     V127_CONTENTS:V127_CONTENTS, V127_DUN:V127_DUN, relicRates:relicRates, relicMaxRarity:relicMaxRarity,
     maxDropTier:maxDropTier, craftGear:craftGear, enforceGearLock:enforceGearLock, doEvolveConfirm:doEvolveConfirm,
-    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, PATCH_V16133:PATCH_V16133, PATCH_V16134:PATCH_V16134, PATCH_V16135:PATCH_V16135, PATCH_V16136:PATCH_V16136, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
+    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, PATCH_V16133:PATCH_V16133, PATCH_V16134:PATCH_V16134, PATCH_V16135:PATCH_V16135, PATCH_V16136:PATCH_V16136, PATCH_V16137:PATCH_V16137, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
 } }catch(e){}
 
 /* 아틀라스 자산 무결성 검사 (테스트용) */
