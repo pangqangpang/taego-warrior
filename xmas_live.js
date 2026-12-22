@@ -1497,10 +1497,24 @@
     h += '</div>';
     return h;
   }
+  var RUNE_TYPE_ORDER = { atk: 0, critDmg: 1, bossDmg: 2, gold: 3, skillDmg: 4, exp: 5 };
+  /* v16.13.5 : 보유 룬 표시 정렬 — 높은 등급(신화→일반) → 같은 등급은 높은 레벨 → 종류(이름) 순 */
   function invSorted() {
     var r = runeState();
-    var order = { atk: 0, critDmg: 1, bossDmg: 2, gold: 3, skillDmg: 4, exp: 5 };
-    /* v16.13.2 : 레벨이 반영된 실효 수치 내림차순 정렬 */
+    var order = RUNE_TYPE_ORDER;
+    return r.inv.slice().sort(function (a, b) {
+      if (b.g !== a.g) return b.g - a.g;
+      var la = runeLvOf(a), lb = runeLvOf(b);
+      if (lb !== la) return lb - la;
+      var d = (order[a.t] || 9) - (order[b.t] || 9);
+      if (d) return d;
+      return (b.id > a.id ? 1 : -1);
+    });
+  }
+  /* 일괄 장착은 기존대로 '레벨이 반영된 실효 수치'가 높은 순으로 고른다 (v16.13.2 규칙 유지) */
+  function invByValue() {
+    var r = runeState();
+    var order = RUNE_TYPE_ORDER;
     return r.inv.slice().sort(function (a, b) {
       var va = runeVal(a.t, a.g, a.lv), vb = runeVal(b.t, b.g, b.lv);
       if (vb !== va) return vb - va;
@@ -1552,7 +1566,7 @@
     }
     h += '</div>';
     h += '<div class="xmREffSum">장착 효과: ' + RTYPES.map(function (ty2) { return RT[ty2].eff + ' ' + (sums[ty2] ? ('+' + fmtPct(sums[ty2])) : '0') + '%'; }).join(' · ') + '</div>';
-    h += '<div class="xmRInvHead"><b>🎒 보유 룬</b><em>' + r.inv.length + '종 · 실효 수치순</em></div>';
+    h += '<div class="xmRInvHead"><b>🎒 보유 룬</b><em>' + r.inv.length + '종 · 등급순</em></div>';
     var list = invSorted();
     if (!list.length) h += '<div class="xmRInvEmpty">아직 뽑은 룬이 없어요 · 위로 돌아가 룬을 소환해 보세요!</div>';
     else {
@@ -1579,10 +1593,15 @@
   function renderRuneSheet() {
     var bo = $('bsBody'); if (!bo) return;
     var st = bo.scrollTop || 0;
+    /* v16.13.5 : 보유 룬 목록(.xmRInv)은 자체 스크롤 상자 — 다시 그려도 스크롤 위치를 맨 위로 튀지 않게 유지 */
+    var inv0 = bo.querySelector('.xmRInv'); var invSt = inv0 ? (inv0.scrollTop || 0) : 0;
+    var gr0 = bo.querySelector('.xmGRInv'); var grSt = gr0 ? (gr0.scrollTop || 0) : 0;
     if (RU.screen === 'result') bo.innerHTML = resultHTML();
     else if (RU.screen === 'equip') bo.innerHTML = equipHTML();
     else bo.innerHTML = gachaHTML();
     try { bo.scrollTop = st; } catch (e) {}
+    try { var inv1 = bo.querySelector('.xmRInv'); if (inv1) inv1.scrollTop = invSt; } catch (e) {}
+    try { var gr1 = bo.querySelector('.xmGRInv'); if (gr1) gr1.scrollTop = grSt; } catch (e) {}
   }
   X.openRuneSheet = function (screen) {
     var c = C(); if (!c) return;
@@ -1677,7 +1696,7 @@
   };
   X.equipAllBest = function () {
     var r = runeState();
-    var best = invSorted().slice(0, 6);
+    var best = invByValue().slice(0, 6);
     r.eq = [0, 1, 2, 3, 4, 5].map(function (i) { return best[i] ? best[i].id : null; });
     try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {}
     if (RU.isOpen && RU.screen === 'equip') renderRuneSheet();
@@ -1709,8 +1728,11 @@
       var p = $('panel'); if (!p) return false;
       if (!p.querySelector('.xmGRune')) return false;
       var st = p.scrollTop || 0;
+      /* v16.13.5 : 유물·룬 탭의 보유 룬 목록(.xmGRInv) 내부 스크롤도 그대로 유지 */
+      var gi0 = p.querySelector('.xmGRInv'); var giSt = gi0 ? (gi0.scrollTop || 0) : 0;
       C().buildPanel();
       p.scrollTop = st;
+      try { var gi1 = p.querySelector('.xmGRInv'); if (gi1) gi1.scrollTop = giSt; } catch (e) {}
       return true;
     } catch (e) { return false; }
   }

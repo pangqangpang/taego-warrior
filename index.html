@@ -3208,6 +3208,9 @@ body{
 .stRow{background:linear-gradient(180deg,#28211A,#1D1811)!important;border-color:#463625!important}
 .stCta{background:var(--tf-gold)!important;border-color:#F8E2AC!important;color:#2B1905!important;box-shadow:var(--tf-gold-3d)!important}
 .stCta.no{background:linear-gradient(180deg,#2A231B,#1C1710)!important;border-color:#3E3227!important;color:#8E7C68!important;box-shadow:none!important}
+/* v16.13.5 : MAX 완료 버튼은 차분한 회색 비활성 (골드 강조 제거) */
+.stCta.done{background:linear-gradient(180deg,#4A5462,#2A3340)!important;border-color:#5A6674!important;color:#C9D6E4!important;box-shadow:none!important}
+.stCta.done em{color:#9FB0C2!important}
 /* ---------- 태블릿 ---------- */
 @media (min-width:700px){
   #panel{padding-left:16px;padding-right:16px}
@@ -9198,14 +9201,29 @@ function holdRowEl(){
   const el=HOLD.el;
   return (el && el.closest) ? el.closest('.stRow, .row') : null;
 }
+/* v16.13.5 : 스탯의 실효 레벨 상한 — 치명타는 실효 95%에 닿는 레벨이 곧 MAX (더 이상 골드를 먹지 않는다) */
+function statLvCap(id){
+  if(id==='crit'){
+    const add=ST.crit.add;
+    const raw=(typeof G.critRaw==='number'&&isFinite(G.critRaw))?G.critRaw:(ST.crit.base+add*(S.stats.crit-1));
+    if(raw>=94.95) return S.stats.crit;   /* 이미 95% 도달 → 추가 레벨 없음 */
+    const baseRaw=raw-add*(S.stats.crit-1);
+    let lv=Math.ceil((94.95-baseRaw)/add-1e-9)+1;
+    while(lv>S.stats.crit && (baseRaw+add*(lv-2))>=94.95) lv--;
+    while(lv<ST.crit.cap && (baseRaw+add*(lv-1))<94.95) lv++;
+    return Math.max(S.stats.crit, Math.min(ST.crit.cap, lv));
+  }
+  return ST[id].cap||0;
+}
 function statBuyCalc(id){
   const st=ST[id], lv=S.stats[id];
-  const capped=!!(st.cap && lv>=st.cap) || statCapped(id);
+  const capLv=statLvCap(id);
+  const capped=!!(capLv && lv>=capLv) || statCapped(id);
   const mult=ui().mult;
   let cnt;
   if(capped) cnt=0;
   else if(mult==='max') cnt=Math.max(1,statMaxCount(id));
-  else cnt=Math.min(Number(mult)||1, st.cap? Math.max(0,st.cap-lv) : (Number(mult)||1));
+  else cnt=Math.min(Number(mult)||1, capLv? Math.max(0,capLv-lv) : (Number(mult)||1));
   const cost=capped?0:statCostN(id,Math.max(1,cnt));
   return {capped:capped, cnt:Math.max(1,cnt), cost:cost, can:!capped && S.coins>=cost};
 }
@@ -9248,18 +9266,20 @@ function holdRefreshRow(){
 }
 function statCostN(id,count){
   let t=0;
+  const capLv=statLvCap(id);
   for(let i=0;i<count;i++){
     const lv=S.stats[id]+i;
-    if(ST[id].cap && lv>=ST[id].cap) break;
+    if(capLv && lv>=capLv) break;
     t+=Math.floor(ST[id].cost*Math.pow(ST[id].cmul, lv-1));
   }
   return t;
 }
 function statMaxCount(id){
   let n=0, total=0;
+  const capLv=statLvCap(id);
   for(let i=0;i<500;i++){
     const lv=S.stats[id]+i;
-    if(ST[id].cap && lv>=ST[id].cap) break;
+    if(capLv && lv>=capLv) break;
     const c=Math.floor(ST[id].cost*Math.pow(ST[id].cmul, lv-1));
     if(total+c>S.coins) break;
     total+=c; n++;
@@ -9275,7 +9295,8 @@ function buyStat(id, unit){
     if(count<=0) return false;
   } else {
     count=unit;
-    if(ST[id].cap && S.stats[id]+count>ST[id].cap) count=ST[id].cap-S.stats[id];
+    const capLv=statLvCap(id);
+    if(capLv && S.stats[id]+count>capLv) count=capLv-S.stats[id];
     if(count<=0) return false;
     if(statCostN(id,count)>S.coins) return false;
   }
@@ -18290,8 +18311,9 @@ function statNow(id){
    → 어떤 배율(연구·전사 레벨·스킨·유물…)이 걸려도 next 가 current 보다 작아질 수 없다. */
 function statNext(id){
   const st=ST[id];
-  if(st.cap && S.stats[id]>=st.cap) return 'MAX';
   if(statCapped(id)) return 'MAX';
+  const _capLv=statLvCap(id);
+  if(_capLv && S.stats[id]>=_capLv) return 'MAX';
   const keep=S.stats[id];
   let out='MAX';
   S.stats[id]=keep+1;
@@ -18306,12 +18328,13 @@ function statNext(id){
 /* v16.6.0 : ×10/×100/MAX 처럼 한 번에 여러 레벨을 올릴 때의 '강화 후 수치' 미리보기 */
 function statNextN(id,n){
   const st=ST[id];
-  if(st.cap && S.stats[id]>=st.cap) return 'MAX';
   if(statCapped(id)) return 'MAX';
+  const _capLv=statLvCap(id);
+  if(_capLv && S.stats[id]>=_capLv) return 'MAX';
   n=Math.max(1,Math.floor(Number(n)||1));
   const keep=S.stats[id];
   let lv=keep+n;
-  if(st.cap) lv=Math.min(st.cap,lv);
+  if(_capLv) lv=Math.min(_capLv,lv);
   S.stats[id]=lv;
   let out='MAX';
   try{ recalc(); out=statNow(id); }catch(e){ out=statNow(id); }
@@ -18322,7 +18345,9 @@ function statNextN(id,n){
 /* 화면상 이미 한계에 닿은 스탯 */
 function statCapped(id){
   if(id==='spd') return G.spdTotal>=5.999;
-  /* v16.12.9 : 치명타는 95%를 넘어도 초과분이 치명타 피해로 전환되므로 스탯 상한(ST.crit.cap)까지 계속 강화 가능 */
+  /* v16.13.5 : 치명타는 실효 95%(표시 95.0%)에 닿으면 MAX — 골드를 더 먹지 않고 강화가 멈춘다.
+     (기존 세이브의 95% 초과분 → 치명타 피해 전환 로직은 그대로 유지) */
+  if(id==='crit') return (Number(G.critRaw)||0)>=94.95;
   if(id==='supercrit') return (G.superCrit||0)>=119.999;
   if(id==='critdmg') return false;
   return !!(ST[id].cap && S.stats[id]>=ST[id].cap);
@@ -18344,12 +18369,13 @@ function statRowHTML(id){
     critdmg:'#FF8A5A',supercrit:'#FFD64A',skilldmg:'#FF9A3D',bossdmg:'#E2506A',coingain:'#F0C43E'};
   const st=ST[id];
   const lv=S.stats[id];
-  const capped=!!(st.cap && lv>=st.cap) || statCapped(id);
+  const capLv=statLvCap(id);
+  const capped=!!(capLv && lv>=capLv) || statCapped(id);
   const mult=ui().mult;
   let cnt;
   if(capped) cnt=0;
   else if(mult==='max') cnt=Math.max(1,statMaxCount(id));
-  else cnt=Math.min(Number(mult)||1, st.cap? Math.max(0,st.cap-lv) : (Number(mult)||1));
+  else cnt=Math.min(Number(mult)||1, capLv? Math.max(0,capLv-lv) : (Number(mult)||1));
   const cost=capped?0:statCostN(id,Math.max(1,cnt));
   const can=!capped && S.coins>=cost;
   return '<div class="stRow" style="--sc:'+STAT_BAR[id]+'">'+
@@ -18876,8 +18902,18 @@ function panelSkill(){
   }
   h+='</div>';
   h+='<div class="hint">장착 <b>'+S.skill.eq.length+'/'+SKILL_SLOTS+'</b> · 배틀 화면 버튼을 직접 눌러도 발동해요 · 14종 스킬 중 <b>4개</b>를 골라 장착해요.</div>';
-  for(let i=0;i<SKILLS.length;i++){
-    const s=SKILLS[i];
+  /* v16.13.5 : 스킬 목록 정렬 — 높은 등급(태초→일반) → 같은 등급은 높은 레벨 → ID 순 */
+  const skillOrder=SKILLS.map(function(s,idx){ return {s:s, idx:idx}; });
+  skillOrder.sort(function(A,B){
+    const ga=SKILL_GRADES.indexOf(skillGradeOf(A.s)), gb=SKILL_GRADES.indexOf(skillGradeOf(B.s));
+    if(gb!==ga) return gb-ga;
+    const la=S.skill.owned[A.s.id]?skillLv(A.s.id):1, lb=S.skill.owned[B.s.id]?skillLv(B.s.id):1;
+    if(lb!==la) return lb-la;
+    if(A.s.id!==B.s.id) return (A.s.id<B.s.id)?-1:1;
+    return A.idx-B.idx;
+  });
+  for(let i=0;i<skillOrder.length;i++){
+    const s=skillOrder[i].s;
     const owned=!!S.skill.owned[s.id];
     const lv=owned?skillLv(s.id):1;
     const cost=owned? Math.floor(s.cost*.9*Math.pow(1.6,lv-1)) : s.cost;
@@ -21078,7 +21114,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.4</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.13.5</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -24428,6 +24464,21 @@ const PATCH_V16134={
     ]}
   ]
 };
+const PATCH_V16135={
+  v:'v16.13.5 업데이트',
+  date:'2026-12-22',
+  sum:'🎯 치명타 95% MAX 처리(골드 중복 소모 방지) · 🔮 룬 장착 스크롤 유지 · 등급순 정렬!',
+  sections:[
+    {ic:'🎯', t:'치명타 95% MAX · 골드 소모 방지', items:[
+      '치명타가 <b>실효 95%</b>에 닿으면 <b>MAX</b>로 표시되고 강화 버튼이 <b>회색 비활성</b>으로 바뀝니다.',
+      '이제 95%에서 <b>“95% → 95%”</b>로 골드만 계속 먹던 문제가 사라집니다 — 더 이상 코인을 차감하거나 레벨업하지 않습니다.'
+    ]},
+    {ic:'🔮', t:'룬 장착 편의 · 등급순 정렬', items:[
+      '유물·룬 탭과 룬 장착 화면에서 룬을 장착·해제·일괄 장착해도 <b>스크롤 위치가 맨 위로 튀지 않고 그대로 유지</b>됩니다.',
+      '<b>보유 룬</b>은 높은 등급(신화→일반) → 같은 등급은 높은 레벨 → 종류 순, <b>스킬 목록</b>은 높은 등급(태초→일반) → 같은 등급은 높은 레벨 → ID 순으로 자동 정렬됩니다.'
+    ]}
+  ]
+};
 const PATCH_V16127={
   v:'v16.12.7 업데이트',
   date:'2026-12-20',
@@ -25059,7 +25110,7 @@ function mailPatchBoot(){
   if(/nopatch=1/.test(location.search)) return;
   if(!S.nameLocked) return;
   /* v16.12.7 : 신규 유저는 최신 10개 업데이트 보상만 — 구버전 패치 플래그를 미리 채 지급·노출하지 않는다 */
-  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch && !M.v16133_patch && !M.v16134_patch;
+  const _v127fresh=!M.pn && !M.pn7 && !M.pn8 && !M.pn25 && !M.pn30 && !M.v16125_patch && !M.v16124_patch && !M.v16120_patch && !M.v16127_patch && !M.v161213_patch && !M.v161214_patch && !M.v161215_patch && !M.v161216_patch && !M.v16130_patch && !M.v16131_patch && !M.v16132_patch && !M.v16133_patch && !M.v16134_patch && !M.v16135_patch;
   if(_v127fresh){
     const _old127=[['pn','v15'],['pn2','v151'],['pn3','v16'],['pn4','v161'],['pn5','v162'],['pn6','v163'],['pn7','v164'],['pn8','v1644'],['pn9','v1645'],['pn10','v1646'],['pn11','v1647'],['pn12','v16410'],['pn13','v16411'],['pn14','v1650'],['pn15','v1651'],['pn16','v1653'],['pn17','v1654'],['pn18','v1655'],['pn19','v1656'],['pn21','v1658'],['pn20','v1657'],['pn22','v1659'],['pn23','v1660'],['pn24','v1661'],['pn27','v1680'],['pn28','v1690'],['pn26','v1671'],['pn25','v1670'],['pn16b','v1652']];
     for(let i=0;i<_old127.length;i++) M[_old127[i][0]]=_old127[i][1];
@@ -25626,6 +25677,17 @@ function mailPatchBoot(){
       mailAdd({mark:'🔮', kind:'patch', t:'🔮 v16.13.4 업데이트 안내', pn:PATCH_V16134, pnId:'v16134',
         m:'🔮 룬 장착 안정성 개선 — 일괄 장착 오류와 6칸 만석 시 더 약한 룬으로 덮어쓰던 문제를 수정했습니다.', rw:{}, days:3650});
       later(.9,function(){ toast('📬 v16.13.4 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  /* v16.13.5 : 치명타 95% MAX · 룬 스크롤 유지 · 등급순 정렬 (전체 유저 1회 · 보상 없음) */
+  if(M.v16135_patch!=='v16135'){
+    M.v16135_patch='v16135';
+    const has135=M.items.some(function(it){ return it.pnId==='v16135'; });
+    if(!has135){
+      mailAdd({mark:'🎯', kind:'patch', t:'🎯 v16.13.5 업데이트 안내', pn:PATCH_V16135, pnId:'v16135',
+        m:'🎯 치명타 95% MAX 처리(골드 중복 소모 방지) · 🔮 룬 장착 스크롤 유지 · 등급순 정렬!', rw:{}, days:3650});
+      later(.9,function(){ toast('📬 v16.13.5 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -28098,7 +28160,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 테스트 훅 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -28114,7 +28176,7 @@ try{ if(window.__CAVE__){
     v127PetTick:v127PetTick,
     V127_CONTENTS:V127_CONTENTS, V127_DUN:V127_DUN, relicRates:relicRates, relicMaxRarity:relicMaxRarity,
     maxDropTier:maxDropTier, craftGear:craftGear, enforceGearLock:enforceGearLock, doEvolveConfirm:doEvolveConfirm,
-    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, PATCH_V16133:PATCH_V16133, PATCH_V16134:PATCH_V16134, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
+    weaponOwnBonus:weaponOwnBonus, mergeOnce:mergeOnce, dungeonMaxHp:dungeonMaxHp, BGM:BGM, PATCH_V16127:PATCH_V16127, PATCH_V161213:PATCH_V161213, PATCH_V161214:PATCH_V161214, PATCH_V161215:PATCH_V161215, PATCH_V161216:PATCH_V161216, PATCH_V16130:PATCH_V16130, PATCH_V16131:PATCH_V16131, PATCH_V16132:PATCH_V16132, PATCH_V16133:PATCH_V16133, PATCH_V16134:PATCH_V16134, PATCH_V16135:PATCH_V16135, trialStep:trialStep, trialCurveMul:trialCurveMul, TRIAL_HP_ACCEL:TRIAL_HP_ACCEL, TRIAL_HP_ACCEL_FROM:TRIAL_HP_ACCEL_FROM, TRIAL_HP_VER:TRIAL_HP_VER, v127BgAny:v127BgAny, v127BgLazy:v127BgLazy, V127_BG_IMG:V127_BG_IMG, V127_META:V127_META });
 } }catch(e){}
 
 /* 아틀라스 자산 무결성 검사 (테스트용) */
