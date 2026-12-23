@@ -1517,13 +1517,16 @@
     { id: 'runebox',     ic: '🔮', n: '성탄 룬 상자',     d: '눈꽃으로 룬 1개 랜덤 소환 · 무제한', cost: 1500, badge: '무제한', cls: 'unlim', kind: 'runebox', lim: 0 },
     { id: 'summon30',    ic: '⚔️', n: '무기·장신구 소환권 30회', d: '무기 15회 + 장신구 15회 즉시 소환 · 5회', cost: 3500, badge: '실속', cls: '', kind: 'summon30', lim: 5 },
     { id: 'skill10',     ic: '✨', n: '스킬 강화권 10회', d: '보유 스킬을 무작위로 10회 강화 (최대 Lv.10) · 3회', cost: 2500, badge: '실속', cls: '', kind: 'skill10', lim: 3 },
+    /* 던전 티켓 3종(골드·경험치·고대 결정) — 각 2,500❄️ · 3회 · 기존 'ticket' 키는 골드 구매 횟수 그대로 유지 */
+    { id: 'ticket',      ic: '🪙', n: '골드 던전 티켓 5장',    d: '골드 던전 입장권 +5 · 3회',    cost: 2500, badge: '',     cls: '',      kind: 'ticket', tk: 'g', lim: 3 },
+    { id: 'ticket_exp',  ic: '📘', n: '경험치 던전 티켓 5장',  d: '경험치 던전 입장권 +5 · 3회',  cost: 2500, badge: '',     cls: '',      kind: 'ticket', tk: 'x', lim: 3 },
+    { id: 'ticket_cry',  ic: '🎟️', n: '고대 결정 던전 티켓 5장', d: '고대 결정 던전 입장권 +5 · 3회', cost: 2500, badge: '',     cls: '',      kind: 'ticket', tk: 'c', lim: 3 },
+    { id: 'cry',         ic: '🧿', n: '고대 결정 3개',    d: '고급 성장 재료',           cost: 900,  badge: '',     cls: '',      kind: 'cry',    lim: 0 },
     /* v16.13.8 : 탐험대 스킵권 — 파견 시간(1h/4h/8h)별 3종 · 구매 횟수 제한 없음(무제한) */
     { id: 'skip1h',      ic: '🎟️', n: '탐험대 1시간 스킵권', d: '1시간 파견 즉시 완료 · 무제한', cost: 1500, badge: '무제한', cls: 'unlim', kind: 'expdskip', skipH: 1, lim: 0 },
     { id: 'skip4h',      ic: '🎟️', n: '탐험대 4시간 스킵권', d: '4시간 파견 즉시 완료 · 무제한', cost: 4500, badge: '무제한', cls: 'unlim', kind: 'expdskip', skipH: 4, lim: 0 },
     { id: 'skip8h',      ic: '🎟️', n: '탐험대 8시간 스킵권', d: '8시간 파견 즉시 완료 · 무제한', cost: 8500, badge: '무제한', cls: 'unlim', kind: 'expdskip', skipH: 8, lim: 0 },
-    { id: 'ticket',      ic: '🎫', n: '던전 티켓 5장',    d: '골드 던전 입장권 +5 · 3회',    cost: 150,  badge: '',     cls: '',      kind: 'ticket', lim: 3 },
-    { id: 'gem',         ic: '💎', n: '다이아 10,000',    d: '눈꽃 코인 무제한 교환',      cost: 500,  badge: '무제한', cls: 'unlim', kind: 'gem',    lim: 0 },
-    { id: 'cry',         ic: '🧿', n: '고대 결정 3개',    d: '고급 성장 재료',           cost: 900,  badge: '',     cls: '',      kind: 'cry',    lim: 0 }
+    { id: 'gem',         ic: '💎', n: '다이아 10,000',    d: '눈꽃 코인 무제한 교환',      cost: 500,  badge: '무제한', cls: 'unlim', kind: 'gem',    lim: 0 }
   ];
   var EVENT_END = new Date('2026-12-31T23:59:59+09:00').getTime();
   /* v16.14.2 : EVENT_END 이후에는 신규 눈꽃 드랍·교환소 신규 구매만 막는다.
@@ -1548,12 +1551,14 @@
     /* v16.13.9 : 🎅 산타 펫 스킨 썸네일 — 현재 장착 전투 펫이 불사조면 산타 불사조, 드래곤이면 산타 드래곤 */
     var itImg = it.img;
     if (it.id === 'santadragon') itImg = (phxActive() && typeof PHXS_ART !== 'undefined') ? PHXS_ART[5].a : 'art/santa_dragon_a.webp';
+    var icHtml = it.ic;
+    if (it.kind === 'ticket' && it.tk) { try { icHtml = C().tickIcon(it.tk) || it.ic; } catch (e) {} }   /* 던전 티켓 3종은 게임 HUD와 같은 아이콘(🪙·📘·보라 티켓) */
     var afford = x.coins >= it.cost;
     var h = '<div class="xmEvCard ' + (it.cls || '') + (owned || (sold && it.lim > 0) ? ' sold' : '') + '" data-id="' + it.id + '">';
     if (it.badge) h += '<span class="xmEvBadge2">' + it.badge + '</span>';
     if (owned) h += '<span class="xmEvCnt">보유</span>';
     else if (it.lim > 1) h += '<span class="xmEvCnt">' + cnt + '/' + it.lim + '</span>';
-    h += '<div class="xmEvIc' + (itImg ? ' pic' : '') + '">' + (itImg ? '<img src="' + itImg + '" alt="" draggable="false">' : it.ic) + '</div>' +
+    h += '<div class="xmEvIc' + (itImg ? ' pic' : '') + '">' + (itImg ? '<img src="' + itImg + '" alt="" draggable="false">' : icHtml) + '</div>' +
       '<div class="xmEvN">' + it.n + '</div>' +
       '<div class="xmEvD">' + it.d + '</div>' +
       '<div class="xmEvC"><i>❄️</i>' + comma(it.cost) + '</div>';
@@ -1694,7 +1699,7 @@
       try { if (window.__EXPD__ && window.__EXPD__.addSkip) haveSk = window.__EXPD__.addSkip(1, sh); } catch (e) {}
       popTxt = '🎟️ <b>탐험대 ' + sh + '시간 스킵권 +1</b> <em>' + sh + '시간 파견 전용 · 보유 ' + comma(haveSk) + '장 · ❄️ -' + comma(it.cost) + '</em>';
     }
-    else if (it.kind === 'ticket') { try { C().tickAdd('g', 5); } catch (e) {} }
+    else if (it.kind === 'ticket') { try { C().tickAdd(it.tk || 'g', 5); } catch (e) {} }   /* 실제 키: S.tick.g / S.tick.x / S.tick.c */
     else if (it.kind === 'gem') { s.gems = (s.gems || 0) + 10000; }
     else if (it.kind === 'cry') { s.crystal = Math.max(0, Math.floor(Number(s.crystal) || 0)) + 3; }   /* 스테이지 무관 교환 지급 */
     else if (it.kind === 'runebox') {
