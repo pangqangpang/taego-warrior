@@ -7394,7 +7394,11 @@ function sfx(name,arg){
 }
 /* ---------------- 저장/보상 ---------------- */
 function addCoins(n){
-  let c=Number(n)*(G.coinMul||1);
+  /* v16.14.4 : NaN 유입 방어 — NaN 을 오버플로(1e305)로 오인해 재화를 망가뜨리지 않고 무시 */
+  let c=Number(n);
+  if(Number.isNaN(c)) return 0;
+  c=c*(G.coinMul||1);
+  if(Number.isNaN(c) || c===-Infinity) return 0;
   if(!isFinite(c) || c>1e305) c=1e305;   /* v16.12.12 : 큰 수 오버플로 방지 */
   c=Math.floor(c);
   if(!(c>0)) return 0;
@@ -7410,7 +7414,7 @@ function addMeat(n){
   if(n<=0) return 0;
   return addGems(Math.max(1, Math.round(n/MEAT2GEM)));
 }
-function addGems(n){ n=Math.floor(n); if(n<=0) return 0; S.gems+=n; return n; }
+function addGems(n){ n=Number(n); if(Number.isNaN(n)) return 0; n=Math.floor(n); if(!(n>0)) return 0; S.gems+=n; return n; }   /* v16.14.4 : NaN 유입 방어 — NaN 이면 무시 */
 /* v16.5.4 : 고기(meat) 보상을 다이아 개수로 환산 — addMeat 이 실제로 지급하는 값과 같다 */
 function meatDia(m){ m=Math.floor((Number(m)||0)*(G.meatMul||1)); if(m<=0) return 0; return Math.max(1, Math.round(m/MEAT2GEM)); }
 function prog(id, n){
@@ -10008,6 +10012,7 @@ function buyTurret(n){
     HOLD.n++; pulseChip('chipCoin');
     if((HOLD.n&1)===0) holdRefreshRow();
     if((HOLD.n&3)===0) sfx('level');
+    if(HOLD.n%5===0){ try{ save(); }catch(e){} }   /* v16.14.4 : 꾹 누르기 중에도 주기 저장 — 바로 종료·새로고침해도 시설 레벨·골드 손실 0 */
     return true;
   }
   save(); buildPanel(); pulseChip('chipCoin');
@@ -10026,6 +10031,7 @@ function buyCamp(n){
     HOLD.n++; pulseChip('chipCoin');
     if((HOLD.n&1)===0) holdRefreshRow();
     if((HOLD.n&3)===0) sfx('level');
+    if(HOLD.n%5===0){ try{ save(); }catch(e){} }   /* v16.14.4 : 꾹 누르기 중에도 주기 저장 — 바로 종료·새로고침해도 시설 레벨·골드 손실 0 */
     return true;
   }
   save(); buildPanel(); pulseChip('chipCoin');
