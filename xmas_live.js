@@ -1664,7 +1664,7 @@
   X.evBuy = function (id) {
     var it = findShop(id), x = xmasState(), s = S();
     if (!it || !s) return false;
-    if (eventEnded()) { evPop('🎄 성탄제 이벤트가 종료되어 새로 교환할 수 없어요! 보유한 아이템은 그대로 유지돼요.', 2.0); return false; }
+    if (eventEnded()) { evPop('🎄 성탄제 이벤트가 종료되어 새로 교환할 수 없어요!', 2.0); return false; }
     var cnt = x.buy[id] || 0;
     if (it.kind === 'camp' && x.own.camp) { evPop('이미 보유 중인 캠프 스킨이에요!', 1.4); return false; }
     if (it.lim > 0 && cnt >= it.lim) { evPop('이미 교환 한도만큼 받았어요!', 1.4); return false; }
