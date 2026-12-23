@@ -5715,8 +5715,8 @@ function nextCiv(){ const n=(S.reborn.n||0)+1; return n<CIV.length? CIV[n] : nul
 /* 문명 발전 비용 (v16.12.12) : 스테이지 코인 곡선으로 계산 → 모든 구간에서 약 1.6분치 사냥.
    기존에는 몬스터 체력 밴드(DPS 비례)에 묶여 후반 코인 수급이 요구 레벨 비용을 따라가지 못했다. */
 const COIN_GROW_DAMP=Math.log(1.05)/Math.log(1.06);   /* v16.12.13 : 스테이지당 코인 성장 1.04 → 1.05 (골드 수급 대폭 상향) */
-const COIN_EARLY_K=0.5;
-const COIN_CAP=1e280;
+const COIN_EARLY_K=1.0;   /* v16.14.5 : 초·중반 코인 기본값 절반 페널티(0.5) 제거 → 1.0 */
+const COIN_CAP=1e295;   /* v16.14.5 : 사냥 코인 상한 1e280 → 1e295 (addCoins 1e305 안전 여유 · 상한 도달 스테이지 상향) */
 function coinUnit(stage){
   const s=Math.max(1, Math.floor(Number(stage)||1));
   let v;
@@ -6910,7 +6910,7 @@ function monDmg(stage){
   return base;
 }
 /* v15.3 : 스테이지 몬스터 코인 드롭 +22% (전투 템포가 느려진 만큼 파밍 체감을 올린다) */
-const COIN_HUNT_MULT=3;   /* v16.12.13 : 일반 사냥 코인 ×3 대폭 상향 */
+const COIN_HUNT_MULT=5;   /* v16.12.13 : 일반 사냥 코인 ×3 대폭 상향 → v16.14.5 : ×5 */
 function monCoin(stage){
   /* v16.12.12 : 코인 수급량 상향 — 몬스터 체력 밴드(DPS 비례) 대신 스테이지 코인 곡선(coinUnit) 기준.
      v16.12.13 : 스테이지 코인 성장 1.05 + 사냥 코인 ×3 — 공격력 강화가 막히지 않게. */
@@ -21573,7 +21573,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.14.4';
+const APP_VER='v16.14.5';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -29214,14 +29214,14 @@ function applySafeArea(sa) {
     const bottom = num(sa.bottom != null ? sa.bottom : sa.bottomInset);
     const el = document.getElementById('app');
     if (!el) return;
-    /* ONE store 의 safeArea.top 은 '상태바 아래'가 아니라 '우상단 플로팅 ⋮⋮ 버튼 아래'
-       (≈77px)를 가리킨다. 이 값을 #app paddingTop 으로 쓰면 화면 위가 통째로 검게 빈다.
-       ⋮⋮ 자리는 이미 body.tago-store #hud 의 padding-right 로 비워 두었고,
-       노치(safe-area-inset-top)는 #hud CSS 의 env() 가 처리하므로
-       위쪽 inset 은 적용하지 않고 아래쪽 inset 만 적용한다. */
+    /* v16.14.5 : ONE store safeArea(top≈77·bottom≈132)는 실기기 물리 px 값이라
+       #app 패딩으로 그대로 쓰면(border-box 고정 높이) 게임 내용이 위로 밀려
+       하단 탭바 아래 ~132px가 빈 배경으로 잘려 보였다(본게임 아래 잘림 제보).
+       상단은 ⋮⋮ 자리를 #hud 오른쪽 여백으로 이미 비우고, 하단·노치는 CSS env(safe-area-inset-*)가
+       처리하므로 #app 패딩은 둘 다 적용하지 않는다. */
     el.style.paddingTop = '';
-    if (bottom > 0) el.style.paddingBottom = bottom + 'px';
-    sdkLog('safeArea applied', JSON.stringify({ top: top, topIgnored: true, bottom: bottom }));
+    el.style.paddingBottom = '';
+    sdkLog('safeArea ignored', JSON.stringify({ top: top, bottom: bottom, dpr: window.devicePixelRatio || 1 }));
   } catch (e) { sdkLog('safeArea skipped', e && e.message); }
 }
 async function waitForGame(ms) {
