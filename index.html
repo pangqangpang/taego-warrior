@@ -143,7 +143,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 #toast{position:fixed;left:0;right:0;top:22%;text-align:center;pointer-events:none;z-index:130;
   font:600 17px Pretendard,sans-serif;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85),0 0 20px rgba(255,150,60,.6);
   opacity:0;padding:0 12px}
-body>#toast{top:7%}
+body>#toast{top:150px}   /* v16.14.2 : 시트가 열렸을 때 토스트가 스테이지 카드(≈57~145px)를 가리지 않도록 카드 아래로 */
 #toast.show{animation:toastPop 1.7s ease-out}
 @keyframes toastPop{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.05)}70%{opacity:1;transform:scale(1)}
   100%{opacity:0;transform:scale(1.02) translateY(-8px)}}
@@ -3899,7 +3899,7 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 @media (prefers-reduced-motion:reduce){#panel .skCard::after,#panel .skCard.maxed .gradeTag{animation:none}}
 body.perf-lite #panel .skCard::after{animation:none;display:none}
 </style>
-<link rel="stylesheet" href="xmas_live.css?v=16141">
+<link rel="stylesheet" href="xmas_live.css?v=16142">
 <style id="v161216-clean">
 /* v16.12.16 : 전투 화면을 가리는 배너·토스트·레벨업 팝업을 컴팩트·반투명·짧게 정리 */
 #arena #toast{top:15.5%;font:700 13px Pretendard,sans-serif;opacity:.94;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 12px rgba(255,150,60,.35)}
@@ -4162,6 +4162,26 @@ html body #hud .chip>b{font-size:11px!important}
 .grBtnAgain.no::before, .grBtnAgain.no::after{ display:none; }
 .grBtnAgain.no .cost{ color:#B7A074; }
 @media (max-width:360px){ .grCard{ height:110px; } .grCard .grIc{ height:48px; flex-basis:48px; margin-top:10px; } .grCard .grNm{ font-size:9.9px; letter-spacing:0; } .grTitle .tt,.grTitle .cnt{ font-size:16px; } .grBtnOk{ flex-basis:92px; } }
+</style>
+<style id="v16142-resp">
+/* ══════════ v16.14.2 : 소환 결과 모달 반응형 비율 (패드·가로 화면 대응) ══════════ */
+/* ① 넓은 화면에서도 결과 모달이 가로로 퍼지지 않게 500px 중앙 정렬 (#bsWrap 이 가운데 정렬) */
+#bs.grMode{ width:100%; max-width:min(100vw, 500px); }
+/* ② 아이콘 박스는 정사각(52×52) 고정 — 룬 7칸 아틀라스(256×256 셀)가 가로로 늘어나지 않는다 */
+.grCard .grIc{ width:52px; height:52px; flex:0 0 52px; margin:11px auto 0; }
+.grCard .grIc > *, .grCard .grIc svg, .grCard .grIc img{ width:100%; height:100%; object-fit:contain; object-position:center; }
+/* ③ 카드 높이는 내용에 맞춰 늘어나고(최소 114px) 긴 이름·수치도 줄바꿈으로 전부 표시 */
+.grCard{ height:auto; min-height:114px; padding:2px 3px 7px; }
+.grCard .grNm{ white-space:normal; word-break:keep-all; overflow-wrap:anywhere; overflow:visible; text-overflow:clip; line-height:1.22; }
+.grCard .grEf{ white-space:normal; word-break:keep-all; overflow-wrap:anywhere; overflow:visible; text-overflow:clip; line-height:1.24; }
+.grCard .grMt{ height:auto; min-height:13px; flex:0 0 auto; flex-wrap:nowrap; }
+@media (max-width:360px){
+  .grCard{ min-height:110px; }
+  .grCard .grIc{ width:48px; height:48px; flex-basis:48px; margin-top:10px; }
+}
+/* ④ "아직 쿨타임!" 토스트 대체 — 스킬 버튼 흔들림 */
+@keyframes skCdShk{ 0%,100%{transform:translateX(0)} 15%{transform:translateX(-4px)} 30%{transform:translateX(4px)} 45%{transform:translateX(-3px)} 60%{transform:translateX(2px)} 80%{transform:translateX(-1px)} }
+.sk.cdShake{ animation:skCdShk .34s ease; }
 </style>
 </head>
 <body>
@@ -8396,6 +8416,15 @@ function runToast(){
     el.classList.remove('show');
     setTimeout(runToast, 120);
   }, 1400);
+}
+/* v16.14.2 : 쿨타임 중 스킬 버튼을 짧게 흔들어 준다 (토스트 대체 · 연속 탭에도 안전) */
+function skCdShake(el){
+  if(!el || !el.classList) return;
+  el.classList.remove('cdShake');
+  void el.offsetWidth;
+  el.classList.add('cdShake');
+  if(el._cdShkT) clearTimeout(el._cdShkT);
+  el._cdShkT=setTimeout(function(){ el.classList.remove('cdShake'); el._cdShkT=null; }, 360);
 }
 /* ---------------- 스킬 ---------------- */
 const SKILL_LV_MAX=10;   /* v16.12.8 : 스킬 강화 상한 — MAX 버튼이 뚫고 계속 레벨업하던 버그 수정 */
@@ -21511,7 +21540,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.14.1';
+const APP_VER='v16.14.2';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -21559,7 +21588,7 @@ function renderSettings(){
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
      '<button class="mini" data-act="tutorial">다시보기</button></div>';
-  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · v16.14.1</div>';
+  h+='<div class="hint">진행 상황은 기기에 자동 저장돼요. 앱을 닫아도 이어서 할 수 있어요.<br><b>태고의 전사 키우기</b> · ' + APP_VER + '</div>';
   /* ── 세이브 내보내기 / 불러오기 ── */
   /* ── 계정 · 클라우드 저장 ── */
   const _a=accSession();
@@ -23049,7 +23078,7 @@ function bind(){
     const id=b.getAttribute('data-sk');
     if(!id){ setTab('skill'); return; }
     if(!S.skill.owned[id]){ toast('스킬을 먼저 해금하자!'); setTab('skill'); return; }
-    if(!castSkill(id)) toast('아직 쿨타임!');
+    if(!castSkill(id)) skCdShake(b);   /* v16.14.2 : "아직 쿨타임!" 토스트 대신 해당 스킬 버튼 흔들림 */
   });
   /* v16.2 : 화면 탭 공격 제거 — 전투는 순수 자동(스킬·버튼만 조작) */
   const arena=$('arena');
@@ -26523,17 +26552,18 @@ function mailBootCheck(){
     }
     if(!it.until || it.until<nowMs()+3000*DAYMS){ it.until=nowMs()+3650*DAYMS; moved=true; }
     if(it.rw && it.rw.coin){ delete it.rw.coin; moved=true; }
-    if(it.kind==='gift14'){ it.kind='patch'; moved=true; }
+    /* v16.14.2 : gift14 를 patch 로 바꾸면 아래 mailPatchBoot 의 '최신 10개 이전 패치 정리'에 지워지므로
+       kind 는 gift14 그대로 둔다 (mailIsUpdate 가 gift14 를 업데이트 탭으로 분류). */
   }
   if(moved) save();
   if(M.gift==='v14') return;
   if(!S.nameLocked) return;
   M.gift='v14';
   const st=Math.max(6,S.bestStage||S.stage||1);
-  mailAdd({mark:'🎁', kind:'gift14', t:'v14 업데이트 축하 선물', pn:PATCH_V14, pnId:'v14',
-    m:'우편함 · 태고 대축제 · 문명 15시대 · 신규 스탯 5종이 열렸어요! 함께해 준 전사에게 드리는 선물입니다.',
+  mailAdd({mark:'🎁', kind:'gift14', t:'업데이트 축하 선물', pn:PATCH_V16140, pnId:'gift16140',
+    m:'v16.14 대통합 업데이트를 함께해 준 전사에게 드리는 선물입니다. 업데이트 탭에서 최신 소식도 확인해 보세요!',
     rw:{g:60, tk:3, meat:Math.max(20,monMeat(st)*20)}, days:3650});
-  later(.9,function(){ toast('📬 v14 축하 선물이 업데이트 탭에 도착했어요!'); });
+  later(.9,function(){ toast('📬 업데이트 축하 선물이 업데이트 탭에 도착했어요!'); });
 }
 /* ---------------- 🎪 태고 대축제 (주간 이벤트) ---------------- */
 const EVT_MISSIONS=[
@@ -29302,6 +29332,6 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
-<script src="xmas_live.js?v=16141"></script>
+<script src="xmas_live.js?v=16142"></script>
 </body>
 </html>
