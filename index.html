@@ -5891,6 +5891,13 @@ const COIN_EARLY_K=1.0;   /* v16.14.5 : 초·중반 코인 기본값 절반 페�
 const COIN_CAP=Infinity;   /* v16.15.0 : 사냥 코인 상한(1e295) 제거 — BN 으로 무한 확장 */
 function coinUnit(stage){
   const s=Math.max(1, Math.floor(Number(stage)||1));
+  /* v16.14.9 : 20,000 초과 구간 로그 테이퍼(안 B) — 20,000 이하 공식은 100% 그대로.
+     20,000(10^424.657)에서 연속으로 이어지고, 10,000,000에서도 10^450.7(한 글자 단위)로 완만히 증가한다. */
+  if(s>20000){
+    const lg=424.657+6.337*Math.log10(1+(s-20000)/1000);
+    const b=BN.pow10(lg);
+    return BN.lt(b,9)?9:b;
+  }
   const g=(s-1)*COIN_GROW_DAMP;
   let v;
   try{ v=0.30*26*Math.pow(1.06, g)*COIN_EARLY_K; }catch(e){ v=Infinity; }
@@ -21833,7 +21840,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.14.8';
+const APP_VER='v16.14.9';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -29642,6 +29649,6 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
-<script src="xmas_live.js?v=16148"></script>
+<script src="xmas_live.js?v=16149"></script>
 </body>
 </html>
