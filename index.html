@@ -20778,12 +20778,15 @@ function fbEntry(){
      · eggTotal : 누적 알 획득 수(보유 + 부화 중 + 부화 완료) · hatchTotal : 누적 부화 횟수 · petOwned : 보유 애완동물 종류 수(0~5) */
   let _eggT=0, _hatchT=0, _petO=0;
   try{ if(window.__MINIPET__ && window.__MINIPET__.stats){ const _st=window.__MINIPET__.stats()||{}; const _si=function(v){ v=Number(v); return (isFinite(v)&&v>0)?Math.min(999999999,Math.floor(v)):0; }; _eggT=_si(_st.eggTotal); _hatchT=_si(_st.hatchTotal); _petO=_si(_st.petOwned); } }catch(e){}
+  /* v16.14.8 : 시공 도약 레벨 1개(운영자 앱 표시용) — 0~200 정수, 없거나 손상값이면 0 */
+  let _leap=0;
+  try{ if(window.__EXPD__ && window.__EXPD__.leapLv){ const _lv=Number(window.__EXPD__.leapLv()); _leap=(isFinite(_lv)&&_lv>0)?Math.min(200,Math.floor(_lv)):0; } }catch(e){}
   /* v16.15.0 : power 는 구버전 정렬 호환용 finite number(≤1e300) 유지 + powerE/powerStr 로 무한 전투력 보존 */
   const _cp=G.cp||0, _cpB=BN.from(_cp);
   return {name:String(S.rankName||'전사').slice(0,12), stage:Math.round(S.bestStage||1),
     power:Math.max(1,Math.round(BN.toNumberSafe(_cp,1e300))), powerE:(_cpB.m?_cpB.e:0), powerStr:BN.str(_cp),
     dps:Math.max(0,Math.round(BN.toNumberSafe(G.dps||0))), era:String((civ()&&civ().era)||''), title:_ttl,
-    eggTotal:_eggT, hatchTotal:_hatchT, petOwned:_petO,
+    eggTotal:_eggT, hatchTotal:_hatchT, petOwned:_petO, leapLv:_leap,
     weekKey:wk.key, updatedAt:Date.now(), at:Date.now()};
 }
 function fbQueueShiny(payload){
@@ -20836,7 +20839,7 @@ function netSubmit(force){
   if(!S.nameLocked) return Promise.resolve();   // 이름 등록 전에는 순위에 올리지 않는다
   const now=Date.now();
   const e=fbEntry();
-  const sig=[e.name,e.stage,e.power,e.powerStr,e.era,e.title,e.eggTotal,e.hatchTotal,e.petOwned].join('|');
+  const sig=[e.name,e.stage,e.power,e.powerStr,e.era,e.title,e.eggTotal,e.hatchTotal,e.petOwned,e.leapLv].join('|');
   if(!force){
     if(sig===fbSig && !fbDirty) return Promise.resolve();   // 바뀐 내용이 없으면 쓰지 않는다
     if(now-fbSyncAt<30000){ fbDirty=true; return Promise.resolve(); }   // 플레이 중 최대 30초에 한 번
@@ -21830,7 +21833,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.14.7';
+const APP_VER='v16.14.8';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -24471,6 +24474,7 @@ function rwText(r){
   if(r.skin) o.push((skinOwn(r.skin)?'💎 보너스':'🎭 한정 스킨'));
   if(r.crystal) o.push('🧿 고대 결정 '+r.crystal);
   if(r.key) o.push('🗝️ 보스 토벌전 열쇠 '+r.key);   /* v16.10.1 */
+  if(r.egg) o.push('🥚 원시 알 '+fmt(r.egg));       /* v16.14.8 : 운영자 우편 알 보상 */
   return o.join(' · ');
 }
 function mailAdd(o){
@@ -24532,8 +24536,11 @@ function adminMailCheck(){
       }
       try{
         M.adminClaimed[id]=true;
+        /* v16.14.8 : 💎 다이아 + 🎫 던전 티켓 3종(tkg/tkx/tkc) + 🥚 원시 알(eggs) — 없는·손상된 값은 0 */
+        const _am=function(v,cap){ v=Number(v); return (isFinite(v)&&v>0)?Math.min(cap,Math.floor(v)):0; };
         mailAdd({mark:'🎁', kind:'gift', amid:id, t:String(it.title||'운영자 우편').slice(0,40),
-                 m:String(it.body||''), rw:{g:Number(it.gems)||0}, days:7});
+                 m:String(it.body||''), days:7,
+                 rw:{g:_am(it.gems,10000000), tkg:_am(it.tkg,9999), tkx:_am(it.tkx,9999), tkc:_am(it.tkc,9999), egg:_am(it.eggs,999)}});
         got++;
       }catch(e){}
     }
@@ -24575,6 +24582,8 @@ function mailGrant(it){
   if(r.xp>0){ const x=addExp(r.xp); got.push('EXP +'+fmt(x)); }
   if(r.crystal>0){ const cc=addCrystal(r.crystal); got.push('🧿'+cc); }
   if(r.key>0){ grantKeys(r.key); got.push('🗝️'+r.key); }   /* v16.10.1 : 보스 토벌전 열쇠 */
+  /* v16.14.8 : 🥚 원시 알 — __MINIPET__.addEgg 가 보유·누적·저장·랭킹 동기화까지 처리 */
+  if(r.egg>0){ try{ const _ea=(window.__MINIPET__&&window.__MINIPET__.addEgg)?window.__MINIPET__.addEgg(r.egg):0; if(_ea>0) got.push('🥚 원시 알 '+fmt(_ea)); }catch(e){} }
   if(r.wp>0){ try{ pendResult('weapon',summonWeapons(r.wp)); got.push('⚔️'+r.wp+'회'); }catch(e){} }
   if(r.ap>0){ try{ pendResult('acc',summonAcc(r.ap)); got.push('💍'+r.ap+'회'); }catch(e){} }
   if(r.rp>0){ try{ pendResult('relic',summonRelics(r.rp)); got.push('🏺'+r.rp+'회'); }catch(e){} }
@@ -29633,6 +29642,6 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
-<script src="xmas_live.js?v=16147"></script>
+<script src="xmas_live.js?v=16148"></script>
 </body>
 </html>

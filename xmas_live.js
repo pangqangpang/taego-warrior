@@ -81,6 +81,21 @@
 
   function save() { try { var C = getC(); if (C && C.save) C.save(); } catch (e) {} }
   function toast(t) { try { var C = getC(); if (C && C.toast) C.toast(t); } catch (e) {} }
+  function pushRankStats() { try { var c = getC(); if (c && c.netSubmit) c.netSubmit(true); } catch (e) {} }
+  /* v16.14.8 : 랭킹 전송용 시공 도약 레벨 안전 조회 — 세이브를 만들거나 고치지 않고 0~200 정수, 손상값은 0 */
+  function leapLv() {
+    try {
+      var C = getC(), s = C && C.S;
+      if (!s || !s.expd || typeof s.expd !== 'object' || Array.isArray(s.expd)) return 0;
+      var v = s.expd.lv;
+      if (typeof v === 'number') { /* 그대로 검사 */ }
+      else if (typeof v === 'string' && v.trim() !== '') v = Number(v);
+      else return 0;
+      if (!isFinite(v) || v < 0) return 0;
+      v = Math.floor(v);
+      return v > LV_MAX ? LV_MAX : v;
+    } catch (e) { return 0; }
+  }
 
   function statusInfo() {
     var e = state(); if (!e) return null;
@@ -181,6 +196,7 @@
     e.shard -= ns; e.crystal -= nc; e.lv += 1;
     save(); renderSheet(); refreshPanel();
     toast('⚡ 시공 도약 Lv.' + e.lv + ' 달성! 추가 점프 확률 ' + jumpPct(e.lv).toFixed(1) + '%');
+    pushRankStats();   /* v16.14.8 : 시공 도약 레벨업 즉시 랭킹 동기화 */
     return true;
   }
 
@@ -473,7 +489,7 @@
   window.__EXPD__ = {
     LV_MAX: LV_MAX, SLOTS: SLOTS, UNLOCK_LV: UNLOCK_LV, PCT_PER_LV: PCT_PER_LV,
     COURSES: COURSES,
-    state: state, statusInfo: statusInfo, brief: brief, unlocked: unlocked,
+    state: state, statusInfo: statusInfo, brief: brief, unlocked: unlocked, leapLv: leapLv,
     jumpPct: jumpPct, jumpLvPct: jumpLvPct, shinyBonusPct: shinyBonusPct, needShard: needShard, needCrystal: needCrystal,
     dispatch: dispatch, claim: claim, levelUp: levelUp, onStageClear: onStageClear,
     addSkip: addSkip, useSkip: useSkip, skipOfHour: skipOfHour, skipKeyOf: skipKeyOf,
@@ -689,6 +705,24 @@
     if (isSheetOpen()) renderSheet();
     pushRankStats();
     return { egg: 1, rate: rate };
+  }
+
+  /* ── v16.14.8 : 🥚 원시 알 지급 (운영자 앱 우편 보상) — 보유 egg + 누적 eggTotal 동시 반영 ──
+     · 보관 한도 99999 / 누적 한도 MAX_TOTAL, 실제 지급한 개수를 돌려준다 */
+  function addEgg(n) {
+    var c = C(); if (!c || !c.S) return 0;
+    var m = state(); if (!m) return 0;
+    n = Math.floor(Number(n));
+    if (!isFinite(n) || n <= 0) return 0;
+    n = Math.min(n, 9999);
+    var add = Math.min(n, Math.max(0, 99999 - (m.egg || 0)));
+    if (add <= 0) return 0;
+    m.egg = clamp((m.egg || 0) + add, 0, 99999);
+    m.eggTotal = clamp(toInt(m.eggTotal) + add, 0, MAX_TOTAL);
+    try { if (c.save) c.save(); } catch (e) {}
+    if (isSheetOpen()) renderSheet();
+    pushRankStats();
+    return add;
   }
 
   /* ── 알 투입 ── */
@@ -1095,7 +1129,7 @@
     rollGrade: rollGrade, shinyCount: shinyCount, shinyBonusPct: shinyBonusPct, rankingTitle: rankingTitle, rankingTitles: rankingTitles,
     adminQueue: adminQueue, lastAdmin: lastAdmin,
     open: open, renderSheet: renderSheet, isSheetOpen: isSheetOpen, sheetHTML: sheetHTML,
-    putEgg: putEgg, hatchSlot: hatchSlot, stats: stats,
+    putEgg: putEgg, hatchSlot: hatchSlot, stats: stats, addEgg: addEgg,
     onExpeditionClaim: onExpeditionClaim,
     draw: draw, closeResult: closeResult
   };
