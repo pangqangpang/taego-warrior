@@ -4412,10 +4412,155 @@ function unitName(k){
   return out;
 }
 const NUMU=NUMU_KO;   /* 하위 호환 */   /* v14 : 15시대까지 표기 가능하게 확장 */
+/* ═══════════════════════════════════════════════════════════════════════════
+   v16.15.0 : 내장 경량 BigNum `BN` — 코인·전투력 상한(1e305 / 1.79e308) 해제
+   · 정규화 표현 {m:number, e:number} (1 <= |m| < 10, e 정수, 0 은 {m:0,e:0})
+   · 일반 number 도 투명하게 호환: 모든 연산은 number|BN|문자열을 받고
+     결과가 10^300 미만이면 일반 number 로, 10^300 이상이면 {m,e} 로 돌려준다.
+   · 외부 라이브러리/CDN 없이 이 파일 안에만 있다.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const BN=(function(){
+  const LIMIT_E=300;   /* 이 지수(10^300)부터 {m,e} 로 저장 */
+  function isBN(x){ return !!x && typeof x==='object' && typeof x.m==='number' && typeof x.e==='number' && isFinite(x.m) && isFinite(x.e); }
+  function norm(m,e){
+    if(!isFinite(m) || !isFinite(e) || m===0) return {m:0,e:0};
+    const sg=m<0?-1:1;
+    const s=Math.abs(m).toExponential();
+    const p=s.indexOf('e');
+    const mm=parseFloat(s.slice(0,p));
+    if(!isFinite(mm) || !mm) return {m:0,e:0};
+    return {m:sg*mm, e:e+parseInt(s.slice(p+1),10)};
+  }
+  function parse(x){
+    if(isBN(x)) return norm(x.m,x.e);
+    if(typeof x==='number'){
+      if(!isFinite(x)) return {m:0,e:0};
+      return norm(x,0);
+    }
+    if(typeof x==='string'){
+      const str=x.trim();
+      if(!str) return {m:0,e:0};
+      const mt=/^([+-]?(?:\d+\.?\d*|\.\d+))(?:[eE]([+-]?\d+))?$/.exec(str);
+      if(!mt) return {m:0,e:0};
+      const mant=parseFloat(mt[1]); const ex=mt[2]?parseInt(mt[2],10):0;
+      if(!isFinite(mant)) return {m:0,e:0};
+      return norm(mant,ex);
+    }
+    return {m:0,e:0};
+  }
+  function compact(b){
+    if(!b || !b.m) return 0;
+    if(b.e>=LIMIT_E) return {m:b.m, e:b.e};
+    const v=b.m*Math.pow(10,b.e);
+    return isFinite(v)? v : {m:b.m, e:b.e};
+  }
+  function from(x){ return parse(x); }
+  function c(x){ if(typeof x==='number'){ if(!isFinite(x)) return 0; if(Math.abs(x)<1e300) return x; return compact(norm(x,0)); } return compact(parse(x)); }   /* 10^300 미만 number 는 정밀도 무손실 그대로, 그 이상은 {m,e} */
+  function add(a,b){
+    if(typeof a==='number' && typeof b==='number'){ const r=a+b; if(isFinite(r) && Math.abs(r)<1e300) return r; }
+    const A=parse(a), B=parse(b);
+    if(!A.m) return compact(B);
+    if(!B.m) return compact(A);
+    const hi=A.e>=B.e?A:B, lo=A.e>=B.e?B:A;
+    const d=hi.e-lo.e;
+    return compact(norm(hi.m + (d>17?0:lo.m*Math.pow(10,-d)), hi.e));
+  }
+  function sub(a,b){
+    if(typeof a==='number' && typeof b==='number'){ const r=a-b; if(isFinite(r) && Math.abs(r)<1e300) return r; }
+    const B=parse(b);
+    return add(a, {m:-B.m, e:B.e});
+  }
+  function mul(a,b){
+    if(typeof a==='number' && typeof b==='number'){ const r=a*b; if(isFinite(r) && Math.abs(r)<1e300) return r; }
+    const A=parse(a), B=parse(b);
+    if(!A.m || !B.m) return 0;
+    return compact(norm(A.m*B.m, A.e+B.e));
+  }
+  function div(a,b){
+    if(typeof a==='number' && typeof b==='number' && b!==0){ const r=a/b; if(isFinite(r) && Math.abs(r)<1e300) return r; }
+    const A=parse(a), B=parse(b);
+    if(!A.m || !B.m) return 0;
+    return compact(norm(A.m/B.m, A.e-B.e));
+  }
+  function pow10(x){
+    if(typeof x!=='number') x=log10(x);
+    if(!isFinite(x)) return 0;
+    const e0=Math.floor(x), m=Math.pow(10, x-e0);
+    return compact(norm(m, e0));
+  }
+  function log10(x){
+    const A=parse(x);
+    if(!A.m) return -Infinity;
+    return A.e + Math.log10(Math.abs(A.m));
+  }
+  function cmp(a,b){
+    const A=parse(a), B=parse(b);
+    const sa=A.m<0?-1:(A.m>0?1:0), sb=B.m<0?-1:(B.m>0?1:0);
+    if(sa!==sb) return sa<sb?-1:1;
+    if(sa===0) return 0;
+    if(sa>0){
+      if(A.e!==B.e) return A.e<B.e?-1:1;
+      return A.m<B.m?-1:(A.m>B.m?1:0);
+    }
+    if(A.e!==B.e) return A.e>B.e?-1:1;
+    return A.m<B.m?-1:(A.m>B.m?1:0);
+  }
+  function gte(a,b){ return cmp(a,b)>=0; }
+  function gt(a,b){ return cmp(a,b)>0; }
+  function lte(a,b){ return cmp(a,b)<=0; }
+  function lt(a,b){ return cmp(a,b)<0; }
+  function eq(a,b){ return cmp(a,b)===0; }
+  function floor(x){
+    if(typeof x==='number') return Math.floor(x);
+    const A=parse(x);
+    if(!A.m) return 0;
+    if(A.e>=16) return compact(A);
+    return Math.floor(A.m*Math.pow(10,A.e));
+  }
+  function round(x){
+    if(typeof x==='number') return Math.round(x);
+    const A=parse(x);
+    if(!A.m) return 0;
+    if(A.e>=16) return compact(A);
+    return Math.round(A.m*Math.pow(10,A.e));
+  }
+  function toNumberSafe(x, cap){
+    const A=parse(x);
+    if(!A.m) return 0;
+    const lim=(cap===undefined)?1e300:cap;
+    const neg=A.m<0;
+    if(A.e>310) return neg?-lim:lim;
+    const v=Math.abs(A.m)*Math.pow(10,A.e);
+    if(!isFinite(v) || v>lim) return neg?-lim:lim;
+    return neg?-v:v;
+  }
+  function toJSON(x){ return compact(parse(x)); }
+  function str(x){
+    const A=parse(x);
+    if(!A.m) return '0';
+    return String(A.m)+'e'+String(A.e);
+  }
+  function max(a,b){ return gte(a,b)?c(a):c(b); }
+  function min(a,b){ return lte(a,b)?c(a):c(b); }
+  return {isBN:isBN, from:from, c:c, add:add, sub:sub, mul:mul, div:div, pow10:pow10, log10:log10, cmp:cmp, gte:gte, gt:gt, lte:lte, lt:lt, eq:eq, floor:floor, round:round, toNumberSafe:toNumberSafe, toJSON:toJSON, str:str, max:max, min:min};
+})();
+try{ if(typeof window!=='undefined') window.BN=BN; }catch(e){}
+function costStr(v){ return BN.isBN(v)?BN.str(v):String(v); }
 function _unitK(n){
+  if(BN.isBN(n)){
+    const b=BN.from(n);
+    if(!b.m) return {k:0, v:0};
+    const neg=b.m<0;
+    let m=Math.abs(b.m), e=b.e;
+    let k=Math.floor(e/4);
+    if(k<0) k=0;
+    let v=m*Math.pow(10, e-4*k);
+    if(v>=9999.5){ v/=10000; k++; }
+    return {k:k, v:neg?-v:v};
+  }
   let k=0, v=n;
-  while(v>=10000 && k<700){ v/=10000; k++; }
-  while(v>=9999.5 && k<700){ v/=10000; k++; }
+  while(v>=10000){ v/=10000; k++; }
+  while(v>=9999.5){ v/=10000; k++; }
   return {k:k, v:v};
 }
 function _dec(v,d){
@@ -4426,6 +4571,23 @@ function _dec(v,d){
 }
 /* 기본 표기 : 1억 이상은 '6경 6518조' 처럼 두 단위, 그 아래는 '1.2만' */
 function fmt(n){
+  if(typeof n==='string') n=BN.c(n);
+  if(BN.isBN(n)){
+    const b=BN.from(n);
+    if(!b.m) return '0';
+    const neg=b.m<0, sg=neg?'-':'';
+    const bm=Math.abs(b.m), be=b.e;
+    if(be<4){ const x=bm*Math.pow(10,be); if(x<10000) return sg+String(Math.floor(x)); }
+    const u=_unitK(b), k=u.k, v=Math.abs(u.v);
+    if(k>=2){
+      let top=Math.floor(v+1e-9), low=Math.round((v-top)*10000);
+      if(low>=10000){ top+=1; low=0; }
+      if(top>0 && low>0) return sg+top+unitName(k)+' '+low+unitName(k-1);
+      if(top>0) return sg+top+unitName(k);
+      if(low>0) return sg+low+unitName(k-1);
+    }
+    return sg+_dec(v, v<100?1:0)+unitName(k);
+  }
   if(n===Infinity) return '∞';
   if(!isFinite(n)||isNaN(n)) return '0';
   const neg=n<0; n=Math.abs(n);
@@ -4443,6 +4605,16 @@ function fmt(n){
 }
 /* 짧은 표기 : HUD·데미지 팝업용 (6자 이내) */
 function fmtS(n){
+  if(typeof n==='string') n=BN.c(n);
+  if(BN.isBN(n)){
+    const b=BN.from(n);
+    if(!b.m) return '0';
+    const neg=b.m<0, sg=neg?'-':'';
+    const bm=Math.abs(b.m), be=b.e;
+    if(be<4){ const x=bm*Math.pow(10,be); if(x<10000) return sg+String(Math.floor(x)); }
+    const u=_unitK(b), v=Math.abs(u.v);
+    return sg+_dec(v, v<10?2:(v<100?1:0))+unitName(u.k);
+  }
   if(n===Infinity) return '∞';
   if(!isFinite(n)||isNaN(n)) return '0';
   const neg=n<0; n=Math.abs(n);
@@ -5716,13 +5888,17 @@ function nextCiv(){ const n=(S.reborn.n||0)+1; return n<CIV.length? CIV[n] : nul
    기존에는 몬스터 체력 밴드(DPS 비례)에 묶여 후반 코인 수급이 요구 레벨 비용을 따라가지 못했다. */
 const COIN_GROW_DAMP=Math.log(1.05)/Math.log(1.06);   /* v16.12.13 : 스테이지당 코인 성장 1.04 → 1.05 (골드 수급 대폭 상향) */
 const COIN_EARLY_K=1.0;   /* v16.14.5 : 초·중반 코인 기본값 절반 페널티(0.5) 제거 → 1.0 */
-const COIN_CAP=1e295;   /* v16.14.5 : 사냥 코인 상한 1e280 → 1e295 (addCoins 1e305 안전 여유 · 상한 도달 스테이지 상향) */
+const COIN_CAP=Infinity;   /* v16.15.0 : 사냥 코인 상한(1e295) 제거 — BN 으로 무한 확장 */
 function coinUnit(stage){
   const s=Math.max(1, Math.floor(Number(stage)||1));
+  const g=(s-1)*COIN_GROW_DAMP;
   let v;
-  try{ v=0.30*26*Math.pow(1.06, (s-1)*COIN_GROW_DAMP)*COIN_EARLY_K; }catch(e){ v=COIN_CAP; }
-  if(!isFinite(v)||v>COIN_CAP) v=COIN_CAP;
-  return Math.max(9, v);
+  try{ v=0.30*26*Math.pow(1.06, g)*COIN_EARLY_K; }catch(e){ v=Infinity; }
+  if(isFinite(v) && v<1e300) return Math.max(9, v);
+  /* v16.15.0 : 큰 스테이지에서 Infinity 에 막히지 않게 log10 → BN.pow10 으로 무한 연장 */
+  const lg=Math.log10(0.30*26*COIN_EARLY_K)+g*Math.log10(1.06);
+  const b=BN.pow10(lg);
+  return BN.lt(b,9)?9:b;
 }
 function civEvolveKills(n){
   const c=CIV[clamp(n|0,0,CIV.length-1)];
@@ -5737,12 +5913,12 @@ function civCoinCost(n){
   const c=CIV[clamp(n|0,0,CIV.length-1)];
   if(!c || !c.coinK) return 0;
   const k=(n>=1? n-1 : 0);
-  let v=coinUnit(Math.max(1,c.req))*civCoinMul(k)*civEvolveKills(n);
-  if(!isFinite(v)||v>1e300) v=1e300;
-  return Math.max(1, Math.round(v));
+  /* v16.15.0 : 1e300 상한 제거 — BN 곱셈으로 무한 확장 */
+  let v=BN.round(BN.mul(BN.mul(coinUnit(Math.max(1,c.req)), civCoinMul(k)), civEvolveKills(n)));
+  return BN.lt(v,1)?1:v;
 }
 function civStageOk(){ const nx=nextCiv(); return !!nx && (S.bestStage||1)>=nx.req; }
-function civCoinOk(){ const nx=nextCiv(); return !!nx && S.coins>=civCoinCost(nx.n); }
+function civCoinOk(){ const nx=nextCiv(); return !!nx && BN.gte(S.coins, civCoinCost(nx.n)); }
 function canEvolve(){ const nx=nextCiv(); return !!nx && civReady(nx.n); }
 /* ---------------- 문명 연구 (구 환생 유산 · 영구 특성) ---------------- */
 /* v16.12.9 : 120문명 총 연구 포인트 12,398,013P 이상을 담도록 최대 레벨을 기존 비율(25:20:20:20:15) 그대로 상향
@@ -6463,7 +6639,7 @@ function migrate(o){
   try{
     const n=newGame();
     if(o && typeof o==='object'){
-      n.coins=o.coins||0; n.gems=o.gems||0; n.meat=o.meat||0;
+      n.coins=BN.c(o.coins||0); n.gems=o.gems||0; n.meat=o.meat||0;
       n.stage=Math.max(1,o.stage||1); n.bestStage=Math.max(1,o.bestStage||n.stage);
       n.reborn.n=Math.min(CIV.length-1,(o.reborn&&o.reborn.n)||0);
       n.items=o.items||{}; n.pulls=o.pulls||0;
@@ -6697,7 +6873,7 @@ function load(){
   if(!o || typeof o!=='object' || Array.isArray(o)){ backupCorruptSave(raw,'v2'); return null; }
   try{
     /* 이전에 저장한 플레이어에게는 자동 튜토리얼을 띄우지 않는다 */
-    const progressed=(Number(o.bestStage)||0)>1 || (Number(o.stage)||0)>1 || (Number(o.totalKills)||0)>0 || (Number(o.gems)||0)>0 || (Number(o.coins)||0)>0;
+    const progressed=(Number(o.bestStage)||0)>1 || (Number(o.stage)||0)>1 || (Number(o.totalKills)||0)>0 || (Number(o.gems)||0)>0 || BN.gt(o.coins||0,0);
     if(o.tut===undefined && progressed) o.tut={done:true, step:0};
     /* 닉네임 등록 : 기본 이름('전사')이거나 아직 잠기지 않았으면 첫 화면에서 등록받는다.
        한 번 등록해 nameLocked 가 true 가 되면 다시는 뜨지 않는다. */
@@ -6705,7 +6881,9 @@ function load(){
     if(o.nameLocked!==true) o.nameLocked=false;
     /* v16.3 : 외형 꾸미기 기능을 없애면서 예전 저장값의 look 데이터도 지운다 */
     if(o.look!==undefined) delete o.look;
-    return deepFix(o, newGame());
+    const _o=deepFix(o, newGame());
+    _o.coins=BN.c(_o.coins);   /* v16.15.0 : 숫자 · {m,e} 세이브 모두 무손실 정규화 */
+    return _o;
   }catch(e){ backupCorruptSave(raw,'v2'); return null; }
 }
 function save(){
@@ -6774,9 +6952,21 @@ function weaponMulOf(id){
 }
 /* 전투력 : 초·중반은 그대로, 후반 폭주는 완만하게 눌러 꾸준히 오르게 한다 */
 function cpOf(raw){
+  /* v16.15.0 : 1e305/Infinity 상한 해제 — BN·log10 기반으로 무한 확장 */
+  if(BN.isBN(raw)){
+    const b=BN.from(raw);
+    if(!b.m || b.m<0) return 0;
+    const lg=BN.log10(b), lk=Math.log10(6000);
+    if(lg<=lk) return Math.floor(BN.toNumberSafe(b,1e300));
+    return BN.floor(BN.pow10(lk+.85*(lg-lk)));
+  }
   if(!isFinite(raw)||raw<=0) return 0;
   const k=6000;
-  return Math.floor(raw<=k ? raw : k*Math.pow(raw/k,.85));
+  const v=raw<=k ? raw : k*Math.pow(raw/k,.85);
+  if(isFinite(v) && v<1e300) return Math.floor(v);
+  const lg=Math.log10(raw), lk=Math.log10(k);
+  if(lg<=lk) return Math.floor(raw);
+  return BN.floor(BN.pow10(lk+.85*(lg-lk)));
 }
 function recalc(){
   const _xm=(window.__XMAS&&__XMAS.calcBonus)?__XMAS.calcBonus():{atkPct:0,critDmgPct:0,bossPct:0,cdrPct:0,goldPct:0,skillPct:0,expPct:0};
@@ -6820,7 +7010,24 @@ function recalc(){
   const _cpb=compBonus();
   G.compAtk=_cpb.atk; G.compCount=_cpb.n;
   if(_cpb.atk>0) G.atk*=(1+_cpb.atk);
+  /* v16.15.0 : 공격력·체력이 1e300/Infinity 에 닿아도 전투력은 log10 합으로 계속 오른다 — 전투 수치는 1e300 안전 상한 유지 */
+  G.atkLog=(isFinite(G.atk) && G.atk<1e300)
+    ? Math.log10(Math.max(1e-300,G.atk))
+    : (Math.log10(ST.atk.base)+(S.stats.atk-1)*Math.log10(ST.atk.mul)+Math.log10(Math.max(1e-300,G.wmul))
+       +Math.log10(Math.max(1e-300,1+b.atk))+Math.log10(Math.max(1e-300,G.rb))+Math.log10(Math.max(1e-300,G.towerAtk))
+       +Math.log10(Math.max(1e-300,G.raidAtk))+Math.log10(Math.max(1e-300,G.promoAtk))+Math.log10(Math.max(1e-300,G.wOwn))
+       +Math.log10(Math.max(1e-300,G.aOwn))+Math.log10(Math.max(1e-300,G.cx))+Math.log10(Math.max(1e-300,G.legAtk))
+       +Math.log10(Math.max(1e-300,G.skinAtk))+Math.log10(Math.max(1e-300,G.lvAtk))+Math.log10(Math.max(1e-300,G.petAtk))
+       +Math.log10(Math.max(1e-300,G.petPassiveAtk))+Math.log10(Math.max(1e-300,1+(_xm.atkPct||0)/100))
+       +Math.log10(Math.max(1e-300,1+(ab.atk||0)/100))+(_cpb.atk>0?Math.log10(Math.max(1e-300,1+_cpb.atk)):0));
+  if(G.atkLog>=Math.log10(1e300)) G.atk=1e300;
   G.maxHp=ST.hp.base*Math.pow(ST.hp.mul, S.stats.hp-1)*(1+b.hp)*G.rb*G.towerHp*G.cx*G.skinHp*G.lvHp;   /* v16.12.12 : 문명 체력 배율도 공격력과 같은 폭으로 (기존 ½ 할인 제거) */
+  G.maxHpLog=(isFinite(G.maxHp) && G.maxHp<1e300)
+    ? Math.log10(Math.max(1e-300,G.maxHp))
+    : (Math.log10(ST.hp.base)+(S.stats.hp-1)*Math.log10(ST.hp.mul)+Math.log10(Math.max(1e-300,1+b.hp))
+       +Math.log10(Math.max(1e-300,G.rb))+Math.log10(Math.max(1e-300,G.towerHp))+Math.log10(Math.max(1e-300,G.cx))
+       +Math.log10(Math.max(1e-300,G.skinHp))+Math.log10(Math.max(1e-300,G.lvHp)));
+  if(G.maxHpLog>=Math.log10(1e300)) G.maxHp=1e300;
   const bb=buildBonus(), syn=elemSyn();
   /* v14 : 특수 스탯 5종 → 실제 전투·보상 계산에 직접 연결 */
   const _sLv=function(k){ const q=Number(S.stats&&S.stats[k]); return (isFinite(q)&&q>0)?Math.floor(q):1; };
@@ -6857,7 +7064,16 @@ function recalc(){
   G.dps=G.atk*G.spdTotal*(1+G.crit/100*(G.critMul-1))+G.turretDps+G.compDps;
   G.coinMul=(typeof civCoinMul==='function'?civCoinMul(S.reborn.n||0):(1+.4*(S.reborn.n||0)))*(1+.02*(S.tower.atk||0))*(1+.03*(S.raid.relics||0))*(1+b.coin)*(1+ab.coin/100)*G.legCoin*G.statCoin*(1+(G.runeGold||0)/100)*G.petPassiveGold;   /* ⚡ 천둥 불사조 착용 패시브 골드 +10% */
   G.meatMul=1;   /* v16.12.13 : 다이아 획득 % 곱연산 전면 제거 (보상 meat 는 고정 환산만) */
-  G.cb=(G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1)*(1+(G.runeCritDmg||0)*0.0045+(G.runeBoss||0)*0.0038+(G.runeGold||0)*0.0025+(G.runeSkill||0)*0.004+(G.runeExp||0)*0.0025);
+  const _cbMul=(1+(G.runeCritDmg||0)*0.0045+(G.runeBoss||0)*0.0038+(G.runeGold||0)*0.0025+(G.runeSkill||0)*0.004+(G.runeExp||0)*0.0025);
+  if(G.atkLog<Math.log10(1e300) && G.maxHpLog<Math.log10(1e300)){
+    G.cb=(G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1)*_cbMul;
+  } else {
+    /* v16.15.0 : 1e300 을 넘는 공격력·체력 — log10 기반 BN 합산으로 전투력 기저를 무한 연장 */
+    let _t=BN.add(BN.pow10(G.atkLog+Math.log10(2.4)), BN.pow10(G.maxHpLog+Math.log10(.32)));
+    if(G.turretLv>0){ const _tf=(.35+.055*(G.turretLv-1))/1.15; _t=BN.add(_t, BN.pow10(G.atkLog+Math.log10(_tf*1.1))); }
+    _t=BN.add(_t, G.spdTotal*90+G.crit*18+(G.compDps||0)*1.1);
+    G.cb=BN.mul(_t, _cbMul);
+  }
   G.cp=cpOf(G.cb);
   if(S.hp<=0 || S.hp>G.maxHp) S.hp=G.maxHp;
 }
@@ -6914,7 +7130,8 @@ const COIN_HUNT_MULT=5;   /* v16.12.13 : 일반 사냥 코인 ×3 대폭 상향 
 function monCoin(stage){
   /* v16.12.12 : 코인 수급량 상향 — 몬스터 체력 밴드(DPS 비례) 대신 스테이지 코인 곡선(coinUnit) 기준.
      v16.12.13 : 스테이지 코인 성장 1.05 + 사냥 코인 ×3 — 공격력 강화가 막히지 않게. */
-  return Math.max(9, Math.round(coinUnit(stage)*COIN_HUNT_MULT));
+  const v=BN.round(BN.mul(coinUnit(stage), COIN_HUNT_MULT));
+  return BN.lt(v,9)?9:v;
 }
 function monMeat(stage){ return 1+Math.floor(stage/4); }
 function bossHp(stage){
@@ -7394,15 +7611,21 @@ function sfx(name,arg){
 }
 /* ---------------- 저장/보상 ---------------- */
 function addCoins(n){
-  /* v16.14.4 : NaN 유입 방어 — NaN 을 오버플로(1e305)로 오인해 재화를 망가뜨리지 않고 무시 */
-  let c=Number(n);
-  if(Number.isNaN(c)) return 0;
-  c=c*(G.coinMul||1);
-  if(Number.isNaN(c) || c===-Infinity) return 0;
-  if(!isFinite(c) || c>1e305) c=1e305;   /* v16.12.12 : 큰 수 오버플로 방지 */
-  c=Math.floor(c);
-  if(!(c>0)) return 0;
-  S.coins=Math.min(1e305, (Number(S.coins)||0)+c);
+  /* v16.14.4 : NaN 유입 방어 — NaN 을 오버플로로 오인해 재화를 망가뜨리지 않고 무시 */
+  /* v16.15.0 : 1e305 상한 제거 — 큰 수는 BN({m,e}) 으로 무한 누적 */
+  let c;
+  if(BN.isBN(n)){
+    c=BN.mul(n, G.coinMul||1);
+  } else {
+    c=Number(n);
+    if(Number.isNaN(c)) return 0;
+    c=c*(G.coinMul||1);
+    if(Number.isNaN(c) || c===-Infinity) return 0;
+    if(!isFinite(c)) return 0;
+  }
+  c=BN.floor(c);
+  if(BN.lte(c,0)) return 0;
+  S.coins=BN.add(BN.c(S.coins), c);
   return c;
 }
 /* v15 : 🍖 고기 재화 폐지 — 들어오는 고기 보상은 💎 다이아로 환산한다 */
@@ -7917,7 +8140,7 @@ function killBoss(m){
   const first=st>=S.bestStage;
   /* v16.4.10 : 보스 처치에서 다이아(💎) 드랍 제거 — 보상은 코인·정수·고대 결정으로만 */
   const gems=0;
-  const coins=addCoins(monCoin(st)*10);
+  const coins=addCoins(BN.mul(monCoin(st), 10));
   const ess=addEssence(1);   /* 보스 처치 1회 = 태고의 정수 1 */
   /* v15 : 가끔 🧿 고대 결정 (초월 해금 재료) */
   let cry=0;
@@ -9552,7 +9775,7 @@ function statBuyCalc(id){
   else if(mult==='max') cnt=Math.max(1,statMaxCount(id));
   else cnt=Math.min(Number(mult)||1, capLv? Math.max(0,capLv-lv) : (Number(mult)||1));
   const cost=capped?0:statCostN(id,Math.max(1,cnt));
-  return {capped:capped, cnt:Math.max(1,cnt), cost:cost, can:!capped && S.coins>=cost};
+  return {capped:capped, cnt:Math.max(1,cnt), cost:cost, can:!capped && BN.gte(S.coins,cost)};
 }
 function holdRefreshRow(){
   const btn=HOLD.el, row=holdRowEl();
@@ -9568,7 +9791,7 @@ function holdRefreshRow(){
     const u=row.querySelector('.stVal u'); if(u){ u.textContent=statNextN(id,info.cnt); if(info.capped) u.classList.add('max'); }
     const stp=row.querySelector('.stSteps'); if(stp) stp.textContent=(info.cnt>1&&!info.capped)?('×'+info.cnt):'';
     btn.setAttribute('data-cnt',info.cnt);
-    btn.setAttribute('data-cost',info.cost);
+    btn.setAttribute('data-cost',costStr(info.cost));
     const b=btn.querySelector('b'); if(b) b.textContent='🦴 '+fmt(info.cost);
     const e2=btn.querySelector('em'); if(e2) e2.textContent=(info.cnt>1?'×'+info.cnt:'강화');
     btn.classList.toggle('no',!info.can);
@@ -9579,10 +9802,11 @@ function holdRefreshRow(){
     const n=facBuyAmount(k);
     const cost=(k==='turret')?turretCost(n):campCost(n);
     const lvEl=row.querySelector('.nm .lv'); if(lvEl) lvEl.textContent='Lv.'+lv;
-    btn.setAttribute('data-cost',cost);
+    btn.setAttribute('data-cost',costStr(cost));
     btn.innerHTML='강화'+(n>1?' ×'+n:'')+' 🦴 '+fmt(cost);
-    btn.classList.toggle('no',!(S.coins>=cost));
-    btn.classList.toggle('ready',S.coins>=cost);
+    const _okf=BN.gte(S.coins,cost);
+    btn.classList.toggle('no',!_okf);
+    btn.classList.toggle('ready',_okf);
     const sub=row.querySelector('.sub');
     if(sub){
       sub.innerHTML = (k==='turret')
@@ -9591,13 +9815,19 @@ function holdRefreshRow(){
     }
   }
 }
+/* v16.15.0 : 레벨 비용을 BN 으로 확장 — mul^k 이 Infinity 가 되는 고레벨에서도 10^e 로 이어 간다 */
+function _lvCost(base,mul,k){
+  const c=base*Math.pow(mul,k);
+  if(isFinite(c) && c<1e300) return Math.floor(c);
+  return BN.floor(BN.pow10(Math.log10(base)+k*Math.log10(mul)));
+}
 function statCostN(id,count){
   let t=0;
   const capLv=statLvCap(id);
   for(let i=0;i<count;i++){
     const lv=S.stats[id]+i;
     if(capLv && lv>=capLv) break;
-    t+=Math.floor(ST[id].cost*Math.pow(ST[id].cmul, lv-1));
+    t=BN.add(t, _lvCost(ST[id].cost, ST[id].cmul, lv-1));
   }
   return t;
 }
@@ -9607,9 +9837,9 @@ function statMaxCount(id){
   for(let i=0;i<500;i++){
     const lv=S.stats[id]+i;
     if(capLv && lv>=capLv) break;
-    const c=Math.floor(ST[id].cost*Math.pow(ST[id].cmul, lv-1));
-    if(total+c>S.coins) break;
-    total+=c; n++;
+    const c=_lvCost(ST[id].cost, ST[id].cmul, lv-1);
+    if(BN.gt(BN.add(total,c), S.coins)) break;
+    total=BN.add(total,c); n++;
   }
   return n;
 }
@@ -9625,10 +9855,10 @@ function buyStat(id, unit){
     const capLv=statLvCap(id);
     if(capLv && S.stats[id]+count>capLv) count=capLv-S.stats[id];
     if(count<=0) return false;
-    if(statCostN(id,count)>S.coins) return false;
+    if(BN.gt(statCostN(id,count), S.coins)) return false;
   }
   const cost=statCostN(id,count);
-  S.coins-=cost;
+  S.coins=BN.sub(S.coins, cost);
   S.stats[id]+=count;
   prog('stat',1);
   recalc();
@@ -9659,8 +9889,8 @@ function upgradeWeapon(id){
   const lv=S.weapon.lv[w.id]||0;
   if(lv>=WMAXLV) return false;
   const cost=weaponEnhCost(w.id);
-  if(S.coins<cost) return false;
-  S.coins-=cost; S.weapon.lv[w.id]=lv+1;
+  if(BN.lt(S.coins,cost)) return false;
+  S.coins=BN.sub(S.coins,cost); S.weapon.lv[w.id]=lv+1;
   recalc(); save(); buildPanel(); pulseChip('chipCoin'); sfx('level');
   return true;
 }
@@ -9947,7 +10177,7 @@ function unlockSkill(id){
   return true;
 }
 function _costN(base,mul,lv,n){
-  let s=0; for(let i=0;i<n;i++) s+=Math.floor(base*Math.pow(mul,lv+i));
+  let s=0; for(let i=0;i<n;i++) s=BN.add(s, _lvCost(base,mul,lv+i));
   return s;
 }
 /* v16.10.1 : 1.6/1.55 배는 스테이지당 코인 증가(×1.06)보다 훨씬 가팔라, 요구 레벨이 곧바로 상한에 걸렸다
@@ -9976,9 +10206,9 @@ function facMaxCount(kind){
   const fc=(kind==='turret')?FAC_COST.turret:FAC_COST.camp;
   const base=fc.base, mul=fc.mul;
   for(let i=0;i<3000;i++){
-    const c=Math.floor(base*Math.pow(mul,lv0+i));
-    if(total+c>S.coins) break;
-    total+=c; n++;
+    const c=_lvCost(base,mul,lv0+i);
+    if(BN.gt(BN.add(total,c), S.coins)) break;
+    total=BN.add(total,c); n++;
   }
   return Math.max(1,n);
 }
@@ -10004,8 +10234,8 @@ function buyTurret(n){
   if(S.reborn.n<0) return false;
   n=Math.max(1,n||facBuyAmount('turret'));
   const c=turretCost(n);
-  if(S.coins<c) return false;
-  S.coins-=c;
+  if(BN.lt(S.coins,c)) return false;
+  S.coins=BN.sub(S.coins,c);
   S.turret.lv=(S.turret.lv||0)+n;
   recalc();
   if(HOLD.on){
@@ -10023,8 +10253,8 @@ function buyCamp(n){
   if(S.reborn.n<1) return false;
   n=Math.max(1,n||facBuyAmount('camp'));
   const c=campCost(n);
-  if(S.coins<c) return false;
-  S.coins-=c;
+  if(BN.lt(S.coins,c)) return false;
+  S.coins=BN.sub(S.coins,c);
   S.camp.lv=(S.camp.lv||0)+n;
   recalc();
   if(HOLD.on){
@@ -10058,11 +10288,15 @@ function offlineReward(){
      시간당 30💎 × 스테이지 보너스(최대 +25%) × 연구 보너스, 코인도 3배 */
   const hours=sec/3600;
   const stageK=1+Math.min(.20, Math.max(0,S.stage||1)/5000);
-  let coins=Math.floor(monCoin(S.stage)*kps*sec*1.65*_lo);
-  if(!isFinite(coins)||coins>1e300) coins=1e300;   /* v16.12.12 : 초후반 오프라인 코인 오버플로 방지 */
+  /* v16.15.0 : 코인 상한(1e300) 제거 — BN 곱셈으로 무한 확장 */
+  let coins=BN.mul(monCoin(S.stage), kps);
+  coins=BN.mul(coins, sec);
+  coins=BN.mul(coins, 1.65);
+  coins=BN.mul(coins, _lo);
+  coins=BN.floor(coins);
   /* v16.12.13 : 오프라인 보상에서 다이아(고기→다이아 환산 포함) 전면 제거 — 🦴 코인만 */
   const meat=0, gems=0, dia=0;
-  if(coins<10) return null;
+  if(BN.lt(coins,10)) return null;
   return {sec:sec, coins:coins, meat:0, gems:0, dia:0, from:from};
 }
 /* ---------------- 던전 ---------------- */
@@ -10149,10 +10383,12 @@ function v127CryBaseNew(){
 /* v16.12.13 : 골드 던전 중요성 대폭 상향 — 현재 스테이지 사냥 40마리분 × 단계 보너스(+8%/단계) + 단계 고정 보상 ×5 */
 function goldTierReward(t){
   t=Math.max(1,Math.floor(Number(t)||1));
-  const fixed=1000*Math.pow(4,t-1);
-  const hunt=monCoin((typeof S!=='undefined'&&S&&S.stage)?S.stage:1)*40;
+  /* v16.15.0 : 1e300 상한 제거 — 4^(t-1) 이 Infinity 가 되어도 BN.pow10 으로 이어 간다 */
+  const flg=3+(t-1)*Math.log10(4);
+  const fixed=(flg<300)?(1000*Math.pow(4,t-1)):BN.pow10(flg);
+  const hunt=BN.mul(monCoin((typeof S!=='undefined'&&S&&S.stage)?S.stage:1), 40);
   const tierBonus=1+0.08*Math.min(99999,t-1);
-  return dunSafeNum(fixed*5 + hunt*tierBonus);
+  return BN.round(BN.add(BN.mul(fixed,5), BN.mul(hunt,tierBonus)));
 }
 function expTierReward(t){ t=Math.max(1,Math.floor(Number(t)||1)); return dunSafeNum(100*Math.pow(3.45,t-1)); }
 function cryTierReward(t){ t=Math.max(1,Math.floor(Number(t)||1)); return dunSafeNum(15*Math.pow(1.08,t-1)); }
@@ -10882,9 +11118,10 @@ function tickDungeon(dt){
     if(remain<= (3-opened-1)/3 && opened<3){
       D.chests--;
       /* v16.12.13 : 보물 탐험 상자 다이아·고기 보상 제거 (코인만) */
-      const g=Math.max(1, Math.round(monCoin(S.stage)*(8+opened*4)));
+      let g=BN.round(BN.mul(monCoin(S.stage), (8+opened*4)));
+      if(BN.lt(g,1)) g=1;
       addCoins(g);
-      D.loot.coins=(D.loot.coins||0)+g;
+      D.loot.coins=BN.add(D.loot.coins||0, g);
       dtex(D.W*.5,D.H*.4,'🎁 +'+fmt(g)+'🦴',true);
       for(let i=0;i<18;i++) dsparks(D.W*.5,D.H*.5,1,i%3===0?'#FFD24A':'#FFE9A0');
       D.shake=Math.min(14,D.shake+6); sfx('coin');
@@ -11090,7 +11327,7 @@ function endDungeon(){
     const gb=(D.gim&&D.gim.catches)?Math.min(3,D.gim.catches)*0.12:0;
     /* v16.11.0 : 단계별 고정 코인 보상 — 스테이지·데미지 비례 폐지 (클리어 100%, 실패 시 피해 비율의 50%) */
     const _gFull=goldTierReward(T);
-    coins=Math.round((cleared?_gFull:Math.round(_gFull*pct*.5))*(1+gb));
+    coins=BN.round(BN.mul(cleared?_gFull:BN.round(BN.mul(_gFull, pct*.5)), (1+gb)));
     gems=cleared?Math.round(520+T*30):Math.round(200+Math.min(260,T*14));   /* v16.7.1 */
     let _gx='';
     if(gb>0) _gx=' · 🪙 고블린 포획 '+Math.min(3,D.gim.catches)+'/3 (+'+Math.round(gb*100)+'% 코인)';
@@ -11153,7 +11390,7 @@ function endDungeon(){
      황금 맘모스·다이아 동굴·시련의 탑·보스 토벌전·월드 보스·보물 탐험·승급전·DPS 측정의 다이아 보상을 복구한다. */
   if(mode==='gold' || mode==='exp' || mode==='crystal' || mode==='trial') gems=0;
   meat=0; ess=0; if(_trialTr){ _trialTr.gems=0; _trialTr.ess=0; }
-  addGems(gems); if(coins>0) addCoins(coins); if(meat>0) addMeat(meat);
+  addGems(gems); if(BN.gt(coins,0)) addCoins(coins); if(meat>0) addMeat(meat);
   if(cry>0 && mode!=='crystal') extra=(extra?extra+' · ':'')+'🧿 고대 결정 +'+cry;
   if(ess>0) addEssence(ess);
   if(cleared){ try{ evtAdd('dunc',1); }catch(e){} }
@@ -11172,7 +11409,7 @@ function endDungeon(){
       toast('📬 승급 기념 우편이 도착했어요!');
     }catch(e){}
   }
-  D.result={gems:gems, coins:Math.floor(coins), meat:meat, ess:ess, exp:exp, cry:cry, pct:pct, cleared:cleared,
+  D.result={gems:gems, coins:BN.floor(coins), meat:meat, ess:ess, exp:exp, cry:cry, pct:pct, cleared:cleared,
     trialCleared:_trialTr?_trialTr.clearedN:0, trialStart:_trialTr?_trialTr.startF:1, newRec:_trialTr?!!_trialTr.newRec:false,
     trialEss:0, trialCryWant:_trialTr?_trialTr.cryWant:0};
   recalc(); save();
@@ -11228,7 +11465,7 @@ function endDungeon(){
     /* v16.12.13 : 던전 다이아 보상 제거 — 다이아 줄은 값이 있을 때만 표시 */
     const diaGot=gems+meatDia(meat);
     h+='<div class="dl">'+(diaGot>0?('<b>💎 다이아</b><span class="gemc">+'+fmt(diaGot)+'</span>'):'')+
-       (coins>0?'<b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(Math.floor(coins))+'</span>':'')+
+       (BN.gt(coins,0)?'<b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(BN.floor(coins))+'</span>':'')+
        (ess>0?'<b>🔮 태고의 정수</b><span style="color:#CFA6FF">+'+ess+'</span>':'')+
        (exp>0?'<b>📘 전사 EXP</b><span style="color:#9EE8FF">+'+fmt(exp)+'</span>':'')+
        (D.mode==='trial' && D.result && D.result.trialEss>0?'<b>🔮 태고의 정수</b><span style="color:#CFA6FF">+'+D.result.trialEss+' (💎 환산)</span>':'')+
@@ -11280,9 +11517,9 @@ function evolve(){
   const nx=nextCiv();
   if(!nx) return false;
   const cost=civCoinCost(nx.n);
-  if(S.coins<cost){ toast('🦴 코인이 부족해요'); return false; }
+  if(BN.lt(S.coins,cost)){ toast('🦴 코인이 부족해요'); return false; }
   const _gain=legacyGain();
-  S.coins-=cost;                       /* 문명 발전 비용만 지불 · 스테이지·코인·스탯은 그대로 */
+  S.coins=BN.sub(S.coins,cost);        /* 문명 발전 비용만 지불 · 스테이지·코인·스탯은 그대로 */
   legacyState().pts+=_gain;
   S.reborn.n=Math.min(CIV.length-1,nx.n);
   try{ preloadStageArt(S.stage); }catch(e){}   /* v16.14.0 : 문명 발전 즉시 새 스윙 시트 미리 로드 */
@@ -18810,7 +19047,7 @@ function statRowHTML(id){
   else if(mult==='max') cnt=Math.max(1,statMaxCount(id));
   else cnt=Math.min(Number(mult)||1, capLv? Math.max(0,capLv-lv) : (Number(mult)||1));
   const cost=capped?0:statCostN(id,Math.max(1,cnt));
-  const can=!capped && S.coins>=cost;
+  const can=!capped && BN.gte(S.coins,cost);
   /* v16.13.5 : MAX 도달 항목은 '수치 → MAX' 화살표 문구 없이 현재 수치만 깔끔하게 표시 */
   const valHTML = capped
     ? '<span class="stVal maxVal"><b>'+statNow(id)+'</b></span>'
@@ -18823,7 +19060,7 @@ function statRowHTML(id){
     '</span>'+
     (capped
       ? '<span class="stCta done" aria-disabled="true"><b>MAX</b><em>완료</em></span>'
-      : '<button class="stCta '+(can?'':'no')+'" data-act="stat" data-id="'+id+'" data-cnt="'+Math.max(1,cnt)+'" data-cost="'+cost+'">'+
+      : '<button class="stCta '+(can?'':'no')+'" data-act="stat" data-id="'+id+'" data-cnt="'+Math.max(1,cnt)+'" data-cost="'+costStr(cost)+'">'+
           '<b>🦴 '+fmt(cost)+'</b><em>'+(cnt>1?'×'+cnt:'강화')+'</em></button>')+
     '</div>';
 }
@@ -18883,18 +19120,18 @@ function panelUp(){
   if(n<2){
     h+='<div class="hint"><b>철기</b> 문명(문명 3)에서 <b>자동 포탑</b>, <b>중세</b> 문명(문명 4)에서 <b>부족 캠프</b>가 열려요.</div>';
   } else {
-    const tl=S.turret.lv||0, _fm=facBuyAmount('turret'), _tc=turretCost(_fm), _tok=S.coins>=_tc;
+    const tl=S.turret.lv||0, _fm=facBuyAmount('turret'), _tc=turretCost(_fm), _tok=BN.gte(S.coins,_tc);
     h+='<div class="row'+( _tok?' facReady':'')+'"><div class="ico">'+svgIcon('turret')+'</div><div>'+
       '<div class="nm">자동 포탑 <span class="lv">Lv.'+tl+'</span></div>'+
       '<div class="sub">1.15초마다 공격력의 <b>'+Math.round((.35+.055*Math.max(0,tl-1))*100)+'%</b> 자동 사격</div></div>'+
-      '<button class="buyBtn'+(_tok?' ready':' no')+'" style="width:auto" data-act="holdbuy" data-hold="turret" data-cost="'+_tc+'">강화'+( _fm>1?' ×'+_fm:'')+' 🦴 '+fmt(_tc)+'</button></div>'+facMulBarHTML('turret');
+      '<button class="buyBtn'+(_tok?' ready':' no')+'" style="width:auto" data-act="holdbuy" data-hold="turret" data-cost="'+costStr(_tc)+'">강화'+( _fm>1?' ×'+_fm:'')+' 🦴 '+fmt(_tc)+'</button></div>'+facMulBarHTML('turret');
   }
   if(n>=3){
-    const cl=S.camp.lv||0, _fm2=facBuyAmount('camp'), _cc=campCost(_fm2), _cok=S.coins>=_cc;
+    const cl=S.camp.lv||0, _fm2=facBuyAmount('camp'), _cc=campCost(_fm2), _cok=BN.gte(S.coins,_cc);
     h+='<div class="row'+( _cok?' facReady':'')+'"><div class="ico">'+svgIcon('camp')+'</div><div>'+
       '<div class="nm">부족 캠프 <span class="lv">Lv.'+cl+'</span></div>'+
       '<div class="sub">초당 최대 체력의 <b>'+((.004+.0015*cl)*100).toFixed(1)+'%</b> 자동 회복</div></div>'+
-      '<button class="buyBtn'+(_cok?' ready':' no')+'" style="width:auto" data-act="holdbuy" data-hold="camp" data-cost="'+_cc+'">강화'+( _fm2>1?' ×'+_fm2:'')+' 🦴 '+fmt(_cc)+'</button></div>'+facMulBarHTML('camp');
+      '<button class="buyBtn'+(_cok?' ready':' no')+'" style="width:auto" data-act="holdbuy" data-hold="camp" data-cost="'+costStr(_cc)+'">강화'+( _fm2>1?' ×'+_fm2:'')+' 🦴 '+fmt(_cc)+'</button></div>'+facMulBarHTML('camp');
   }
   return h;
 }
@@ -19040,7 +19277,7 @@ function gearWeapon(){
     /* v16.7.0 : 강화 버튼은 무기명 · 비용만 — 강화 후 수치 미리보기는 위 상세 줄에만 둔다 */
     /* v16.11.0 : 코인이 모자라면 눌러도 실패하므로, 다른 구매 버튼처럼 .no(어두움)로 표시하고 updateAfford 가 갱신하게 data-cost 를 붙인다 */
     const _enhC=weaponEnhCost(sel.id);
-    h+='<button class="buyBtn'+(S.coins>=_enhC?'':' no')+'" data-act="enh" data-id="'+sel.id+'" data-cost="'+_enhC+'" style="margin-bottom:7px">🔨 '+sel.name+' 강화 +'+(lv+1)+
+    h+='<button class="buyBtn'+(BN.gte(S.coins,_enhC)?'':' no')+'" data-act="enh" data-id="'+sel.id+'" data-cost="'+costStr(_enhC)+'" style="margin-bottom:7px">🔨 '+sel.name+' 강화 +'+(lv+1)+
        ' · 🦴 '+fmt(_enhC)+'</button>';
   }
   h+='<div class="eqGrid">'+WEAPONS.slice().reverse().map(wcardHTML).join('')+'</div>';
@@ -19087,7 +19324,7 @@ function gearAcc(type){
      '<button class="'+(accMergeReady(type)?'':'no')+'" data-act="amergeAll" data-id="'+type+'">전체 합성</button></div>';
   if(owned && accLvOf(type,it.id)<ACC_MAXLV){
     const _eLv=accLvOf(type,it.id), _eC=accEnhCost(it,_eLv);
-    h+='<button class="buyBtn'+(S.coins>=_eC?'':' no')+'" data-act="accenh" data-type="'+type+'" data-id="'+it.id+'" data-cost="'+_eC+'" style="margin-bottom:7px">🔨 '+it.name+' 강화 +'+(_eLv+1)+' · 🦴 '+fmt(_eC)+'</button>';
+    h+='<button class="buyBtn'+(BN.gte(S.coins,_eC)?'':' no')+'" data-act="accenh" data-type="'+type+'" data-id="'+it.id+'" data-cost="'+costStr(_eC)+'" style="margin-bottom:7px">🔨 '+it.name+' 강화 +'+(_eLv+1)+' · 🦴 '+fmt(_eC)+'</button>';
   }
   h+='<div class="eqGrid">'+def.items.slice().reverse().map(function(x){
     const c2=a.count[x.id]||0;
@@ -19322,7 +19559,7 @@ function panelSkill(){
         return '스킬 피해 <b>+'+Math.round(bb.skill*100)+'%</b> · 쿨감 <b>+'+(bb.cdr*100).toFixed(1)+'%</b>';
       })())+' · '+bd.sub+'</div>'+
     '<div class="bbLv"><span>세팅 Lv.<b>'+st.lv+'</b>/'+BUILD_MAX+'</span><div class="bar"><i style="width:'+((st.lv-1)/(BUILD_MAX-1)*100).toFixed(0)+'%"></i></div>'+
-      (st.lv<BUILD_MAX?'<button class="'+(S.coins>=buildCost()?'':'no')+'" data-act="buylv">강화 🦴 '+fmt(buildCost())+'</button>':'<button class="no" disabled>MAX</button>')+
+      (st.lv<BUILD_MAX?'<button class="'+(BN.gte(S.coins,buildCost())?'':'no')+'" data-act="buylv">강화 🦴 '+fmt(buildCost())+'</button>':'<button class="no" disabled>MAX</button>')+
     '</div>'+
     '<div class="bbSyn'+(syn.el?'':' none')+'">'+
       (syn.el?(ELEM[syn.el].mark+' <b>'+ELEM[syn.el].n+' 시너지 '+(syn.n>=3?'Ⅲ':(syn.n>=2?'Ⅱ':'Ⅰ'))+'</b> · 같은 속성 스킬 '+syn.n+'개 장착 → 모든 피해 <b>+'+Math.round(syn.dmg*100)+'%</b>')
@@ -19852,10 +20089,10 @@ function updateAfford(){
     const b=btns[i];
     /* v16.9.1 : 1e21 이상 비용은 문자열이 '1.4763404133303735e+25' 처럼 지수 표기라
        parseInt 가 앞자리만 읽어(1) 코인이 모자라도 살 수 있는 것처럼 보였다 → Number 로 읽는다 */
-    const c=Number(b.getAttribute('data-cost'))||0;
+    const c=BN.c(b.getAttribute('data-cost')||0);
     const act=b.getAttribute('data-act');
     let ok=false;
-    if(act==='stat'||act==='enh'||act==='turret'||act==='camp'||act==='holdbuy') ok=S.coins>=c;
+    if(act==='stat'||act==='enh'||act==='turret'||act==='camp'||act==='holdbuy') ok=BN.gte(S.coins,c);
     else if(act==='acc') ok=S.gems>=c;
     else if(act==='skill') ok=S.gems>=c;
     if(ok) b.classList.remove('no'); else b.classList.add('no');
@@ -20537,8 +20774,11 @@ function fbTry(path,opt){
 function fbEntry(){
   const wk=fbWeek();
   let _ttl=''; try{ if(window.__MINIPET__ && window.__MINIPET__.rankingTitle) _ttl=String(window.__MINIPET__.rankingTitle()||'').slice(0,40); }catch(e){}
+  /* v16.15.0 : power 는 구버전 정렬 호환용 finite number(≤1e300) 유지 + powerE/powerStr 로 무한 전투력 보존 */
+  const _cp=G.cp||0, _cpB=BN.from(_cp);
   return {name:String(S.rankName||'전사').slice(0,12), stage:Math.round(S.bestStage||1),
-    power:Math.round(G.cp||0), dps:Math.round(G.dps||0), era:String((civ()&&civ().era)||''), title:_ttl,
+    power:Math.max(1,Math.round(BN.toNumberSafe(_cp,1e300))), powerE:(_cpB.m?_cpB.e:0), powerStr:BN.str(_cp),
+    dps:Math.max(0,Math.round(BN.toNumberSafe(G.dps||0))), era:String((civ()&&civ().era)||''), title:_ttl,
     weekKey:wk.key, updatedAt:Date.now(), at:Date.now()};
 }
 function fbQueueShiny(payload){
@@ -20591,7 +20831,7 @@ function netSubmit(force){
   if(!S.nameLocked) return Promise.resolve();   // 이름 등록 전에는 순위에 올리지 않는다
   const now=Date.now();
   const e=fbEntry();
-  const sig=[e.name,e.stage,e.power,e.era,e.title].join('|');
+  const sig=[e.name,e.stage,e.power,e.powerStr,e.era,e.title].join('|');
   if(!force){
     if(sig===fbSig && !fbDirty) return Promise.resolve();   // 바뀐 내용이 없으면 쓰지 않는다
     if(now-fbSyncAt<30000){ fbDirty=true; return Promise.resolve(); }   // 플레이 중 최대 30초에 한 번
@@ -20648,6 +20888,7 @@ function netRefresh(force){
         rows.push({uid:k, name:String(v.name||'전사').slice(0,12),
           stage:Math.max(1,Math.round(Number(v.stage)||1)),
           power:Math.max(1,Math.round(Number(v.power)||1)),
+          powerE:(isFinite(Number(v.powerE))?Number(v.powerE):0), powerStr:(typeof v.powerStr==='string'?v.powerStr:''),
           dps:Math.max(0,Math.round(Number(v.dps)||0)),
           era:String(v.era||''), weekKey:String(v.weekKey||''),
           updatedAt:Number(v.updatedAt)||0, at:Number(v.at)||Number(v.updatedAt)||0, alwaysOn:!!v.alwaysOn, title:String(v.title||'').slice(0,40), me:(k===uid)});
@@ -20689,10 +20930,20 @@ function netRefresh(force){
    순위 목록 · 상단 요약 · 내 실시간 순위 · 주간 보상 등급이
    모두 이 두 함수(rankSorted / rankMe)의 결과만 쓴다. */
 function rankKey(){ return rankTab==='stage'?'stage':(rankTab==='dps'?'dps':'power'); }
+function rankPowerLog(p){
+  /* v16.15.0 : powerStr({m,e} 정규화 문자열) 우선 — 무한 전투력도 정렬 가능 */
+  if(p && typeof p.powerStr==='string' && p.powerStr){ const lg=BN.log10(p.powerStr); if(isFinite(lg)) return lg; }
+  if(p && isFinite(Number(p.powerE)) && Number(p.powerE)>0) return Number(p.powerE);
+  return Math.log10(Math.max(1, Number(p.power)||1));
+}
+function rankPowerTxt(p){
+  if(p && typeof p.powerStr==='string' && p.powerStr) return fmtS(p.powerStr);
+  return fmtS((p&&p.power)||1);
+}
 function rankMetric(p,key){
   if(key==='stage') return Number(p.stage)||1;
   if(key==='dps') return Number(p.dps)||0;
-  return Number(p.power)||1;
+  return rankPowerLog(p);
 }
 /* v16.13.5 : 랭킹 렌더링 단계 중복 닉네임 정리 —
    같은 닉네임(트림·소문자 기준)이 2건 이상이면 updatedAt/at 이 가장 최근인 1건만 표시한다.
@@ -20716,7 +20967,7 @@ function rankSorted(key){
   b.sort(function(a,c){
     const d=rankMetric(c,key)-rankMetric(a,key);
     if(d) return d;
-    const d2=(Number(c.power)||1)-(Number(a.power)||1);
+    const d2=rankPowerLog(c)-rankPowerLog(a);
     if(d2) return d2;
     const d3=(Number(c.stage)||1)-(Number(a.stage)||1);
     if(d3) return d3;
@@ -21044,7 +21295,7 @@ const ACH_ROWS=[
    steps:[1000,10000,100000,1000000,50000000,1000000000,100000000000,
           1e12,1e13,1e14,1e15,1e16,1e18,1e20,1e22,1e24,1e28,1e32,1e36,1e40],
    gems :[500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000,2100,2200,2300,2400],
-   val:function(){ return Math.round(G.cp||0); }}
+   val:function(){ return BN.toNumberSafe(G.cp||0); }}
 ];
 const ACH=ACH_ROWS;   /* 하위 호환 이름 */
 function achLvState(){
@@ -21134,9 +21385,9 @@ function userRowHTML(p){
   const online=!!p.alwaysOn || (pAt>0 && (Date.now()-pAt)<=180000);   /* v16.12.2 : alwaysOn(경쟁 유저)은 사용량과 무관하게 항상 활동 중 표시 */
   const medal=r<=3?['🥇','🥈','🥉'][r-1]:('#'+comma(r));
   const key=(rankTab==='stage')?'stage':(rankTab==='dps'?'dps':'power');
-  const main=(key==='stage')?('스테이지 '+comma(p.stage||1)):(key==='dps'? (p.dps?fmtS(p.dps):'–') : fmtS(p.power||1));
+  const main=(key==='stage')?('스테이지 '+comma(p.stage||1)):(key==='dps'? (p.dps?fmtS(p.dps):'–') : rankPowerTxt(p));
   const lab=(key==='stage')?'':(key==='dps'?'DPS':'전투력');
-  const sub=(key==='stage')?('전투력 '+fmtS(p.power||1)):('스테이지 '+comma(p.stage||1));
+  const sub=(key==='stage')?('전투력 '+rankPowerTxt(p)):('스테이지 '+comma(p.stage||1));
   return '<div class="rkRow'+(me?' me':'')+(r<=3?' top':'')+'">'+
     '<div class="rkN">'+medal+'</div>'+
     '<div class="rkM"><div class="rkName">'+esc(p.name)+(online?'<i class="rkOn" title="최근 3분 이내 활동" aria-label="활동 중"></i>':'')+(me?'<i class="ub">나</i>':'')+(_rkT?'<span class="rkTitle">'+esc(_rkT)+'</span>':'')+'</div>'+
@@ -21184,7 +21435,7 @@ function rankLiveHTML(){
      '<div class="mrName"><i>🔒</i><b>'+esc(S.rankName||'전사')+'</b><em>등록된 이름 · 변경 불가</em>'+
        '<button class="btnRef" data-act="rkrefresh">🔄 새로고침</button></div>'+
      (meRow?('<div class="mrSub">'+(meRow.era?esc(meRow.era)+' ('+civNoByStage(meRow.stage)+'문명) · ':'')+
-          '스테이지 '+comma(meRow.stage)+' · 전투력 '+fmtS(meRow.power)+'</div>')
+          '스테이지 '+comma(meRow.stage)+' · 전투력 '+rankPowerTxt(meRow)+'</div>')
         :(netSafeRow().has?('<div class="mrSub">내 기록 · 스테이지 '+netSafeRow().stage+' · 전투력 '+fmtS(G.cp||0)+'</div>'):''))+
      ((!NET.ok)?'<div class="hint" style="margin:6px 0 0">'+(NET.err?'⚠️ 순위 서버에 연결하지 못했어요 — 아래 <b>다시 연결</b>을 눌러 주세요':'🔄 순위 동기화 중…')+'</div>':'')+
      (NET.stale?'<div class="hint" style="margin:4px 0 0">📴 오프라인 · 마지막으로 받은 순위를 보여 주고 있어요</div>':'')+
@@ -21401,6 +21652,7 @@ function saveImportString(str){
     return {ok:false, msg:'태고의 전사 세이브가 아니에요'};
   try{
     S=deepFix(obj, newGame());          /* v14 : 진행도·스탯·장비를 전부 그대로 살린다 */
+    S.coins=BN.c(S.coins);              /* v16.15.0 : {m,e} 코인 정규화 */
     try{ accMigrate1671(); }catch(e){}
     fixWeapons();
     convertEssence();
@@ -21661,7 +21913,7 @@ function dayState(){
 }
 function dayClaimable(){ return dayState().last!==todayKey(); }
 function dayNextIdx(){ const st=dayState(); return dayClaimable() ? (st.cycle%7)+1 : 0; }
-function dayCoinReward(){ return Math.max(2000, Math.round(monCoin(S.stage)*260)); }
+function dayCoinReward(){ const v=BN.round(BN.mul(monCoin(S.stage),260)); return BN.lt(v,2000)?2000:v; }
 function claimDaily(){
   const st=dayState();
   if(!dayClaimable()){ toast('오늘 출석 보상은 이미 받았어요'); return false; }
@@ -22300,9 +22552,8 @@ function swcPerRun(mode,t){
   t=Math.max(1,Math.floor(Number(t)||1));
   if(mode==='crystal') return Math.max(0, Math.round(cryTierReward(t)));
   if(mode==='exp') return Math.round(expTierReward(t)*(G.expMul||1));
-  let c=Number(goldTierReward(t))*(G.coinMul||1);
-  if(!isFinite(c) || c>1e305) c=1e305;
-  return Math.max(0, Math.floor(c));
+  let c=BN.floor(BN.mul(goldTierReward(t), G.coinMul||1));
+  return BN.lt(c,0)?0:c;
 }
 function swcQuickHTML(have){
   const opts=[['1',1,'1회'],['5',5,'5회'],['10',10,'10회'],['max',have,'최대']];
@@ -22319,7 +22570,7 @@ function swcSheetHTML(){
   const mode=SWC.mode, t=SWC.tier||1, have=swcHave(mode);
   const n=clamp(SWC.n||0, 0, have);
   const md=swcMeta(mode), ic=tickIcon(md.key);
-  const per=swcPerRun(mode,t), tot=per*n;
+  const per=swcPerRun(mode,t), tot=BN.mul(per,n);
   const low=have<=0;
   const tlabel=tickLabel(md.key);
   let h='';
@@ -22398,7 +22649,7 @@ function swcGo(){
     save(); sfx('gem');
     rows+='<b>🧿 고대 결정</b><span style="color:#B7A6FF">+'+fmt(cry)+'</span>';
   } else if(mode==='gold'){
-    const coins=addCoins(goldTierReward(t)*n);
+    const coins=addCoins(BN.mul(goldTierReward(t), n));
     save(); sfx('coin');
     rows+='<b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(coins)+'</span>';
   } else {
@@ -22587,8 +22838,8 @@ function bind(){
       const st2=buildState();
       if(st2.lv>=BUILD_MAX){ toast('세팅이 최대 레벨이에요'); return; }
       const c=buildCost();
-      if(S.coins<c){ toast('🦴 코인이 부족하다!'); return; }
-      S.coins-=c; st2.lv++; recalc(); save(); buildPanel(); pulseChip('chipCoin'); sfx('level');
+      if(BN.lt(S.coins,c)){ toast('🦴 코인이 부족하다!'); return; }
+      S.coins=BN.sub(S.coins,c); st2.lv++; recalc(); save(); buildPanel(); pulseChip('chipCoin'); sfx('level');
     }
     else if(act==='sequip'){ toggleSkill(b.getAttribute('data-id')); buildPanel(); buildSkills(); }
     else if(act==='sslot'){ toggleSkill(b.getAttribute('data-id')); buildPanel(); buildSkills(); }
@@ -23260,7 +23511,8 @@ function psTick(force){
   setTxt('psSub', '스테이지 '+S.stage+' · '+stageName(S.stage)+' · '+civ().era);
   const el=Math.max(0,Math.floor((now-PS.t0)/1000));
   setTxt('psElapsed', '절전 '+dur(el)+' 경과');
-  setTxt('psCoin', '+'+fmt(Math.max(0,S.coins-PS.c0)));
+  let _psd=BN.sub(S.coins, PS.c0||0); if(BN.lt(_psd,0)) _psd=0;
+  setTxt('psCoin', '+'+fmt(_psd));
   setTxt('psMeat', '+'+fmt(Math.max(0,crystalCount()-(PS.cr0||0))));
   setTxt('psGem', '+'+fmt(Math.max(0,S.gems-PS.g0)));
   setTxt('psKill', '+'+fmt(Math.max(0,(S.totalKills||0)-PS.k0)));
@@ -23271,7 +23523,7 @@ function psEnter(){
   try{ closeSheet(); }catch(e){}
   try{ if($('tut') && $('tut').classList.contains('on')) tutEnd(true); }catch(e){}
   PS.on=true; PS.t0=Date.now(); PS.last=0; PS.acc=0;
-  PS.c0=S.coins||0; PS.cr0=crystalCount(); PS.g0=S.gems||0; PS.k0=S.totalKills||0;
+  PS.c0=BN.c(S.coins||0); PS.cr0=crystalCount(); PS.g0=S.gems||0; PS.k0=S.totalKills||0;
   SFX.ps=true;                          /* 절전 중에는 효과음을 완전히 끈다 */
   try{ BGM.stop(); }catch(e){}          /* v16.12.7 : 절전 중 BGM 도 정지 */
   try{ SFX.resume(); if(SFX.ac) SFX.ac.suspend(); }catch(e){}
@@ -23995,6 +24247,7 @@ function accApplySave(sv){
   const _wkLocal=(S && S.wkClaim)?S.wkClaim:null;   /* v16.4.9 : 덮어쓰기 전에 이 기기의 수령 기록 보관 */
   try{
     S=deepFix(sv,newGame());
+    S.coins=BN.c(S.coins);              /* v16.15.0 : {m,e} 코인 정규화 */
     try{ accMigrate1671(); }catch(e){}
     try{ promo2Migrate(); }catch(e){}
     try{
@@ -26614,7 +26867,7 @@ const EVT_MISSIONS=[
   {id:'dunc',  name:'던전 클리어',   mark:'🗿', steps:[6,18,40],       pts:[40,80,150]},
   {id:'boss',  name:'보스 처치',     mark:'👑', steps:[8,25,60],       pts:[30,70,140]}
 ];
-function evtCoinK(k){ return Math.round(monCoin(Math.max(5,S.bestStage||S.stage||5))*k); }
+function evtCoinK(k){ return BN.round(BN.mul(monCoin(Math.max(5,S.bestStage||S.stage||5)), k)); }
 /* v16.5.3 : 뽑기 보상 전부 삭제 — 칸마다 겹치지 않는 티켓 · 다이아 · 결정 · 정수로 교체 */
 const EVT_TRACK=[
   {p:60,   mark:'💎', n:'다이아 1,800',       rw:function(){ return {g:1800}; }},
@@ -27092,6 +27345,7 @@ if(typeof window!=='undefined'){
     drawSkillCalls:drawSkillCalls, skillCallout:skillCallout,   /* v16.10.0 : 검증용 */
     mailClaim:mailClaim,   /* v16.10.0 : 검증용 */
     fmt:fmt, toast:toast, stepBattle:stepBattle, hpRatio:function(){ return S.hp/G.maxHp; },
+    /* v16.15.0 : BigNum 검증용 */ BN:BN, addCoins:addCoins, fbEntry:fbEntry, rankSorted:rankSorted, rankMetric:rankMetric, rankPowerLog:rankPowerLog, rankPowerTxt:rankPowerTxt,
     heroTest:function(sc,civn,swing,swt){
       if(!ctx) return;
       ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -28961,8 +29215,8 @@ function upgradeAcc(type,id){
   const lv=(a.lv&&a.lv[id])||0;
   if(lv>=ACC_MAXLV) return false;
   const cost=accEnhCost(it,lv);
-  if(S.coins<cost) return false;
-  S.coins-=cost;
+  if(BN.lt(S.coins,cost)) return false;
+  S.coins=BN.sub(S.coins,cost);
   if(!a.lv || typeof a.lv!=='object') a.lv={};
   a.lv[id]=Math.min(ACC_MAXLV, lv+1);
   recalc(); save(); buildPanel(); pulseChip('chipCoin'); sfx('level');
@@ -29036,16 +29290,16 @@ function gearEnhanceAll(kind, times){
         const lv=(S.weapon.lv&&S.weapon.lv[ids[i]])||0;
         if(lv>=WMAXLV){ maxed++; continue; }
         const cost=v127WeaponEnhCost(ids[i]);
-        if(S.coins<cost) continue;
-        S.coins-=cost; if(!S.weapon.lv||typeof S.weapon.lv!=='object') S.weapon.lv={};
-        S.weapon.lv[ids[i]]=Math.min(WMAXLV, lv+1); total+=cost; did++; acted=true;
+        if(BN.lt(S.coins,cost)) continue;
+        S.coins=BN.sub(S.coins,cost); if(!S.weapon.lv||typeof S.weapon.lv!=='object') S.weapon.lv={};
+        S.weapon.lv[ids[i]]=Math.min(WMAXLV, lv+1); total=BN.add(total,cost); did++; acted=true;
       } else {
         const it=accItem(kind,ids[i]); const a=accState(kind); const lv=(a.lv&&a.lv[ids[i]])||0;
         if(lv>=ACC_MAXLV){ maxed++; continue; }
         const cost=accEnhCost(it,lv);
-        if(S.coins<cost) continue;
-        S.coins-=cost; if(!a.lv||typeof a.lv!=='object') a.lv={};
-        a.lv[ids[i]]=Math.min(ACC_MAXLV, lv+1); total+=cost; did++; acted=true;
+        if(BN.lt(S.coins,cost)) continue;
+        S.coins=BN.sub(S.coins,cost); if(!a.lv||typeof a.lv!=='object') a.lv={};
+        a.lv[ids[i]]=Math.min(ACC_MAXLV, lv+1); total=BN.add(total,cost); did++; acted=true;
       }
     }
     if(!acted) break;
