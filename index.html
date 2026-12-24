@@ -4381,10 +4381,12 @@ function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
 function easeOut(t){ t=clamp(t,0,1); return 1-Math.pow(1-t,3); }
 function nowMs(){ return Date.now(); }
 /* ── 숫자 표기 : 10^4 단위 한국어 압축 (2단위 표기) ── */
-/* ── 큰 수 단위 (v16.12.13) : 만(10^4)·억(10^8)·조(10^12)·경(10^16)·해(10^20)·자·양·구·간·정·재·극(10^48)
+/* ── 큰 수 단위 (v16.12.13 / v16.14.11) : 만(10^4)·억(10^8)·조(10^12)·경(10^16)·해(10^20)·자·양·구·간·정·재·극(10^48)
    → 극 다음부터는 ㅏ계열 가~하(10^52~), ㅑ계열 갸~햐, ㅓ계열 거~허, ㅕ계열 겨~혀, ㅗ계열 고~호, ㅛ·ㅜ·ㅠ·ㅡ·ㅣ 순서로
    한 글자씩 이어지되, 기존 단위(자·조·구)와 같은 글자는 건너뛴다 (총 137음절 → k=149=10^596까지).
-   그 위부터는 2글자 조합 가가·가나·가다… 로 무제한 이어지고, k=150(10^600)=가가. ── */
+   v16.14.11 : 그 다음부터는 단일 받침(ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ · 겹받침 제외) × 중성 × 초성 조합으로
+   한 글자 단위를 계속 잇는다 (기존 단위 충돌 7자 + 비속어·비하·어색한 글자 10자 최소 제외 → k=150 각 … k=2092=10^8368까지 총 2093개).
+   단일 글자를 다 쓰면 k=NUMU_SINGLE(10^8372)=가가부터 2글자 조합 가가~하하·3글자… 로 무제한 이어진다. ── */
 const NUMU_KO=['','만','억','조','경','해','자','양','구','간','정','재','극'];   /* k=0..12 (10^48) */
 const NUMU_CHO=[0,2,3,5,6,7,9,11,12,14,15,16,17,18];   /* 초성 ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ */
 const NUMU_JUNG=[0,2,4,6,8,12,13,17,18,20];            /* 중성 ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ */
@@ -4399,12 +4401,28 @@ const NUMU_GEN=(function(){
   }
   return out;
 })();
-const NUMU_SINGLE=NUMU_KO.length+NUMU_GEN.length;   /* 13+137=150 (k=0..149) */
+/* v16.14.11 : 받침 확장 — NUMU_JONG 순서 × NUMU_JUNG × NUMU_CHO (유니코드 0xAC00+(초성*21+중성)*28+받침),
+   기존 k=13..149(무받침 137음절)는 그대로 두고 뒤에 이어 붙인다 */
+const NUMU_JONG=[1,4,7,8,16,17,19,21,22,23,24,25,26,27];   /* 받침 ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ — 겹받침 제외 */
+const NUMU_EXC=['좃','좆','좇','년','뇬','놈','병','잦','젖','샹'];   /* v16.14.11 최소 제외 : 비속어·비하 표현(좃·좆·좇·년·뇬·놈·병·샹) + 어색한 글자(잦·젖) */
+(function(){
+  for(let g=0;g<NUMU_JONG.length;g++){
+    for(let j=0;j<NUMU_JUNG.length;j++){
+      for(let i=0;i<NUMU_CHO.length;i++){
+        const ch=String.fromCharCode(0xAC00 + (NUMU_CHO[i]*21 + NUMU_JUNG[j])*28 + NUMU_JONG[g]);
+        if(NUMU_KO.indexOf(ch)>=0) continue;    /* 기존 단위(만·억·경·양·간·정·극) 충돌 제거 */
+        if(NUMU_EXC.indexOf(ch)>=0) continue;   /* 최소 제외 목록 */
+        NUMU_GEN.push(ch);
+      }
+    }
+  }
+})();
+const NUMU_SINGLE=NUMU_KO.length+NUMU_GEN.length;   /* 13+137+1943=2093 (k=0..2092, 10^8368까지 1글자) */
 function unitName(k){
   if(!k || k<=0) return '';
   if(k<NUMU_KO.length) return NUMU_KO[k];
   if(k<NUMU_SINGLE) return NUMU_GEN[k-NUMU_KO.length];
-  /* 2글자 조합은 k=150(10^600)=가가부터 — 표준 14진수로 196개(가가~하하)를 모두 고유하게 거친 뒤 3글자로 이어진다 */
+  /* 2글자 조합은 k=NUMU_SINGLE(10^8372)=가가부터 — 표준 14진수로 196개(가가~하하)를 모두 고유하게 거친 뒤 3글자로 이어진다 */
   let m=k-NUMU_SINGLE;
   let out='';
   do{ out=NUMU_SYL[m%NUMU_SYL.length]+out; m=Math.floor(m/NUMU_SYL.length); }while(m>0);
@@ -21901,7 +21919,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.14.10';
+const APP_VER='v16.14.11';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -29710,6 +29728,6 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
-<script src="xmas_live.js?v=161410"></script>
+<script src="xmas_live.js?v=161411"></script>
 </body>
 </html>
