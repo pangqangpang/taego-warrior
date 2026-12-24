@@ -484,7 +484,8 @@
 
 /* ══════════════════════════════════════════════════════════════════════════
    🥚 알 부화 & 캠프 미니 애완동물 v2 — 태고 원정대 파견 보상 전용 알 · 캠프 애완동물
-   · 세이브: S.minipet = { v:2, egg, slots:[null|null], pets:{mammoth:{lv},...}, shiny:{...}, sel }
+   · 세이브: S.minipet = { v:2, egg, slots:[null|null], pets:{mammoth:{lv},...}, shiny:{...}, sel, eggTotal, hatchTotal }
+   · 누적 통계(v16.14.7): eggTotal = 알 총 획득(보유+부화 중+부화 완료) · hatchTotal = 부화 누적 횟수 → 랭킹/운영자 앱 전송
    · 알 획득: 태고 원정대 파견 완료 보상 전용 — 1h 1% / 4h 4.5% / 8h 10% → 🥚 원시 알 1개
    · 부화(2시간) = 100% 순수 확률 추첨 (천장 없음)
        일반 60%   → 🐘 아기 매머드        · 치명타 데미지  +6% (Lv당 +2%)
@@ -533,6 +534,7 @@
   var SHINY_PCT = 0.01;      /* % — 부화 1회마다 별도 독립 굴림 (Math.random() < 0.0001) */
   var SHINY_BONUS = 20;      /* 마리당 +1 스테이지 등반 확률 +20%p */
   var MAX_LV = 999999;
+  var MAX_TOTAL = 999999999;   /* v16.14.7 : 누적 통계(eggTotal·hatchTotal) 상한 — 랭킹 전송용 유한 정수 */
 
   var GRADES = [
     { id: 'common', ko: '일반', pct: 60,   cls: 'rar-common', col: '#C9D2DE', pet: 'mammoth' },
@@ -628,6 +630,17 @@
       var sid = PET_ORDER[q];
       if (m.shiny[sid]) m.shiny[sid] = true; else delete m.shiny[sid];
     }
+    /* v16.14.7 : 누적 통계 — 기존 세이브는 처음 한 번 파생값으로 시딩한다.
+       부화 누적 = 보유 애완동물 레벨 합(부화 1회마다 신규 Lv.1 또는 중복 Lv+1),
+       알 총 획득 = 부화 누적 + 보관 중 알 + 부화 슬롯에 든 알. 이후 획득·부화마다 +1. */
+    var _lvSum = 0;
+    for (var pv = 0; pv < PET_ORDER.length; pv++) { var _pv = m.pets[PET_ORDER[pv]]; if (_pv) _lvSum += toInt(_pv.lv); }
+    if (typeof m.hatchTotal !== 'number' || !isFinite(m.hatchTotal) || m.hatchTotal < 0) m.hatchTotal = clamp(_lvSum, 0, MAX_TOTAL);
+    else m.hatchTotal = clamp(Math.floor(m.hatchTotal) || 0, 0, MAX_TOTAL);
+    if (typeof m.eggTotal !== 'number' || !isFinite(m.eggTotal) || m.eggTotal < 0) {
+      var _actEgg = 0; for (var av = 0; av < SLOTS; av++) if (m.slots[av]) _actEgg++;
+      m.eggTotal = clamp(m.hatchTotal + m.egg + _actEgg, 0, MAX_TOTAL);
+    } else m.eggTotal = clamp(Math.floor(m.eggTotal) || 0, 0, MAX_TOTAL);
     if (m.sel && !m.pets[m.sel]) m.sel = null;
     if (!m.sel) { for (var r = 0; r < PET_ORDER.length; r++) { if (m.pets[PET_ORDER[r]]) { m.sel = PET_ORDER[r]; break; } } }
     return m;
@@ -635,6 +648,12 @@
 
   function commit() { try { var c = C(); if (c) { if (c.recalc) c.recalc(); if (c.updateHUD) c.updateHUD(); if (c.save) c.save(); } } catch (e) {} }
   function ownedCount(m) { var n = 0; for (var i = 0; i < PET_ORDER.length; i++) if (m.pets[PET_ORDER[i]]) n++; return n; }
+  /* v16.14.7 : 랭킹(fbEntry)·운영자 앱 집계용 누적 통계 — 항상 0 이상 유한 정수 */
+  function stats() {
+    var m = state(); if (!m) return { eggTotal: 0, hatchTotal: 0, petOwned: 0 };
+    return { eggTotal: Math.max(0, toInt(m.eggTotal)), hatchTotal: Math.max(0, toInt(m.hatchTotal)), petOwned: ownedCount(m) };
+  }
+  function pushRankStats() { try { var c = C(); if (c && c.netSubmit) c.netSubmit(true); } catch (e) {} }
   function petBonusPct(id, lv) { var P = PETS[id]; lv = Math.max(1, toInt(lv) || 1); return Math.round((P.base + P.step * (lv - 1)) * 10) / 10; }
 
   /* recalc() → __XMAS.calcBonus() 로 합산되는 실제 계정 보너스 */
@@ -665,8 +684,10 @@
     var rate = h >= 8 ? 10 : (h >= 4 ? 4.5 : 1);
     if (!(Math.random() < rate / 100)) return null;
     m.egg = clamp(m.egg + 1, 0, 99999);
+    m.eggTotal = clamp(toInt(m.eggTotal) + 1, 0, MAX_TOTAL);   /* v16.14.7 : 누적 알 획득 +1 */
     try { if (c.save) c.save(); } catch (e) {}
     if (isSheetOpen()) renderSheet();
+    pushRankStats();
     return { egg: 1, rate: rate };
   }
 
@@ -708,6 +729,7 @@
     else cur.lv = Math.min(MAX_LV, beforeLv + 1);
     if (isShiny) m.shiny[petId] = true;
     m.slots[i] = null;
+    m.hatchTotal = clamp(toInt(m.hatchTotal) + 1, 0, MAX_TOTAL);   /* v16.14.7 : 누적 부화 +1 */
     m.sel = petId;
     var res = {
       pet: petId, isNew: wasNew, isShiny: isShiny, beforeLv: beforeLv, lv: m.pets[petId].lv,
@@ -717,6 +739,7 @@
     };
     if (isShiny) res.adminPayload = enqueueShiny(petId);
     commit();
+    pushRankStats();
     renderSheet();
     showResult(res);
     return res;
@@ -1043,7 +1066,7 @@
     var m = state(); if (!m) return null;
     var now = Date.now();
     return {
-      v: m.v, egg: m.egg,
+      v: m.v, egg: m.egg, eggTotal: m.eggTotal, hatchTotal: m.hatchTotal, petOwned: ownedCount(m),
       slots: m.slots.map(function (sl) { return sl ? { t: sl.t, left: Math.max(0, sl.end - now), end: sl.end } : null; }),
       sel: m.sel, pets: JSON.parse(JSON.stringify(m.pets)),
       shiny: JSON.parse(JSON.stringify(m.shiny)), shinyCount: shinyCount(m), shinyBonusPct: shinyBonusPct(m),
@@ -1072,7 +1095,7 @@
     rollGrade: rollGrade, shinyCount: shinyCount, shinyBonusPct: shinyBonusPct, rankingTitle: rankingTitle, rankingTitles: rankingTitles,
     adminQueue: adminQueue, lastAdmin: lastAdmin,
     open: open, renderSheet: renderSheet, isSheetOpen: isSheetOpen, sheetHTML: sheetHTML,
-    putEgg: putEgg, hatchSlot: hatchSlot,
+    putEgg: putEgg, hatchSlot: hatchSlot, stats: stats,
     onExpeditionClaim: onExpeditionClaim,
     draw: draw, closeResult: closeResult
   };

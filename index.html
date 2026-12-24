@@ -20774,11 +20774,16 @@ function fbTry(path,opt){
 function fbEntry(){
   const wk=fbWeek();
   let _ttl=''; try{ if(window.__MINIPET__ && window.__MINIPET__.rankingTitle) _ttl=String(window.__MINIPET__.rankingTitle()||'').slice(0,40); }catch(e){}
+  /* v16.14.7 : 알·부화 누적 통계 3개(운영자 앱 집계용) — 구버전 클라이언트는 모르는 필드로 무시한다.
+     · eggTotal : 누적 알 획득 수(보유 + 부화 중 + 부화 완료) · hatchTotal : 누적 부화 횟수 · petOwned : 보유 애완동물 종류 수(0~5) */
+  let _eggT=0, _hatchT=0, _petO=0;
+  try{ if(window.__MINIPET__ && window.__MINIPET__.stats){ const _st=window.__MINIPET__.stats()||{}; const _si=function(v){ v=Number(v); return (isFinite(v)&&v>0)?Math.min(999999999,Math.floor(v)):0; }; _eggT=_si(_st.eggTotal); _hatchT=_si(_st.hatchTotal); _petO=_si(_st.petOwned); } }catch(e){}
   /* v16.15.0 : power 는 구버전 정렬 호환용 finite number(≤1e300) 유지 + powerE/powerStr 로 무한 전투력 보존 */
   const _cp=G.cp||0, _cpB=BN.from(_cp);
   return {name:String(S.rankName||'전사').slice(0,12), stage:Math.round(S.bestStage||1),
     power:Math.max(1,Math.round(BN.toNumberSafe(_cp,1e300))), powerE:(_cpB.m?_cpB.e:0), powerStr:BN.str(_cp),
     dps:Math.max(0,Math.round(BN.toNumberSafe(G.dps||0))), era:String((civ()&&civ().era)||''), title:_ttl,
+    eggTotal:_eggT, hatchTotal:_hatchT, petOwned:_petO,
     weekKey:wk.key, updatedAt:Date.now(), at:Date.now()};
 }
 function fbQueueShiny(payload){
@@ -20831,7 +20836,7 @@ function netSubmit(force){
   if(!S.nameLocked) return Promise.resolve();   // 이름 등록 전에는 순위에 올리지 않는다
   const now=Date.now();
   const e=fbEntry();
-  const sig=[e.name,e.stage,e.power,e.powerStr,e.era,e.title].join('|');
+  const sig=[e.name,e.stage,e.power,e.powerStr,e.era,e.title,e.eggTotal,e.hatchTotal,e.petOwned].join('|');
   if(!force){
     if(sig===fbSig && !fbDirty) return Promise.resolve();   // 바뀐 내용이 없으면 쓰지 않는다
     if(now-fbSyncAt<30000){ fbDirty=true; return Promise.resolve(); }   // 플레이 중 최대 30초에 한 번
@@ -21825,7 +21830,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.14.6';
+const APP_VER='v16.14.7';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -29628,6 +29633,6 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
-<script src="xmas_live.js?v=16143"></script>
+<script src="xmas_live.js?v=16147"></script>
 </body>
 </html>
