@@ -5486,19 +5486,27 @@ function accMergeOnce(type,tier){
   return {from:src, to:dst, type:type};
 }
 function accMergeBatch(type){
-  const out=[]; let guard=0;
-  for(;;){
-    if(++guard>600) break;
-    let hit=null;
-    const a=accState(type);
-    for(let t=1;t<ACC_TIER_MAX;t++){
-      if(aBoundary(t)) continue;
-      if((a.count[accDef(type).items[t-1].id]||0)>=WMERGE){ hit=accMergeOnce(type,t); if(hit) break; }
-    }
-    if(!hit) break;
-    out.push(hit);
+  /* v16.14.10 핫픽스 : 전체 일괄 합성을 티어별 cnt 묶음 합성으로 — guard 루프·1회씩 처리 제거(수백만 개도 즉시) */
+  let total=0, last=null;
+  const a=accState(type), list=accDef(type).items, cap=accTierCap(type);
+  for(let t=1;t<ACC_TIER_MAX;t++){
+    if(aBoundary(t)) continue;
+    if(t+1>cap) continue;
+    const src=list[t-1], dst=list[t];
+    if(!src||!dst) continue;
+    const cnt=Math.floor((a.count[src.id]||0)/WMERGE);
+    if(cnt<1) continue;
+    const wasEq=a.eq===src.id;
+    a.count[src.id]=(a.count[src.id]||0)-cnt*WMERGE;
+    if((a.count[src.id]||0)<=0){ delete a.count[src.id]; if(wasEq) a.eq=''; }
+    addAcc(type,dst.id,cnt);
+    if(wasEq && !a.eq) a.eq=dst.id;
+    S.st.merges=(S.st.merges||0)+cnt;
+    total+=cnt; last={from:src, to:dst, type:type};
   }
-  if(out.length){ recalc(); save(); }
+  if(total){ recalc(); save(); }
+  const out=new Array(total);
+  if(total) out[total-1]=last;
   return out;
 }
 function accEquip(type,id){
@@ -6003,23 +6011,41 @@ function legHoldRefresh(btn){
   }catch(e){}
 }
 /* ---------------- 전사 레벨 (EXP) ---------------- */
+/* v16.14.10 : 경험치 스테이지 기반 절대값 전환 + 1e300(1오) 상한 해제(BigNum)
+   · 필요량(lvNeed)은 기존 46×1.155^(n−1) 그대로, 1e300 이상은 {m,e} BigNum 으로 자연 확장
+   · 처치·보스·오토 EXP 는 '현재 레벨 필요량 %' 대신 스테이지 절대값 — 등반할수록 커지고,
+     한 스테이지에 머물면 필요량이 1.155배씩 커져 레벨업이 점점 느려진다 */
+function lvExpNorm(e){
+  if(BN.isBN(e)){ const b=BN.from(e); return (b.m>0)?BN.c(b):0; }
+  const v=Number(e); return (isFinite(v)&&v>0)?v:0;
+}
 function lvState(){
   if(!S.lvl || typeof S.lvl!=='object') S.lvl={n:1,exp:0};
   let n=Math.floor(Number(S.lvl.n)); if(!isFinite(n)||n<1) n=1;
-  let e=Number(S.lvl.exp); if(!isFinite(e)||e<0) e=0;
-  S.lvl.n=n; S.lvl.exp=e;
+  S.lvl.n=n; S.lvl.exp=lvExpNorm(S.lvl.exp);
   return S.lvl;
 }
-function lvNeed(n){ n=Math.max(1,Math.floor(n||lvState().n)); const v=46*Math.pow(1.155,n-1); /* v16.12.9 : 고레벨(약 Lv.4,930+)에서 Infinity 가 되던 문제 방지 */ return Math.round(isFinite(v)?Math.min(1e300,v):1e300); }
-function lvPct(){ const L=lvState(); return clamp(L.exp/Math.max(1,lvNeed(L.n)),0,1); }
+function lvNeed(n){
+  n=Math.max(1,Math.floor(n||lvState().n));
+  const lg=Math.log10(46)+(n-1)*Math.log10(1.155);
+  /* v16.14.10 : 1e300(1오) 상한 해제 — 1e300 미만은 기존처럼 반올림한 일반 숫자, 이상은 BigNum */
+  if(lg<300){ const v=46*Math.pow(1.155,n-1); return Math.round(isFinite(v)?v:9.9e299); }
+  return BN.pow10(lg);
+}
+function lvPct(){
+  const L=lvState(), need=lvNeed(L.n);
+  if(typeof L.exp==='number' && typeof need==='number') return clamp(L.exp/Math.max(1,need),0,1);
+  const p=BN.div(L.exp, BN.max(1,need));
+  return clamp(BN.toNumberSafe(p,1),0,1);
+}
 /* v15.1 : 최근 3초 동안 실제로 획득한 EXP 로 초당 획득량을 낸다 */
 function expPerSec(){
   const t=R.time||0, q=R.expQ||[];
   while(q.length && t-q[0].t>3.2) q.shift();
   if(!q.length) return 0;
-  let sum=0; for(let i=0;i<q.length;i++) sum+=q[i].n;
+  let sum=0; for(let i=0;i<q.length;i++) sum=BN.add(sum, q[i].n);
   const span=Math.max(.8, Math.min(3, t-q[0].t));
-  return Math.round(sum/span);
+  return BN.round(BN.div(sum, span));
 }
 let lvBannerT=0;
 function lvBanner(sub){
@@ -6048,33 +6074,54 @@ function onLevelUp(from,to){
   if(typeof updateHUD==='function'){ try{ updateHUD(); }catch(e){} }
 }
 function addExp(n){
-  n=Math.round(Number(n)*(G.expMul||1));
-  if(!(n>0)) return 0;
-  R.expWin=(R.expWin||0)+n;
+  const amt=BN.round(BN.mul(BN.c(n), G.expMul||1));
+  if(!BN.gt(amt,0)) return 0;
+  R.expWin=BN.add(R.expWin||0, amt);
   R.expWinT=R.time||0;
-  (R.expQ||(R.expQ=[])).push({t:R.time||0,n:n});
+  (R.expQ||(R.expQ=[])).push({t:R.time||0,n:amt});
   while(R.expQ.length>60) R.expQ.shift();
   const L=lvState();
   const before=L.n;
-  L.exp+=n;
+  L.exp=lvExpNorm(BN.add(L.exp, amt));
   let guard=0;
-  while(guard++<80 && L.exp>=lvNeed(L.n)){ L.exp-=lvNeed(L.n); L.n++; }
+  while(guard++<80){
+    const nd=lvNeed(L.n);
+    if(BN.lt(L.exp, nd)) break;
+    L.exp=lvExpNorm(BN.sub(L.exp, nd));
+    L.n++;
+  }
   if(L.n>before) onLevelUp(before+1,L.n);
-  return n;
+  return amt;
 }
-/* v16 : 처치·보스 EXP 를 '현재 레벨 필요량'에 비례시켜 어느 레벨에서도 진행이 보이게 한다 */
+/* v16.14.10 : 스테이지 기반 절대 EXP
+   · 유효 EXP(그 스테이지 적정 문명의 expMul 포함) = 10^(log10(6) + 0.4×(stage^0.7 − 1))
+   · 실제 지급값은 addExp 에서 현재 문명 G.expMul 이 곱해지므로, 적정 문명 배율만큼 나눠 둔다 */
+const EXP_STAGE_A=Math.log10(6), EXP_STAGE_B=0.4, EXP_STAGE_P=0.7;
+let _expTypStage=-1, _expTypMul=1;
+function expStageMul(stage){
+  const s=Math.max(1,Math.floor(Number(stage)||1));
+  if(s===_expTypStage) return _expTypMul;
+  let ci=0;
+  try{ for(let i=CIV.length-1;i>=0;i--){ if((Number(CIV[i].req)||0)<=s){ ci=i; break; } } }catch(e){ ci=0; }
+  _expTypStage=s;
+  _expTypMul=(typeof civExpMul==='function')?Math.max(1, civExpMul(ci)||1):1;
+  return _expTypMul;
+}
+function expStageRawLog(stage){
+  const s=Math.max(1,Math.floor(Number(stage)||1));
+  return EXP_STAGE_A + EXP_STAGE_B*(Math.pow(s, EXP_STAGE_P)-1);
+}
 function expKill(stage){
-  const need=lvNeed(lvState().n);
-  return Math.max(3, Math.round(need*0.006 + 4 + Math.max(0,stage||1)*1.2));
+  const s=Math.max(1,Math.floor(Number(stage)||1));
+  const lg=expStageRawLog(s) - Math.log10(expStageMul(s));
+  const v=BN.round(BN.pow10(lg));
+  return BN.lt(v,3)?3:v;
 }
-function expBoss(stage){
-  const need=lvNeed(lvState().n);
-  return Math.max(10, Math.round(need*0.055 + 40 + Math.max(0,stage||1)*6));
-}
-/* v16 : 가만히 있어도 경험치가 조금씩 쌓인다 (자동 성장) */
+function expBoss(stage){ return BN.round(BN.mul(expKill(stage), 8)); }
+/* 가만히 있어도 경험치가 조금씩 쌓인다 — 처치 EXP 의 12%/초 (스테이지 기반) */
 function expAuto(sec){
-  const need=lvNeed(lvState().n);
-  return Math.max(1, need*0.0009*(sec||1));
+  const st=(typeof S!=='undefined'&&S&&S.stage)?S.stage:1;
+  return BN.mul(expKill(st), 0.12*Math.max(0,Number(sec)||0));
 }
 function lvBonusAtk(){ return 1+.022*(lvState().n-1); }
 function lvBonusHp(){ return 1+.018*(lvState().n-1); }
@@ -9949,6 +9996,7 @@ function mergeReadyCount(){
   let n=0;
   for(let t=1;t<WEAPONS.length;t++){
     if(wBoundary(t)) continue;              /* v16.7.1 : 경계는 합성 불가 */
+    const dst=WEAPONS[t]; if(!dst || tierLocked(dst.tier)) continue;   /* v16.14.10 : 잠긴 등급은 합성 불가 → wMergeReady() 와 조건 통일 */
     if((S.weapon.count[WEAPONS[t-1].id]||0)>=WMERGE) n++;
   }
   return n;
@@ -9970,18 +10018,35 @@ function accMergeReadyItem(type,it){
   return (it.tier+1)<=accTierCap(type);
 }
 function mergeBatch(){
-  const out=[];
-  let guard=0;
-  for(;;){
-    if(++guard>400) break;
-    let hit=null;
-    for(let t=1;t<WEAPONS.length;t++){
-      if((S.weapon.count[WEAPONS[t-1].id]||0)>=WMERGE){ hit=mergeOnce(t); if(hit) break; }
+  /* v16.14.10 핫픽스 : 전체 일괄 합성을 티어별 cnt 묶음 합성으로 — guard 루프·1회씩 처리 제거(수백만 개도 즉시)
+     · 오름차순 한 바퀴로 새로 생긴 상위 티어도 이어서 합성(연쇄)
+     · 장착 중이던 무기가 재료로 다 소비되면 기존과 동일하게 결과 무기로 장착·강화 레벨 이전 */
+  let total=0, last=null;
+  for(let t=1;t<WEAPONS.length;t++){
+    if(wBoundary(t)) continue;
+    const src=WEAPONS[t-1], dst=WEAPONS[t];
+    if(!src||!dst) continue;
+    if(tierLocked(dst.tier)) continue;
+    const cnt=Math.floor((S.weapon.count[src.id]||0)/WMERGE);
+    if(cnt<1) continue;
+    const wasEq=S.weapon.eq===src.id;
+    S.weapon.count[src.id]=(S.weapon.count[src.id]||0)-cnt*WMERGE;
+    if((S.weapon.count[src.id]||0)<=0) delete S.weapon.count[src.id];
+    addWeapon(dst.id,cnt);
+    S.st.merges=(S.st.merges||0)+cnt;
+    if(wasEq && !((S.weapon.count[src.id]||0)>0)){
+      S.weapon.eq=dst.id;
+      const _lv0=(S.weapon.lv&&S.weapon.lv[src.id])||0;
+      if(_lv0 > (((S.weapon.lv&&S.weapon.lv[dst.id])||0))){
+        if(!S.weapon.lv || typeof S.weapon.lv!=='object') S.weapon.lv={};
+        S.weapon.lv[dst.id]=_lv0;
+      }
     }
-    if(!hit) break;
-    out.push(hit);
+    total+=cnt; last={from:src, to:dst};
   }
-  if(out.length){ recalc(); save(); }
+  if(total){ recalc(); save(); }
+  const out=new Array(total);
+  if(total) out[total-1]=last;
   return out;
 }
 /* ---------------- 무기 소환 ---------------- */
@@ -11470,7 +11535,7 @@ function endDungeon(){
     h+='<div class="dl">'+(diaGot>0?('<b>💎 다이아</b><span class="gemc">+'+fmt(diaGot)+'</span>'):'')+
        (BN.gt(coins,0)?'<b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(BN.floor(coins))+'</span>':'')+
        (ess>0?'<b>🔮 태고의 정수</b><span style="color:#CFA6FF">+'+ess+'</span>':'')+
-       (exp>0?'<b>📘 전사 EXP</b><span style="color:#9EE8FF">+'+fmt(exp)+'</span>':'')+
+       (BN.gt(exp,0)?'<b>📘 전사 EXP</b><span style="color:#9EE8FF">+'+fmt(exp)+'</span>':'')+
        (D.mode==='trial' && D.result && D.result.trialEss>0?'<b>🔮 태고의 정수</b><span style="color:#CFA6FF">+'+D.result.trialEss+' (💎 환산)</span>':'')+
        (D.mode==='dps'?'<b>측정</b><span>15초</span>':(D.mode==='trial'?('<b>도달 층</b><span>'+(((D.result&&D.result.trialCleared)>0)?((D.result.trialStart||1)+(D.result.trialCleared-1)):(D.result?D.result.trialStart:1))+'층'+(((D.result&&D.result.trialCleared)>0)?(' · '+D.result.trialCleared+'층 돌파'):'')+'</span>'):'<b>달성도</b><span>'+Math.round(pctShow*100)+'%</span>'))+
        (extra?'<b>보너스</b><span>'+extra+'</span>':'')+'</div>';
@@ -18802,10 +18867,10 @@ function updateHUD(){
   const _lf=$('lvFill');
   if(_lf) _lf.style.width=(lvPct()*100).toFixed(1)+'%';
   /* v15.1 : 현재 EXP / 필요 EXP + 초당 획득량 */
-  const _need=Math.max(1,lvNeed(_L.n));
-  const _ep=Math.floor(clamp(_L.exp/_need,0,1)*100);
+  const _need=lvNeed(_L.n);
+  const _ep=Math.floor(lvPct()*100);
   const _rate=expPerSec();
-  setTxt('lvPct', fmt(Math.floor(_L.exp))+' / '+fmt(_need)+' ('+_ep+'%)'+(_rate>0?('  +'+fmtS(_rate)+'/s'):''));
+  setTxt('lvPct', fmt(BN.floor(_L.exp))+' / '+fmt(_need)+' ('+_ep+'%)'+(BN.gt(_rate,0)?('  +'+fmtS(_rate)+'/s'):''));
   /* v16.4 : 강화 탭 상단 카드는 '다음 문명 발전 조건 달성률'을 보여 준다 (HUD Lv·EXP 와 같은 실시간 갱신 루프) */
   try{
     const _pi=civProgInfo();
@@ -21836,7 +21901,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.14.9';
+const APP_VER='v16.14.10';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -22562,7 +22627,7 @@ function swcHave(mode){ return Math.max(0, tickCount(swcMeta(mode).key)); }
 function swcPerRun(mode,t){
   t=Math.max(1,Math.floor(Number(t)||1));
   if(mode==='crystal') return Math.max(0, Math.round(cryTierReward(t)));
-  if(mode==='exp') return Math.round(expTierReward(t)*(G.expMul||1));
+  if(mode==='exp') return BN.round(BN.mul(expTierReward(t), G.expMul||1));
   let c=BN.floor(BN.mul(goldTierReward(t), G.coinMul||1));
   return BN.lt(c,0)?0:c;
 }
@@ -22817,7 +22882,7 @@ function bind(){
       else toast(r.maxed?'이미 전부 최대 강화예요':'🦴 코인이 부족해요');
     }
     else if(act==='mergeAll'){ doMergeAll(); }
-    else if(act==='mergemini'){ doMergeAll(); buildPanel(); }   /* v16.7.0 : 무기 탭 전체 일괄 합성은 무기만 */
+    else if(act==='mergemini'){ doMergeAll(); }   /* v16.7.0 : 무기 탭 전체 일괄 합성은 무기만 */
     else if(act==='bestgear'){
       autoEquipBest();
       const a1=accAutoEquip('neck'), a2=accAutoEquip('ring');
@@ -23105,7 +23170,7 @@ function bind(){
       if(k==='rune'){ try{ if(window.__XMAS && window.__XMAS.runePull) window.__XMAS.runePull(c); }catch(err){} return; }
       const cost=pullCostOf(k,c); const have=gemBal(); if(!(isFinite(cost) && cost>0) || !(have>=cost)){ toast('💎 다이아가 부족해요'); return; } doPull(k,c);
     }
-    else if(act==='mergemini'){ doMergeAll(); buildPanel(); }   /* v16.7.0 : 무기 탭 전체 일괄 합성은 무기만 */
+    else if(act==='mergemini'){ doMergeAll(); }   /* v16.7.0 : 무기 탭 전체 일괄 합성은 무기만 */
     else if(act==='bestgear'){
       autoEquipBest();
       const a1=accAutoEquip('neck'), a2=accAutoEquip('ring');
@@ -27268,7 +27333,7 @@ if(typeof window!=='undefined'){
     mBody:mBody, ico:ico, fmtS:fmtS, autoEquipBest:autoEquipBest, ui:ui, MILE:MILE, SLEVEL_MAX:SLEVEL_MAX,
     maxSummonTier:maxSummonTier, maxDropTier:maxDropTier, maxOwnedTier:maxOwnedTier, mergeReady:mergeReadyCount,
     /* v16.4.11 : 초월 해금 검증용 */
-    expKill:expKill, expBoss:expBoss, lvNeed:lvNeed, lvState:lvState, gemReward:gemReward, bossDmg:bossDmg, monHpCurve:monHpCurve, monTtk:monTtk, stageKills:stageKills, expAuto:expAuto,
+    expKill:expKill, expBoss:expBoss, lvNeed:lvNeed, lvState:lvState, lvPct:lvPct, addExp:addExp, expStageMul:expStageMul, expStageRawLog:expStageRawLog, gemReward:gemReward, bossDmg:bossDmg, monHpCurve:monHpCurve, monTtk:monTtk, stageKills:stageKills, expAuto:expAuto,
     unlockGear:unlockGear, gearUnlockState:gearUnlockState, nextGearUnlock:nextGearUnlock,
     gearUnlockReady:gearUnlockReady, gearCap:gearCap, openUnlockBox:openUnlockBox, unlockBoxHTML:unlockBoxHTML,
     /* v16.7.1 : 초월 제작 · 장신구 상한 · 드랍표 검증용 */
@@ -29645,6 +29710,6 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
-<script src="xmas_live.js?v=16149"></script>
+<script src="xmas_live.js?v=161410"></script>
 </body>
 </html>
