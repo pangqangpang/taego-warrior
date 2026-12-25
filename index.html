@@ -6047,8 +6047,25 @@ function lvNeed(n){
   n=Math.max(1,Math.floor(n||lvState().n));
   const lg=Math.log10(46)+(n-1)*Math.log10(1.155);
   /* v16.14.10 : 1e300(1오) 상한 해제 — 1e300 미만은 기존처럼 반올림한 일반 숫자, 이상은 BigNum */
-  if(lg<300){ const v=46*Math.pow(1.155,n-1); return Math.round(isFinite(v)?v:9.9e299); }
-  return BN.pow10(lg);
+  let v;
+  if(lg<300){ v=46*Math.pow(1.155,n-1); v=Math.round(isFinite(v)?v:9.9e299); }
+  else v=BN.pow10(lg);
+  const c=lvNeedCap();
+  return BN.lt(c,v)?c:v;
+}
+/* v16.14.13 : 경험치 수급 긴급 수정
+   v16.14.10 에서 처치 경험치는 '스테이지 기준'으로 바뀌었는데 필요량은 예전에 크게 오른 레벨 기준이라,
+   약 3,000스테이지가 넘은 기존 유저는 레벨업이 완전히 멈춰 있었다.
+   → 필요량이 '지금 최고 스테이지 몬스터 몇 마리 값'(1단계 4마리 … 1,000단계 약 13마리 … 최대 18마리)을 넘지 않게 한다. 레벨 숫자는 그대로. */
+let _lnKey='', _lnVal=0;
+function lvNeedCap(){
+  const st=Math.max(1,Math.floor(Number(S.bestStage)||1)), em=civExpMul((S.reborn&&S.reborn.n)||0), key=st+'|'+em;   /* 문명 배율까지만 → 지혜의 룬(경험치 +%)을 끼면 그만큼 더 빨리 오른다 */
+  if(key!==_lnKey){
+    const x=Math.log10(st);
+    _lnVal=BN.round(BN.mul(BN.mul(expKill(st), em), Math.min(18, 4+1.05*x*x)));
+    _lnKey=key;
+  }
+  return _lnVal;
 }
 function lvPct(){
   const L=lvState(), need=lvNeed(L.n);
@@ -6101,13 +6118,14 @@ function addExp(n){
   const L=lvState();
   const before=L.n;
   L.exp=lvExpNorm(BN.add(L.exp, amt));
-  let guard=0;
-  while(guard++<80){
-    const nd=lvNeed(L.n);
+  let guard=0, nd=lvNeed(L.n);
+  while(guard++<1000){                                   /* v16.14.13 : 멈춰 있던 동안 쌓인 경험치를 한 번에 (최대 1,000레벨) */
     if(BN.lt(L.exp, nd)) break;
     L.exp=lvExpNorm(BN.sub(L.exp, nd));
     L.n++;
+    nd=lvNeed(L.n);
   }
+  if(BN.gte(L.exp, nd)) L.exp=0;                         /* 예전 방식에서 남은 너무 큰 숫자는 비운다 → 레벨업이 끝없이 이어지지 않게 */
   if(L.n>before) onLevelUp(before+1,L.n);
   return amt;
 }
@@ -7194,7 +7212,8 @@ function monDmg(stage){
   return base;
 }
 /* v15.3 : 스테이지 몬스터 코인 드롭 +22% (전투 템포가 느려진 만큼 파밍 체감을 올린다) */
-const COIN_HUNT_MULT=5;   /* v16.12.13 : 일반 사냥 코인 ×3 대폭 상향 → v16.14.5 : ×5 */
+const COIN_HUNT_MULT=10;   /* v16.14.13 : 사냥 골드 2배 */
+/* 예전 : 5 */   /* v16.12.13 : 일반 사냥 코인 ×3 대폭 상향 → v16.14.5 : ×5 */
 function monCoin(stage){
   /* v16.12.12 : 코인 수급량 상향 — 몬스터 체력 밴드(DPS 비례) 대신 스테이지 코인 곡선(coinUnit) 기준.
      v16.12.13 : 스테이지 코인 성장 1.05 + 사냥 코인 ×3 — 공격력 강화가 막히지 않게. */
@@ -9884,10 +9903,24 @@ function holdRefreshRow(){
   }
 }
 /* v16.15.0 : 레벨 비용을 BN 으로 확장 — mul^k 이 Infinity 가 되는 고레벨에서도 10^e 로 이어 간다 */
-function _lvCost(base,mul,k){
-  const c=base*Math.pow(mul,k);
-  if(isFinite(c) && c<1e300) return Math.floor(c);
-  return BN.floor(BN.pow10(Math.log10(base)+k*Math.log10(mul)));
+/* v16.14.13 : 골드 수급 긴급 수정
+   · 2만 스테이지부터 코인만 천천히 늘게 바뀌고(v16.14.9) 비용은 그대로 1.16배씩 커져서, 강화가 완전히 멈추던 문제 해결
+     → 비용에도 코인과 똑같은 완만한 곡선을 적용한다 (coinUnit 의 0.65×√(단계−20000) 과 같은 식)
+   · 능력치 강화는 1만 코인이 넘는 비용부터 커지는 속도를 0.7배로 → 같은 스테이지에서 강화를 약 1.4배 더 많이
+     (포탑·캠프는 커지는 속도를 그대로 둔다 : 포탑만 너무 세지면 사냥 속도가 오히려 흔들린다)
+   · 세이브에 새로 쓰는 값이 없다 → 예전 파일로 되돌려도 저장 데이터는 그대로 */
+const COST_EASE=.7, COST_EASE_LG=4, COST_TAPER_LG=424.657;
+function _lvCostLg(base,mul,k,ease){
+  let lg=Math.log10(base)+k*Math.log10(mul);
+  if(lg>COST_EASE_LG) lg=COST_EASE_LG+(lg-COST_EASE_LG)*(ease||1);
+  if(lg>COST_TAPER_LG) lg=COST_TAPER_LG+0.65*Math.sqrt((lg-COST_TAPER_LG)/Math.log10(1.05));
+  return lg;
+}
+function _lvCost(base,mul,k,ease){
+  const lg=_lvCostLg(base,mul,k,ease);
+  if(lg<=COST_EASE_LG) return Math.floor(base*Math.pow(mul,k));      /* 싼 구간은 예전과 똑같다 */
+  if(lg<300) return Math.floor(Math.pow(10,lg));
+  return BN.floor(BN.pow10(lg));
 }
 function statCostN(id,count){
   let t=0;
@@ -9895,7 +9928,7 @@ function statCostN(id,count){
   for(let i=0;i<count;i++){
     const lv=S.stats[id]+i;
     if(capLv && lv>=capLv) break;
-    t=BN.add(t, _lvCost(ST[id].cost, ST[id].cmul, lv-1));
+    t=BN.add(t, _lvCost(ST[id].cost, ST[id].cmul, lv-1, COST_EASE));
   }
   return t;
 }
@@ -9905,7 +9938,7 @@ function statMaxCount(id){
   for(let i=0;i<500;i++){
     const lv=S.stats[id]+i;
     if(capLv && lv>=capLv) break;
-    const c=_lvCost(ST[id].cost, ST[id].cmul, lv-1);
+    const c=_lvCost(ST[id].cost, ST[id].cmul, lv-1, COST_EASE);
     if(BN.gt(BN.add(total,c), S.coins)) break;
     total=BN.add(total,c); n++;
   }
@@ -10472,11 +10505,19 @@ function goldTierReward(t){
   /* v16.15.0 : 1e300 상한 제거 — 4^(t-1) 이 Infinity 가 되어도 BN.pow10 으로 이어 간다 */
   const flg=3+(t-1)*Math.log10(4);
   const fixed=(flg<300)?(1000*Math.pow(4,t-1)):BN.pow10(flg);
-  const hunt=BN.mul(monCoin((typeof S!=='undefined'&&S&&S.stage)?S.stage:1), 40);
-  const tierBonus=1+0.08*Math.min(99999,t-1);
+  /* v16.14.13 : 골드 던전 보상 상향 — 사냥 40 → 150마리분 · 단계 보너스 +8% → +10% */
+  const hunt=BN.mul(monCoin((typeof S!=='undefined'&&S&&S.stage)?S.stage:1), 150);
+  const tierBonus=1+0.10*Math.min(99999,t-1);
   return BN.round(BN.add(BN.mul(fixed,5), BN.mul(hunt,tierBonus)));
 }
-function expTierReward(t){ t=Math.max(1,Math.floor(Number(t)||1)); return dunSafeNum(100*Math.pow(3.45,t-1)); }
+function expTierReward(t){
+  t=Math.max(1,Math.floor(Number(t)||1));
+  /* v16.14.13 : 경험치 던전도 처치 경험치와 같은 눈금으로 — 현재 스테이지 사냥 150마리분 × 단계 보너스(+10%/단계). 예전 보상보다 작아지지 않는다 */
+  const st=(typeof S!=='undefined'&&S&&S.stage)?S.stage:1;
+  const out=BN.round(BN.mul(BN.mul(expKill(st), 150), 1+0.10*Math.min(99999,t-1)));
+  const old=dunSafeNum(100*Math.pow(3.45,t-1));
+  return BN.gte(out, old)? out : old;
+}
 function cryTierReward(t){ t=Math.max(1,Math.floor(Number(t)||1)); return dunSafeNum(15*Math.pow(1.08,t-1)); }
 function cdState(){
   if(!S.cd || typeof S.cd!=='object') S.cd={tier:1,best:0};
@@ -11428,7 +11469,8 @@ function endDungeon(){
     const eb=(D.gim&&D.gim.expBonus)?D.gim.expBonus:0;
     /* v16.11.0 : 단계별 고정 EXP 보상 — 레벨·데미지 비례 폐지 (클리어 100%, 실패 시 피해 비율의 50%) */
     const _xFull=expTierReward(T);
-    const ex=Math.round((cleared?_xFull:Math.round(_xFull*pct*.5))*(1+eb));
+    const _xBase=cleared?_xFull:BN.mul(_xFull, pct*.5);
+    const ex=BN.round(BN.mul(_xBase, 1+eb));   /* v16.14.13 : 큰 숫자 안전 */
     exp=addExp(ex);
     gems=cleared?Math.round(520+T*28):Math.round(200+Math.min(260,T*13));   /* v16.7.1 */
     let _ex='';
@@ -11538,7 +11580,7 @@ function endDungeon(){
     } else if(mode==='gold'||mode==='exp'){
       const _tr=Math.max(1,D.tier|0);   /* v16.4.10 : 0단계 표기 방지 */
       h+='<div class="center" style="font-size:24px;margin:2px 0">'+(cleared?('🏆 '+_tr+'단계 클리어!'):('⏳ '+_tr+'단계 격파 실패'))+'</div>';
-      h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">'+(mode==='gold'?('단계 보상 🦴 '+fmt(goldTierReward(_tr))+(cleared?'':' · 실패 시 피해 비율의 50%')):('단계 고정 보상 📘 '+fmt(expTierReward(_tr))+(cleared?'':' · 실패 시 피해 비율의 50%')))+'</div>';
+      h+='<div class="center" style="font-size:10.5px;color:var(--muted);margin-bottom:8px">'+(mode==='gold'?('단계 보상 🦴 '+fmt(goldTierReward(_tr))+(cleared?'':' · 실패 시 피해 비율의 50%')):('단계 보상 📘 '+fmt(expTierReward(_tr))+(cleared?'':' · 실패 시 피해 비율의 50%')))+'</div>';
     } else if(mode==='crystal'){
       const _ct=Math.max(1,D.tier|0);
       h+='<div class="center" style="font-size:24px;margin:2px 0">'+(cleared?('🧿 '+_ct+'단계 수호자 격파!'):('🧿 '+_ct+'단계 결정 채굴 완료'))+'</div>';
@@ -21919,7 +21961,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.14.11';
+const APP_VER='v16.14.13';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -22747,7 +22789,7 @@ function swcGo(){
     save(); sfx('coin');
     rows+='<b>🦴 코인</b><span style="color:var(--gold2)">+'+fmt(coins)+'</span>';
   } else {
-    const ex=addExp(expTierReward(t)*n);
+    const ex=addExp(BN.mul(expTierReward(t), n));   /* v16.14.13 : 큰 숫자 안전 */
     save(); sfx('level');
     rows+='<b>📘 전사 EXP</b><span style="color:#9EE8FF">+'+fmt(ex)+'</span>';
   }
