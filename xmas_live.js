@@ -1719,13 +1719,18 @@
     if (!fxOn()) return;   /* v16.14.2 : ✨ 전투 이펙트 OFF → 성탄 눈·눈보라 오라 등 화면 이펙트도 끔 */
     var x = xmasState();
     if (x.eq && x.eq.aura) { try { drawBlizzardBack(ctx, V, t); } catch (e) {} }
-    if (evMode() === 'xmas') drawSnowLayer(ctx, V, t, false);   /* 눈은 성탄제 때만 (산 오라는 언제나 보인다) */
+    if (isWinter()) {   /* 얼음빛 : 하늘과 바닥에 옅은 파란 기운 */
+      var g = ctx.createLinearGradient(0, 0, 0, V.H);
+      g.addColorStop(0, 'rgba(120,190,255,0.22)'); g.addColorStop(0.5, 'rgba(160,210,255,0.04)'); g.addColorStop(1, 'rgba(200,235,255,0.26)');
+      ctx.save(); ctx.fillStyle = g; ctx.fillRect(0, 0, V.W, V.H); ctx.restore();
+    }
+    if (evMode() === 'xmas' || isWinter()) drawSnowLayer(ctx, V, t, false);   /* 눈은 성탄제·한겨울 때 (산 오라는 언제나 보인다) */
   };
   X.drawFront = function (ctx, V, t) {
     if (!fxOn()) return;   /* v16.14.2 : ✨ 전투 이펙트 OFF → 성탄 눈·눈보라 오라 등 화면 이펙트도 끔 */
     var x = xmasState();
     if (x.eq && x.eq.aura) { try { drawBlizzardFront(ctx, V, t); } catch (e) {} }
-    if (evMode() === 'xmas') drawSnowLayer(ctx, V, t, true);
+    if (evMode() === 'xmas' || isWinter()) drawSnowLayer(ctx, V, t, true);
   };
   X.drawAfterHero = function (ctx, V, t) {
     if (nyHeroActive()) { try { drawHanbokHero(ctx, V, t); } catch (e) {} }   /* 🧧 한복 무사 스킨 — 기본 전사 대신 표시 */
@@ -1820,15 +1825,21 @@
   var EVENT_END = new Date('2026-12-31T23:59:59+09:00').getTime();
   /* v16.14.2 : EVENT_END 이후에는 신규 눈꽃 드랍·교환소 신규 구매만 막는다.
      이미 구매·보유한 아이템·스킨·캠프 스킨은 그대로 유지되고 계속 착용·해제할 수 있다. */
-  function eventEnded() { return Date.now() > EVENT_END; }
+  function isWinter() { return evMode() === 'winter'; }   /* v16.17.0 : ❄️ 한겨울 행사 */
+  var WINTER_END = new Date('2027-01-31T23:59:59+09:00').getTime();
+  function eventEnded() { return !isWinter() && Date.now() > EVENT_END; }
+  /* 겨울 행사에서는 한정 상품을 팔지 않는다 · 구매 횟수는 x.wbuy 에 따로 센다 (성탄제 기록 x.buy 는 그대로) */
+  function winterHidden(it) { return isWinter() && it.badge === '한정'; }
+  function buyBox(x) { if (!isWinter()) return x.buy; if (!x.wbuy || typeof x.wbuy !== 'object') x.wbuy = {}; return x.wbuy; }
+  function shopName(it) { return (isWinter() && it.id === 'runebox') ? '눈꽃 룬 상자' : it.n; }
   function eventLeftTxt() {
-    var d = EVENT_END - Date.now();
+    var d = (isWinter() ? WINTER_END : EVENT_END) - Date.now();
     if (d <= 0) return '종료';
     var day = Math.floor(d / 86400000), hr = Math.floor((d % 86400000) / 3600000);
     return 'D-' + day + ' · ' + hr + '시간';
   }
   function shopCardHTML(it) {
-    var x = xmasState(), cnt = x.buy[it.id] || 0;
+    var x = xmasState(), cnt = buyBox(x)[it.id] || 0;
     var sold = it.lim > 0 && cnt >= it.lim;
     var owned = (it.kind === 'skin' || it.kind === 'aura' || it.kind === 'pet' || it.kind === 'turret' || it.kind === 'camp') && !!x.own[it.id];
     var eq = false;
@@ -1847,7 +1858,7 @@
     if (owned) h += '<span class="xmEvCnt">보유</span>';
     else if (it.lim > 1) h += '<span class="xmEvCnt">' + cnt + '/' + it.lim + '</span>';
     h += '<div class="xmEvIc' + (itImg ? ' pic' : '') + '">' + (itImg ? '<img src="' + itImg + '" alt="" draggable="false">' : icHtml) + '</div>' +
-      '<div class="xmEvN">' + it.n + '</div>' +
+      '<div class="xmEvN">' + shopName(it) + '</div>' +
       '<div class="xmEvD">' + it.d + '</div>' +
       '<div class="xmEvC"><i>❄️</i>' + comma(it.cost) + '</div>';
     if (owned) {
@@ -1878,8 +1889,8 @@
     h += '<div class="xmEvHero">' +
       '<div class="xmEvSnowRow">' + snowBankSVG('xmEvSnow', 26, 4.1, 1.15) + '</div>' +
       '<div class="xmEvTop">' +
-        '<span class="xmEvBadge">🎄</span>' +
-        '<div class="xmEvTt"><b>태고의 성탄제</b><em>12월 한정 · 눈꽃 코인으로 크리스마스 보상 교환</em></div>' +
+        '<span class="xmEvBadge">' + (isWinter() ? '❄️' : '🎄') + '</span>' +
+        '<div class="xmEvTt">' + (isWinter() ? '<b>한겨울 행사</b><em>1월 31일까지 · 눈꽃 코인으로 성장 재료 교환</em>' : '<b>태고의 성탄제</b><em>12월 한정 · 눈꽃 코인으로 크리스마스 보상 교환</em>') + '</div>' +
         '<span class="xmEvTchip"><b>남은 시간</b><u>⏳ ' + eventLeftTxt() + '</u></span>' +
       '</div>' +
       '<div class="xmEvCoinRow">' +
@@ -1888,18 +1899,18 @@
           '<span>⚔️ 일반 사냥 <b>(10%) +1</b></span><span>👑 보스 처치 <b>(10%) +10</b></span>' +
         '</div>' +
       '</div>' +
-      '<div class="xmEvRule"><i>❄️</i><span><b>눈꽃 코인 획득</b> — 일반 사냥 · 보스 처치에서 모아 <b>한정 보상</b>과 교환! <em style="font-style:normal;color:#9FE6FF">(' + evEquipLine() + ')</em></span></div>' +
+      '<div class="xmEvRule"><i>❄️</i><span><b>눈꽃 코인 획득</b> — 일반 사냥 · 보스 처치에서 모아 ' + (isWinter() ? '<b>성장 재료</b>와' : '<b>한정 보상</b>과') + ' 교환! <em style="font-style:normal;color:#9FE6FF">(' + evEquipLine() + ')</em></span></div>' +
     '</div>';
     if (eventEnded()) {
       h += '<div class="xmEvRule" id="xmEvEnded" style="border-color:rgba(255,150,120,.55);background:rgba(120,30,20,.28)"><i>🎄</i><span><b>성탄제 이벤트가 종료되었어요</b> — 새 눈꽃 코인 획득과 신규 교환은 종료되었습니다. <em style="font-style:normal;color:#FFD0B8">이미 보유한 아이템·스킨·캠프 스킨은 그대로 유지되며 계속 착용·해제할 수 있어요.</em></span></div>';
     }
-    h += '<div class="xmEvSec"><b>🛒 크리스마스 교환소</b><em>' + (eventEnded() ? '🎄 이벤트 종료' : '❄️ 눈꽃 코인으로 교환') + '</em></div>';
+    h += '<div class="xmEvSec"><b>🛒 ' + (isWinter() ? '눈꽃' : '크리스마스') + ' 교환소</b><em>' + (eventEnded() ? '🎄 이벤트 종료' : '❄️ 눈꽃 코인으로 교환') + '</em></div>';
     h += '<div class="xmEvShop">';
-    XSHOP.forEach(function (it) { h += shopCardHTML(it); });
+    XSHOP.forEach(function (it) { if (!winterHidden(it)) h += shopCardHTML(it); });
     h += '</div>';
     h += '<div class="xmEvNote">' + (eventEnded()
       ? '🎄 성탄제 이벤트가 종료되어 더 이상 눈꽃 코인을 모으거나 새로 교환할 수 없어요. 보유한 아이템·스킨은 그대로 남아 계속 착용·해제할 수 있어요!'
-      : '※ 눈꽃 코인은 성탄제 기간이 끝나면 소멸해요. 한정 상품은 기간 중 1회 교환!') + '</div>';
+      : (isWinter() ? '※ 성탄제에서 남은 눈꽃 코인도 여기서 쓸 수 있어요. 1월 31일까지!' : '※ 눈꽃 코인은 성탄제 기간이 끝나면 소멸해요. 한정 상품은 기간 중 1회 교환!')) + '</div>';
     return h;
   }
   var XEV = X.event = { open: false, popState: null, popTimer: null };
@@ -1944,13 +1955,13 @@
     try { bo.scrollTop = st; } catch (e) {}
   }
   X.openEvent = function () {
-    if (evMode() !== 'xmas') { X.openNewYearEvent(); return; }   /* 🧧 1월 1일부터는 신년제 교환소 */
+    if (evMode() !== 'xmas' && !isWinter()) { X.openNewYearEvent(); return; }   /* 🧧 1월 1일부터는 신년제 교환소 · 1/15부터 한겨울 */
     var c = C(); if (!c) return;
     var wrap = $('bsWrap'); if (!wrap) return;
-    try { c.openSheet('🎄 태고의 성탄제', '<div id="xmEvRoot"></div>'); } catch (e) { wrap.hidden = false; }
+    try { c.openSheet(isWinter() ? '❄️ 한겨울 행사' : '🎄 태고의 성탄제', '<div id="xmEvRoot"></div>'); } catch (e) { wrap.hidden = false; }
     wrap.classList.remove('xmSheetRune', 'xmSheetNy');
     wrap.classList.add('xmSheetEv');
-    var ti = $('bsTitle'); if (ti) ti.innerHTML = '<span class="xmEvTitle">🎄 태고의 성탄제</span>';
+    var ti = $('bsTitle'); if (ti) ti.innerHTML = '<span class="xmEvTitle">' + (isWinter() ? '❄️ 한겨울 행사' : '🎄 태고의 성탄제') + '</span>';
     var bo = $('bsBody'); if (bo) { bo.innerHTML = eventHTML(); try { bo.scrollTop = 0; } catch (e) {} }
     XEV.open = true; RU.isOpen = false;
     evPopHide();
@@ -1958,9 +1969,9 @@
   };
   X.evBuy = function (id) {
     var it = findShop(id), x = xmasState(), s = S();
-    if (!it || !s) return false;
+    if (!it || !s || winterHidden(it)) return false;
     if (eventEnded()) { evPop('🎄 성탄제 이벤트가 종료되어 새로 교환할 수 없어요!', 2.0); return false; }
-    var cnt = x.buy[id] || 0;
+    var box = buyBox(x), cnt = box[id] || 0;
     if (it.kind === 'camp' && x.own.camp) { evPop('이미 보유 중인 캠프 스킨이에요!', 1.4); return false; }
     if (it.lim > 0 && cnt >= it.lim) { evPop('이미 교환 한도만큼 받았어요!', 1.4); return false; }
     if (x.coins < it.cost) { evPop('❄️ 눈꽃 코인이 부족해요!', 1.4); return false; }
@@ -1972,7 +1983,7 @@
       var ownedIds = Object.keys(s.skill.owned || {}).filter(function (k) { return s.skill.owned[k] && _lvOf(k) < _lvMax; });
       if (!ownedIds.length) { evPop('✨ 이미 보유한 모든 스킬이 MAX 레벨이에요!', 1.6); return false; }
     }
-    x.coins -= it.cost; x.buy[id] = cnt + 1;
+    x.coins -= it.cost; box[id] = cnt + 1;
     if (it.kind === 'skin') { x.own[id] = true; x.eq.skin = id; x.eq.skydragon = false; }   /* 🎅 썰매 산타 구매 시 🐉 황금 청룡 자동 해제(택1) */
     else if (it.kind === 'aura') { x.own.aura = true; x.eq.aura = true; }
     else if (it.kind === 'pet') {
@@ -1996,7 +2007,7 @@
       /* 🔮 성탄 룬 상자 — 눈꽃으로 룬 1개 랜덤 소환 (기존 룬 확률·등급 그대로, 중복이면 Lv.UP) */
       var o = rollOne(), gr = runeGrant(o.t, o.g);
       var rgc = RG[clamp(o.g, 0, 5)].c;
-      popTxt = '🔮 <b>성탄 룬 상자</b> → <span style="color:' + rgc + ';font-weight:800">' + RG[o.g].n + ' ' + RT[o.t].n + ' Lv.' + gr.lv + '</span> (' + effectText(o.t, o.g, gr.lv) + ')' + (gr.up ? ' <b style="color:#FFD25A">★ Lv.UP!</b>' : '!') + ' <em>❄️ -' + comma(it.cost) + '</em>';
+      popTxt = '🔮 <b>' + shopName(it) + '</b> → <span style="color:' + rgc + ';font-weight:800">' + RG[o.g].n + ' ' + RT[o.t].n + ' Lv.' + gr.lv + '</span> (' + effectText(o.t, o.g, gr.lv) + ')' + (gr.up ? ' <b style="color:#FFD25A">★ Lv.UP!</b>' : '!') + ' <em>❄️ -' + comma(it.cost) + '</em>';
       extraDelay = 2.1;
       refreshMainPanelIfNeeded();
     }
@@ -4339,7 +4350,7 @@
   function evMode() {
     if (window.__TAGO_TEST__ && window.__NY_PREVIEW) return window.__NY_PREVIEW;
     var n = Date.now();
-    return n < NY_START ? 'xmas' : (n < NY_END ? 'newyear' : 'none');
+    return n < NY_START ? 'xmas' : (n < NY_END ? 'newyear' : (n < new Date('2027-01-31T23:59:59+09:00').getTime() ? 'winter' : 'none'));
   }
   function isNy() { return evMode() === 'newyear'; }
   function nyEnded() { return evMode() !== 'newyear'; }
@@ -4510,13 +4521,15 @@
   function applyEvTheme() {
     var ny = isNy();
     var md = evMode(); _evNow = md;
-    try { document.body.classList.toggle('ny-theme', ny); document.body.classList.toggle('ev-none', md === 'none'); } catch (e) {}
+    try { document.body.classList.toggle('ny-theme', ny); document.body.classList.toggle('ev-none', md === 'none'); document.body.classList.toggle('ev-winter', md === 'winter');
+      if (md === 'winter' && !document.getElementById('winterCss')) { var st = document.createElement('style'); st.id = 'winterCss'; st.textContent = 'body.ev-winter .xmGarlandHud, body.ev-winter .xmGarlandSheet, body.ev-winter .xmHolly{ display:none !important; }'; document.head.appendChild(st); } } catch (e) {}
     try { ensureNyDecor(); } catch (e) {}
     try {
       var ev = $('btnEvent');
       if (ev) {
         ev.setAttribute('data-xm', '1');
         if (ny) { ev.setAttribute('aria-label', '태고의 신년제 이벤트'); ev.innerHTML = '🧧 이벤트<i class="dot" id="evtDot"></i>'; }
+        else if (md === 'winter') { ev.setAttribute('aria-label', '한겨울 행사'); ev.innerHTML = '❄️ 이벤트<i class="dot" id="evtDot"></i>'; }
         else if (md === 'none') { ev.setAttribute('aria-label', '이벤트'); ev.innerHTML = '🎁 이벤트<i class="dot" id="evtDot"></i>'; }
         else { ev.setAttribute('aria-label', '태고의 성탄제 이벤트'); ev.innerHTML = '🎄 이벤트<i class="dot" id="evtDot"></i>'; }
       }
@@ -4783,7 +4796,7 @@
     try { bo.scrollTop = st; } catch (e) {}
   }
   X.openNewYearEvent = function () {
-    if (evMode() === 'xmas') { X.openEvent(); return; }   /* v16.16.1 : 1월 1일 전에는 성탄제 창 */
+    if (evMode() === 'xmas' || evMode() === 'winter') { X.openEvent(); return; }   /* v16.16.1 : 1월 1일 전에는 성탄제 창 */
     var c = C(); if (!c) return;
     var wrap = $('bsWrap'); if (!wrap) return;
     try { c.openSheet('🧧 태고의 신년제', '<div id="nyEvRoot"></div>'); } catch (e) { wrap.hidden = false; }
