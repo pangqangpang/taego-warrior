@@ -3908,7 +3908,7 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 @media (prefers-reduced-motion:reduce){#panel .skCard::after,#panel .skCard.maxed .gradeTag{animation:none}}
 body.perf-lite #panel .skCard::after{animation:none;display:none}
 </style>
-<link rel="stylesheet" href="xmas_live.css?v=161600">
+<link rel="stylesheet" href="xmas_live.css?v=161601">
 <style id="v161216-clean">
 /* v16.12.16 : 전투 화면을 가리는 배너·토스트·레벨업 팝업을 컴팩트·반투명·짧게 정리 */
 #arena #toast{top:15.5%;font:700 13px Pretendard,sans-serif;opacity:.94;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 12px rgba(255,150,60,.35)}
@@ -7288,7 +7288,7 @@ function b2Note(){
       '<div style="margin:0 0 7px">🦴 <b style="color:#FFD98A">골드와 📘 경험치</b>가 끊기지 않고 계속 들어와요.</div>'+
       '<div style="margin:0 0 7px">⚔️ 강화하면 몬스터가 <b style="color:#FFD98A">바로 빨리</b> 잡혀요.</div>'+
       '<div style="margin:0 0 7px">🔱 숫자가 <b style="color:#FFD98A">만 · 억 · 조</b>로 작아졌어요. 몬스터도 똑같이 작아져서 <b>약해진 게 아니에요!</b></div>'+
-      '<div style="margin:0 0 10px">🏆 특별 스테이지 선물과 칭호, 🧧 1월 1일 신년제도 있어요.</div>'+
+      '<div style="margin:0 0 10px">🏆 특별 스테이지 선물과 칭호도 있어요.</div>'+
       '<div style="margin:0 0 10px"><b style="color:#9BE29B">그대로예요 :</b> 스테이지 · 문명 · 레벨 · 강화 레벨 · 장비 · 유물 · 펫 · 다이아 · 던전 단계</div>'+
       '<div style="margin:0 0 14px">🎁 우편함에 선물이 있어요. 먼저 <b style="color:#FFD98A">강화 → MAX</b> 를 눌러 보세요!</div>'+
       '<button type="button" style="display:block;width:100%;min-height:46px;border:0;border-radius:13px;background:linear-gradient(180deg,#F8D487,#C9973F);color:#2A1B08;font:800 15.5px Pretendard,sans-serif;cursor:pointer">확인했어요</button></div>';
@@ -22682,7 +22682,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.16.0';
+const APP_VER='v16.16.1';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -26292,7 +26292,7 @@ const PATCH_V16137={
 const PATCH_V16160={
   v:'v16.16.0 대개편',
   date:'2026-12-25',
-  sum:'🦴 골드 · 📘 경험치 넉넉하게 · ⚔️ 강화하면 바로 빨라지는 전투 · 🏆 특별 스테이지 보상과 칭호 · 🧧 신년제 1월 1일!',
+  sum:'🦴 골드 · 📘 경험치 넉넉하게 · ⚔️ 강화하면 바로 빨라지는 전투 · 🏆 특별 스테이지 보상과 칭호!',
   sections:[
     {ic:'🦴', t:'골드 · 경험치', items:[
       '어느 스테이지에서든 <b>강화와 레벨업이 끊기지 않고</b> 이어집니다. 뒤쪽 스테이지에서 코인이나 레벨이 멈추던 문제를 뿌리부터 고쳤습니다.',
@@ -26313,8 +26313,7 @@ const PATCH_V16160={
       '이미 지나온 특별 스테이지의 선물도 <b>한 번에</b> 보내 드렸습니다. 칭호는 랭킹에 표시됩니다.',
       '<b>문명 발전 다이아</b>를 크게 올렸고 (2문명 1,400 · 10문명 4,600 · 16문명 7,000 …), 이미 발전하신 만큼의 차액도 우편으로 보내 드렸습니다.'
     ]},
-    {ic:'🧧', t:'태고의 신년제', items:[
-      '<b>1월 1일 0시</b>에 자동으로 시작해 1월 14일까지 열립니다. 복주머니를 모아 한복 무사 · 해돋이 기와집 · 황금 청룡 · 아기 붉은 양과 바꾸세요!',
+    {ic:'🎄', t:'성탄제 · 애완동물', items:[
       '성탄제 ❄️ 교환소는 12월 31일까지입니다. 남은 코인을 잊지 말고 써 주세요.',
       '애완동물을 풀어 놓는 <b>마당</b>이 생겼습니다 (5마리까지 장착).'
     ]},
@@ -27612,13 +27611,19 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.16.1 : 먼저 받은 대개편 안내 우편의 글만 새 글로 바꾼다 (보상·받음 표시는 그대로) */
+  M.items.forEach(function(it){
+    if(it && it.pnId==='v16160' && String(it.m||'').indexOf('신년제')>=0){
+      it.m='골드 · 경험치 넉넉하게 · 강화하면 바로 빨라지는 전투 · 🏆 특별 스테이지 보상과 칭호!'; it.pn=PATCH_V16160; changed=true;
+    }
+  });
   /* v16.15.0 : 숫자 단위 정리 · 새 밸런스 */
   if(M.v16160_patch!=='v16160'){
     M.v16160_patch='v16160';
     const has150=M.items.some(function(it){ return it.pnId==='v16160'; });
     if(!has150){
       mailAdd({mark:'🔱', kind:'patch', t:'🔱 v16.16.0 대개편 안내', pn:PATCH_V16160, pnId:'v16160',
-        m:'골드 · 경험치 넉넉하게 · 강화하면 바로 빨라지는 전투 · 🏆 특별 스테이지 보상과 칭호 · 🧧 1월 1일 신년제!', rw:{g:3000, tk:3}, days:3650});
+        m:'골드 · 경험치 넉넉하게 · 강화하면 바로 빨라지는 전투 · 🏆 특별 스테이지 보상과 칭호!', rw:{g:3000, tk:3}, days:3650});
       later(.9,function(){ toast('📬 v16.16.0 대개편 우편이 도착했어요!'); });
     }
     changed=true;
@@ -30668,6 +30673,6 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
-<script src="xmas_live.js?v=161600"></script>
+<script src="xmas_live.js?v=161601"></script>
 </body>
 </html>
