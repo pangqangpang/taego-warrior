@@ -556,6 +556,12 @@
   };
   var HATCH_ORDER = ['mammoth', 'trike', 'fang', 'fox', 'bear'];   /* 알 부화 5종 (이로치 5종도 이 기준) */
   var PET_ORDER = ['mammoth', 'trike', 'fang', 'fox', 'bear', 'sheep'];
+  /* v16.16.1 : 신년제가 시작되기 전에는 🐑 을 도감·안내에서 숨긴다 (이미 가진 사람에게는 보인다) */
+  function sheepShown(m) {
+    if (m && m.pets && m.pets.sheep) return true;
+    try { return window.__NEWYEAR__.mode() !== 'xmas'; } catch (e) { return false; }
+  }
+  function dexTotal(m) { return sheepShown(m) ? PET_ORDER.length : PET_ORDER.length - 1; }
   var MAX_EQ = 5;   /* 동시 장착 최대 5마리 (6번째 한정 양과 교체 운용) */
   var LIMITED_GRADE = { id: 'limited', ko: '2027 한정', cls: 'rar-limited', col: '#E88A7A' };
 
@@ -864,7 +870,7 @@
       '<div class="mpProbShinyTop"><span>✨ 이로치</span><b>0.01%</b><em>동물당 1회 한정 · 5종</em></div>' +
       '<div class="mpProbShinyTx">보유 시 <b>+1 스테이지 등반 확률 +20%</b>/마리 · 현재 <b>' + shN + '/5 (+' + (shN * SHINY_BONUS) + '%)</b></div>' +
       '</div>';
-    h += '<div class="mpProbNote">🐑 아기 붉은 양은 <b>2027 한정</b> · 신년제 교환소 1회 한정 — 알 부화 풀 제외 · 이로치 없음</div>';
+    if (sheepShown(m)) h += '<div class="mpProbNote">🐑 아기 붉은 양은 <b>2027 한정</b> · 신년제 교환소 1회 한정 — 알 부화 풀 제외 · 이로치 없음</div>';
     h += '</section>';
     return h;
   }
@@ -904,10 +910,11 @@
 
   function dexHTML(m) {
     var sid = m.sel, ownN = ownedCount(m), shN = shinyCount(m), eqN = eqCount(m);
-    var h = '<div class="mpDexHead"><h4><span class="mpMark"></span>미니 애완동물 도감 <small>' + ownN + ' / 6</small> <small class="mpDexEq">장착 ' + eqN + ' / ' + MAX_EQ + '</small> <em class="mpDexShiny">✨ 이로치 ' + shN + ' / 5</em></h4><span class="more">탭해서 장착/해제</span></div>';
+    var h = '<div class="mpDexHead"><h4><span class="mpMark"></span>미니 애완동물 도감 <small>' + ownN + ' / ' + dexTotal(m) + '</small> <small class="mpDexEq">장착 ' + eqN + ' / ' + MAX_EQ + '</small> <em class="mpDexShiny">✨ 이로치 ' + shN + ' / 5</em></h4><span class="more">탭해서 장착/해제</span></div>';
     h += '<div class="mpDex">';
     for (var i = 0; i < PET_ORDER.length; i++) {
       var id = PET_ORDER[i], P = PETS[id], p = m.pets[id];
+      if (id === 'sheep' && !sheepShown(m)) continue;
       var sel = (id === sid), eqd = !!(m.eq && m.eq[id]), sh = !!m.shiny[id] && !P.limited, G = GRADE_OF[id];
       h += '<button type="button" class="mpTile g-' + G.id + (sel ? ' sel' : '') + (p ? '' : ' lock') + (eqd ? ' eq' : '') + (sh ? ' shiny' : '') + '" data-mpact="sel" data-p="' + id + '" aria-label="' + (sh ? '이로치 ' : '') + P.name + (p ? ' Lv.' + p.lv + (eqd ? ' 장착 중' : ' 미장착') : ' 미보유') + '">' +
         (sh ? '<span class="mpTileShiny">✨</span>' : '') +
@@ -992,7 +999,7 @@
     h += '<div class="mpTabs">' +
       '<button type="button" class="mpTab" data-mpact="toPet">🐉 전투 펫</button>' +
       '<button type="button" class="mpTab on" aria-pressed="true">🥚 애완동물</button>' +
-      '<span class="mpOwn">보유 <b>' + ownN + '</b>/6 · 장착 <b>' + eqN + '</b>/' + MAX_EQ + '</span>' +
+      '<span class="mpOwn">보유 <b>' + ownN + '</b>/' + dexTotal(m) + ' · 장착 <b>' + eqN + '</b>/' + MAX_EQ + '</span>' +
       '<span class="mpOwn mpOwnShiny">✨ <b>' + shN + '</b>/5</span></div>';
     h += yardHTML(m);
     h += '<div class="mpSecHead"><h3><span class="mpMark"></span>부화 슬롯 <small>2칸</small></h3><small>알을 넣으면 2시간 뒤 부화!</small></div>';
@@ -2094,6 +2101,11 @@
     { id: 'hanbokpet',   grpNm: '🐾 펫 스킨',                  ic: '🧧', img: HB_DRAGON_ART[5].a, nm: '🧧 한복 펫 스킨', ds: '드래곤·불사조 착용 펫에 맞춰 한복 외형 적용' }
     /* v16.13.16 : 🐑 아기 붉은 양은 스킨이 아니라 🥚 애완동물 탭의 6번째 한정 애완동물로 이동 — 스킨 창에서 제거 */
   ];
+  /* v16.16.1 : 시작 전인 신년제 스킨은 숨긴다. 끝난 이벤트의 스킨은 상점 버튼 대신 '이벤트 종료' */
+  function skinShown(it) {
+    if (it.id === 'petdefault' || !findNyShop(it.id)) return true;
+    return evMode() !== 'xmas' || !!nyState().own[it.id];
+  }
   function skinCellHTML(it) {
     var x = xmasState(), y = nyState();
     var isDef = (it.id === 'petdefault');
@@ -2115,6 +2127,9 @@
       var btnTxt = isDef ? (eq ? '✓ 기본' : '착용') : (eq ? '해제' : '착용');
       h += '<small>' + subTxt + '</small></div>';
       h += '<button class="skEqBtn' + (eq ? ' on' : '') + '" data-xmact="skinToggle" data-id="' + it.id + '">' + btnTxt + '</button>';
+    } else if (shopIt && (isNyShop ? nyEnded() : evMode() !== 'xmas')) {
+      h += '<small>미보유 · ' + (isNyShop ? '🧧 태고의 신년제' : '🎄 태고의 성탄제') + '가 끝나 지금은 얻을 수 없어요</small></div>';
+      h += '<span class="skLockBtn">🔒</span>';
     } else if (shopIt) {
       /* v16.13.7 : 미구매 잠금 스킨 — 구매 필요 안내 + 이벤트 교환소 바로가기 (v16.13.15 : 신년제 분기) */
       h += '<small>미보유 · 구매 필요 — ' + shopLbl + '</small></div>';
@@ -2128,16 +2143,18 @@
   }
   function skinSheetHTML() {
     var x = xmasState(), y = nyState();
-    var ownN = 0, totN = 0; SKIN_ITEMS.forEach(function (it) { if (it.id === 'petdefault') return; totN++; if (x.own[it.id] || y.own[it.id]) ownN++; });
+    var ownN = 0, totN = 0; SKIN_ITEMS.forEach(function (it) { if (it.id === 'petdefault' || !skinShown(it)) return; totN++; if (x.own[it.id] || y.own[it.id]) ownN++; });
     var h = '<div class="skSheet">';
     h += '<div class="skHead"><div class="skHL"><span class="skHIc">🎭</span><div><b>스킨</b><em>보유 스킨 ' + ownN + ' / ' + totN + ' · 탭해서 착용·해제</em></div></div>' +
       '<button class="skClose" data-xmact="skinClose" aria-label="닫기">✕</button></div>';
     var lastGrp = '';
     SKIN_ITEMS.forEach(function (it) {
+      if (!skinShown(it)) return;
       if (it.grpNm !== lastGrp) { lastGrp = it.grpNm; h += '<div class="skGrp">' + it.grpNm + '</div>'; }
       h += skinCellHTML(it);
     });
-    h += '<div class="skFoot">🎄 한정 스킨은 <b>태고의 성탄제</b> ❄️ · 🧧 <b>태고의 신년제</b> 🧧 교환소에서 코인으로 얻을 수 있어요.<br>🏠 산타 오두막 ↔ 해돋이 기와집 · 🦌 루돌프 ↔ 🏮 등롱 포탑 · 🛷 <b>썰매 산타</b> ↔ 🐉 <b>황금 청룡</b>은 서로 택1로 착용·해제돼요.<br>🐾 <b>기본</b> · 🎅 <b>산타 펫 스킨</b> · 🧧 <b>한복 펫 스킨</b>은 서로 택1로 착용·해제돼요.<br>🛷 썰매 산타 · 🐉 황금 청룡은 전사 외형이 아니라 하늘을 나는 연출이에요(☁️ 하늘 스킨 칸 · 공격력 +8%).</div>';
+    if (!SKIN_ITEMS.some(function (it) { return !!findNyShop(it.id) && skinShown(it); })) h += '<div class="skFoot">🎄 한정 스킨은 <b>태고의 성탄제</b> ❄️ 교환소에서 코인으로 얻을 수 있어요.<br>🐾 <b>기본</b> · 🎅 <b>산타 펫 스킨</b>은 서로 택1로 착용·해제돼요.<br>🛷 썰매 산타는 전사 외형이 아니라 하늘을 나는 연출이에요(☁️ 하늘 스킨 칸 · 공격력 +8%).</div>';
+    else h += '<div class="skFoot">🎄 한정 스킨은 <b>태고의 성탄제</b> ❄️ · 🧧 <b>태고의 신년제</b> 🧧 교환소에서 코인으로 얻을 수 있어요.<br>🏠 산타 오두막 ↔ 해돋이 기와집 · 🦌 루돌프 ↔ 🏮 등롱 포탑 · 🛷 <b>썰매 산타</b> ↔ 🐉 <b>황금 청룡</b>은 서로 택1로 착용·해제돼요.<br>🐾 <b>기본</b> · 🎅 <b>산타 펫 스킨</b> · 🧧 <b>한복 펫 스킨</b>은 서로 택1로 착용·해제돼요.<br>🛷 썰매 산타 · 🐉 황금 청룡은 전사 외형이 아니라 하늘을 나는 연출이에요(☁️ 하늘 스킨 칸 · 공격력 +8%).</div>';
     h += '</div>';
     return h;
   }
@@ -4766,6 +4783,7 @@
     try { bo.scrollTop = st; } catch (e) {}
   }
   X.openNewYearEvent = function () {
+    if (evMode() === 'xmas') { X.openEvent(); return; }   /* v16.16.1 : 1월 1일 전에는 성탄제 창 */
     var c = C(); if (!c) return;
     var wrap = $('bsWrap'); if (!wrap) return;
     try { c.openSheet('🧧 태고의 신년제', '<div id="nyEvRoot"></div>'); } catch (e) { wrap.hidden = false; }
