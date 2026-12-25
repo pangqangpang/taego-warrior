@@ -1356,3 +1356,115 @@ html body #bsWrap.xmSheetExpd #bs{
 
 /* 📅 신년제가 끝난 뒤(1/15~) : 눈·전구·홍등 장식 없이 평소 화면 */
 body.ev-none .xmDecor{ display:none !important; }
+
+/* ════════════════════════════════════════════════════════════════════
+   🌌 v16.18.0 : 오로라 정령 축제 (2027-01-15 ~ 01-31)
+   · 그림 주소는 xmas_live.js 의 auArtCss() 가 한 번만 넣는다 · 움직이는 CSS 없음 (발열 0)
+   ════════════════════════════════════════════════════════════════════ */
+.auOrb{ display:inline-block; width:15px; height:15px; background:center/contain no-repeat; vertical-align:-3px; flex:0 0 auto; }
+
+/* ① 위·아래 바 : 남색 밤하늘 + 위쪽에 번지는 오로라 빛 */
+#sheet .auDecor{ display:none; }
+html body.au-theme #hud .xmDecor, html body.au-theme #sheet .xmDecor{ display:none !important; }
+html body.au-theme #hud{
+  background:
+    radial-gradient(46% 120% at 16% -34%,rgba(92,255,206,.60),transparent 72%),
+    radial-gradient(42% 120% at 54% -44%,rgba(158,112,255,.62),transparent 72%),
+    radial-gradient(36% 110% at 88% -34%,rgba(84,214,255,.52),transparent 72%),
+    linear-gradient(180deg,#101C48 0%,#0B1434 60%,#080E26 100%) !important;
+  border-bottom:1px solid rgba(116,232,214,.42) !important;
+}
+html body.au-theme #hud .chip{ background:linear-gradient(180deg,rgba(22,36,84,.94),rgba(10,18,48,.96)) !important; border-color:#3F6FA6 !important; color:#E2F2FF !important; }
+html body.au-theme #hud .chip>b{ color:#F2FAFF !important; }
+html body.au-theme #hud .ib{ background:linear-gradient(180deg,#1C2E66 0%,#111C46 58%,#0B1330 100%) !important; border-color:#3F6FA6 !important; }
+html body.au-theme #hud .ib .lb{ color:#BFD8F2 !important; }
+html body.au-theme #sheet{ background-image:linear-gradient(180deg,#111C46 0%,#0C1534 40%,#080E24 100%) !important; border-top:1px solid rgba(116,232,214,.45) !important; }
+html body.au-theme #sheet .auDecor{ display:block; position:absolute; left:0; right:0; top:-9px; height:26px; pointer-events:none; z-index:6; }
+.auCr{ position:absolute; top:0; width:32px; height:25px; }
+.auCr svg{ display:block; width:100%; height:100%; }
+.auCr.is-l{ left:7px; } .auCr.is-r{ right:7px; transform:scaleX(-1); }
+@media (min-width:900px) and (orientation:landscape){ html body.au-theme #sheet .auDecor{ display:none; } }   /* 가로 화면은 시트가 옆에 있다 */
+html body.au-theme #tabs{ background:linear-gradient(180deg,#101B42 0%,#0B1330 55%,#080E22 100%) !important; }
+html body.au-theme #tabs .tab{ color:#AFC6E6 !important; }
+html body.au-theme #tabs .tab.on{ background:linear-gradient(180deg,#C6FFF0,#63DCC4 56%,#3C9FC0) !important; border-color:#E4FFF8 !important; color:#06223A !important; }
+html body.au-theme #tabs .tab.on::after{ background:linear-gradient(90deg,#7CFFD8,#A88BFF) !important; }
+html body.au-theme .tg:not(.tgTestTool){ background:linear-gradient(180deg,rgba(24,38,88,.92),rgba(10,17,46,.92)) !important; border-color:#4C7DB4 !important; color:#E2F2FF !important; }
+
+/* ② 교환소 창 */
+html body #bsWrap.xmSheetAu #bs{ background:linear-gradient(180deg,#111C48 0%,#0B1434 40%,#080D22 100%) !important; border-color:#4C86B8 !important; }
+html body #bsWrap.xmSheetAu .bsHead{ background:none !important; border-bottom:1px solid rgba(126,200,240,.22) !important; }
+html body #bsWrap.xmSheetAu .bsHead .x{ background:#22367A !important; border-color:#4C86B8 !important; color:#EAF6FF !important; }
+html body #bsWrap.xmSheetAu .grip{ background:#5A86B8 !important; }
+#bsWrap.xmSheetAu .bsHead h2{ color:#EAF6FF !important; font-weight:800; }
+.auEv{ color:#E6F2FF; font-family:Pretendard,sans-serif; -webkit-text-size-adjust:100%; }
+.auEv b, .auEv em, .auEv span, .auEv u, .auEv i{ font-style:normal; text-decoration:none; }
+.auBan{ position:relative; width:100%; box-sizing:border-box; min-height:128px; aspect-ratio:1080/440; border-radius:16px; overflow:hidden; background:#0E1B45 38% center/cover no-repeat; }
+.auBan::after{ content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(6,12,34,0) 48%,rgba(6,12,34,.66) 78%); }
+.auLeft{ position:absolute; z-index:1; left:9px; top:9px; padding:4px 9px; border-radius:99px; background:rgba(6,12,34,.72); font-weight:700; font-size:11px; line-height:1.3; color:#C9FFF0; white-space:nowrap; }
+.auTt{ position:absolute; z-index:1; right:14px; top:50%; transform:translateY(-50%); text-align:right; }
+.auTt b{ display:block; font-weight:900; font-size:22px; line-height:1.18; letter-spacing:-.5px; color:#FFFFFF; text-shadow:0 1px 0 #0A1636,0 2px 10px rgba(6,12,34,.95); }
+.auTt em{ display:block; margin-top:6px; font-weight:600; font-size:11px; line-height:1.4; color:#D3F6EC; text-shadow:0 1px 4px rgba(6,12,34,.95); }
+.auWal{ display:flex; align-items:center; gap:12px; margin-top:8px; padding:11px 13px; border-radius:14px; background:#16255A; }
+.auWalN{ display:flex; align-items:center; gap:9px; flex:0 0 auto; }
+.auWalN .auOrb{ width:38px; height:38px; }
+.auWalN em{ display:block; font-weight:600; font-size:11px; line-height:1.3; color:#A9C6E8; white-space:nowrap; }
+.auWalN b{ display:block; font-weight:800; font-size:22px; line-height:1.15; letter-spacing:-.4px; color:#FFFFFF; font-variant-numeric:tabular-nums; }
+.auHow{ flex:1 1 auto; min-width:0; padding-left:12px; border-left:1px solid rgba(150,200,250,.22); }
+.auHow span{ display:flex; justify-content:space-between; gap:6px; font-weight:500; font-size:10.5px; line-height:1.65; color:#A9C6E8; white-space:nowrap; }
+.auHow b{ font-weight:700; color:#D7FFF4; }
+.auEnd{ margin-top:8px; padding:10px 13px; border-radius:12px; background:#1C2D68; font-weight:600; font-size:12px; line-height:1.5; word-break:keep-all; }
+.auSec{ display:flex; align-items:baseline; gap:8px; margin:16px 2px 8px; }
+.auSec b{ font-weight:800; font-size:15px; color:#FFFFFF; }
+.auSec em{ font-weight:500; font-size:11px; color:#A9C6E8; }
+.auGrid{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.auCard{ position:relative; display:flex; flex-direction:column; padding:10px; border-radius:14px; background:#16255A; min-width:0; }
+.auCard.is-big{ grid-column:1/-1; flex-direction:row; align-items:center; gap:14px; padding:12px 14px; background:linear-gradient(110deg,#1B4A6A 0%,#2A3A86 58%,#3E3590 100%); }
+.auPic{ position:relative; height:92px; display:grid; place-items:center; }
+.auPic::before{ content:''; position:absolute; left:50%; bottom:2px; width:74%; height:16px; transform:translateX(-50%); border-radius:50%; background:radial-gradient(closest-side,rgba(110,245,214,.42),rgba(110,245,214,0)); }
+.auPic i{ position:relative; display:block; width:100%; height:100%; background:center bottom/contain no-repeat; }
+.auCard.is-big .auPic{ flex:0 0 118px; height:138px; }
+.auTx{ min-width:0; margin-top:8px; }
+.auCard.is-big .auTx{ flex:1 1 auto; margin-top:0; }
+.auTag{ display:block; font-weight:700; font-size:10.5px; line-height:1.3; color:#86EFD8; }
+.auTx>b{ display:block; margin-top:1px; font-weight:800; font-size:14px; line-height:1.3; color:#FFFFFF; word-break:keep-all; }
+.auCard.is-big .auTx>b{ font-size:19px; }
+.auTx>span{ display:block; margin-top:1px; font-weight:500; font-size:11.5px; line-height:1.4; color:#C0D6F0; word-break:keep-all; }
+.auBtn{ display:flex; align-items:center; justify-content:center; gap:5px; width:100%; min-height:40px; margin-top:9px; padding:0 8px; border:0; border-radius:11px;
+  background:linear-gradient(180deg,#A6FBE4,#4FD3BE); color:#06253A; font:800 13px/1 Pretendard,sans-serif; white-space:nowrap; -webkit-tap-highlight-color:transparent; }
+.auBtn b{ font-weight:800; font-size:14px; font-variant-numeric:tabular-nums; }
+.auBtn .auOrb{ width:17px; height:17px; vertical-align:0; }
+.auBtn:active{ transform:translateY(1px); filter:brightness(.94); }
+.auBtn.is-no{ background:#33467F; color:#C2D4F0; }
+.auBtn.is-alt{ background:#2C4290; color:#EAF4FF; }
+.auBtn.is-alt.is-on{ background:#22356F; color:#BFD4F2; }
+.auBtn.is-done{ background:none; color:#8FA8CC; font-weight:700; }
+.auState{ position:absolute; right:9px; top:9px; padding:3px 8px; border-radius:99px; background:#2C4290; font-weight:700; font-size:10.5px; line-height:1.3; color:#DCEBFF; }
+.auState.is-on{ background:#7CF0D6; color:#06253A; }
+.auList{ display:grid; grid-template-columns:minmax(0,1fr); border-radius:14px; background:#111D49; overflow:hidden; }
+.auRow{ display:flex; align-items:center; gap:10px; min-height:56px; padding:7px 10px 7px 12px; }
+.auRow+.auRow{ border-top:1px solid rgba(150,200,250,.12); }
+.auRowIc{ flex:0 0 32px; height:32px; display:grid; place-items:center; font-size:22px; line-height:1; }
+.auRowIc svg{ width:32px; height:32px; display:block; }
+.auRowTx{ flex:1 1 auto; min-width:0; }
+.auRowTx b{ display:block; font-weight:700; font-size:13px; line-height:1.35; color:#FFFFFF; word-break:keep-all; }
+.auRowTx span{ display:block; font-weight:500; font-size:11px; line-height:1.4; color:#A9C6E8; word-break:keep-all; }
+.auRowTx em{ color:#D7FFF4; }
+.auRow .auBtn{ flex:0 0 78px; width:78px; margin:0; }
+.auNote{ margin:10px 4px 2px; font-weight:500; font-size:11px; line-height:1.5; color:#A9C6E8; }
+.auCard.xmEvFocus{ animation:auFocus 1s ease-out 2; }
+@keyframes auFocus{ 0%,100%{ box-shadow:0 0 0 0 rgba(124,240,214,0); } 40%{ box-shadow:0 0 0 3px rgba(124,240,214,.9); } }
+#bsWrap.xmSheetAu .xmEvPop{ white-space:normal; width:max-content; max-width:calc(100% - 32px); text-align:center; word-break:keep-all; padding:11px 16px; border:0; border-radius:14px;
+  background:#EFFFFA; color:#0A2140; font:700 13px/1.45 Pretendard,sans-serif; box-shadow:0 8px 24px rgba(2,6,20,.6); }
+#bsWrap.xmSheetAu .xmEvPop b{ font-weight:800; }
+#bsWrap.xmSheetAu .xmEvPop em{ margin:0; font-weight:600; color:#1D6F78; }
+@media (min-width:520px){
+  .auTt b{ font-size:32px; } .auTt em{ font-size:14px; margin-top:9px; } .auTt{ right:26px; }
+  .auHow span{ font-size:12px; } .auCard.is-big .auPic{ flex-basis:160px; height:176px; } .auPic{ height:118px; }
+  .auCard.is-big .auBtn{ max-width:250px; }
+  .auList{ grid-template-columns:repeat(2,minmax(0,1fr)); } .auRow+.auRow{ border-top:0; } .auRow{ box-shadow:0 -1px 0 rgba(150,200,250,.12); }
+}
+
+/* ③ 애완동물 창 : 아기 흰 늑대 */
+.mpPill.rar-aurora{ background:linear-gradient(180deg,#7FE7D0,#4B6FD0); color:#06203A; border:1px solid #C9FFF0; }
+.mpTile.g-aurora{ border-color:#5FCFC0; background:radial-gradient(90% 90% at 50% 44%,#1C3A58 0%,#101C38 100%); }
+.mpDex.four{ grid-template-columns:repeat(4,1fr); }

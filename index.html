@@ -3908,7 +3908,7 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 @media (prefers-reduced-motion:reduce){#panel .skCard::after,#panel .skCard.maxed .gradeTag{animation:none}}
 body.perf-lite #panel .skCard::after{animation:none;display:none}
 </style>
-<link rel="stylesheet" href="xmas_live.css?v=161601">
+<link rel="stylesheet" href="xmas_live.css?v=161800">
 <style id="v161216-clean">
 /* v16.12.16 : 전투 화면을 가리는 배너·토스트·레벨업 팝업을 컴팩트·반투명·짧게 정리 */
 #arena #toast{top:15.5%;font:700 13px Pretendard,sans-serif;opacity:.94;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 12px rgba(255,150,60,.35)}
@@ -18205,7 +18205,7 @@ let _bgSoftKey='', _bgSoftT=-9;
 function drawBGCached(t){
   try{
     const W=Math.max(1,Math.round(V.W)), H=Math.max(1,Math.round(V.H));
-    const key=W+'x'+H+'|'+themeOf(S.stage).id+'|'+v42RoundOf(S.stage)+'|'+BGDPR+'|'+Math.round(V.GY);   /* v16.12.7 : 회차 색조 캐시 구분 */
+    const key=W+'x'+H+'|'+themeOf(S.stage).id+'|'+v42RoundOf(S.stage)+'|'+BGDPR+'|'+Math.round(V.GY)+((window.__XMAS&&__XMAS.nightKey)?__XMAS.nightKey():'');   /* v16.12.7 : 회차 색조 캐시 구분 · v16.18.0 : 오로라 밤하늘 */
     if(!_bgCv){
       _bgCv=document.createElement('canvas');
       _bgG=_bgCv.getContext('2d');
@@ -18231,8 +18231,10 @@ function drawBGCached(t){
     if(!_bgSoftStore.ok || _bgSoftKey!==key || t-_bgSoftT>2.2 || t<_bgSoftT){   /* v16.12.1 : 톤다운·흐림 재굽기 1초→2.2초 */
       _bgSoftKey=key; _bgSoftT=t;
       bgSoftBake(_bgCv, BGDPR, _bgSoftStore, bgUnitShade, key);
+      try{ if(_bgSoftStore.ok && window.__XMAS && __XMAS.nightBake) __XMAS.nightBake(_bgSoftStore.g, _bgSoftStore.cv.width, _bgSoftStore.cv.height, V.GY/V.H); }catch(e){}   /* v16.18.0 : 🌌 오로라 정령 축제 밤하늘 */
     }
-    const _src=(_bgSoftStore.ok && _bgSoftStore.cv)?_bgSoftStore.cv:_bgCv;
+    let _src=(_bgSoftStore.ok && _bgSoftStore.cv)?_bgSoftStore.cv:_bgCv;
+    try{ if(window.__XMAS && __XMAS.skyOver) _src=__XMAS.skyOver(_src,V,t,_bgSoftKey+'@'+_bgSoftT)||_src; }catch(e){}   /* v16.18.0 : 🌌 배경에 오로라를 얹은 한 장 */
     /* v16.11.4 : drawImage 인수 8개(sx,sy,sw,sh,dx,dy,dw,dh) 규격으로 고친다.
        예전 6개짜리 호출은 브라우저가 'Overload resolution failed' 로 거부해,
        캐시가 있어도 매 프레임 drawBG 만 다시 그려지고 있었다(캐시 blit 실패). */
@@ -19500,7 +19502,7 @@ function updateHUD(){
   const mu=mailUnread();
   const mDot=$('mailDot'); if(mDot) mDot.classList.toggle('on', mu>0);
   const mBtn=$('btnMail'); if(mBtn) mBtn.classList.toggle('alert', mu>0);
-  const er=evtReadyN();
+  const er=(window.__XMAS&&__XMAS.eventReadyN)?__XMAS.eventReadyN():evtReadyN();   /* v16.18.0 : 이제 열 수 없는 옛 이벤트 때문에 빨간 점이 꺼지지 않던 문제 */
   const eDot=$('evtDot'); if(eDot) eDot.classList.toggle('on', er>0);
   const eBtn=$('btnEvent'); if(eBtn) eBtn.classList.toggle('alert', er>0);
   /* v16.14.12 : 🥚 알 부화 완료 → 우측 🐉 펫 버튼 빨간 점 (부화하면 사라짐) */
@@ -20931,7 +20933,7 @@ function openSheet(title, html, keepScroll){
   try{ if(V127_PS && V127_PS.on) v127ClosePetSheet(); }catch(e){}   /* v16.16.0 : 펫 창이 위에 남아 새 창의 버튼을 가리지 않게 */
   try{ const bsEl=$('bs'); if(bsEl) bsEl.classList.remove('grMode'); }catch(e){}   /* v16.13.8 : 다른 시트는 기본 레이아웃으로 */
   try{ if(window.__XMAS && window.__XMAS.evPopReset) window.__XMAS.evPopReset(); }catch(e){}   /* v16.13.8 : 이벤트 토스트가 다른 시트 위에 남지 않게 */
-  try{ wrap.classList.remove('xmSheetEv','xmSheetRune','xmSheetNy'); }catch(e){}
+  try{ wrap.classList.remove('xmSheetEv','xmSheetRune','xmSheetNy','xmSheetAu'); }catch(e){}
   /* 같은 시트를 다시 그릴 때(보상 수령·새로고침)는 스크롤 위치를 그대로 유지한다 */
   const sameOpen=!!(sheetOpen && !wrap.hidden && ttl && String(ttl.textContent||'')===(title||''));
   const prev=(keepScroll||sameOpen)? (body.scrollTop||0) : 0;
@@ -22682,7 +22684,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.16.1';
+const APP_VER='v16.18.0';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -30673,6 +30675,6 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
-<script src="xmas_live.js?v=161601"></script>
+<script src="xmas_live.js?v=161800"></script>
 </body>
 </html>
