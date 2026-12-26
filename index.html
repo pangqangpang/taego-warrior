@@ -7638,7 +7638,10 @@ function load(){
     return _o;
   }catch(e){ backupCorruptSave(raw,'v2'); return null; }
 }
+/* v16.16.2 : 우편 '모두 받기' 동안에만 잠깐 true — 끝나면 반드시 false 로 되돌리고 한 번 저장한다 (mailClaimAll) */
+var saveHold=false;
 function save(){
+  if(saveHold) return;
   let pend=undefined, has=false;
   try{
     /* v16.14.4 : 미수령 오프라인 보상(S.offBase)이 있는 동안에는 기준 시각(S.t)을 새로 찍지 않는다.
@@ -24044,7 +24047,7 @@ function bind(){
     'legbuy','legreset','patch','pnclose','dstart','dsweep','tierchg','tierdown','evolve','rate','offline','rtab',
     'rkrefresh','wclaim','ach','achall','dayclaim','savex','saveload','savesel','logout','acclink','algo','review',
     'reviewclaim','cloudsync','cfcowrite','cfload','lccLoad','lccOverwrite','opentitle','openday','netretry','tutorial','again','mergemini','bestgear','gdone','snd',
-    'opt','skineq','skinbuy','sleep','speed','autotog','opencodex','cxtab','ml','mldel','mltab','mlall','evm','evtab',
+    'opt','skineq','skinbuy','sleep','speed','autotog','opencodex','cxtab','ml','mldel','mltab','mlall','mlmore','evm','evtab',
     'evall','evbuy','evt','openevt','stgjump','stggoto','stgstep','stgbest','stgblk','stgera','sbmove','qtab',
     'setmail','setcodex','setrank','setquest','setday'];
   const bs=$('bsBody');
@@ -24266,7 +24269,8 @@ function bind(){
     else if(act==='ml'){ mailClaim(b.getAttribute('data-id')); }
     else if(act==='mldel'){ if(e && e.stopPropagation) e.stopPropagation(); if(mailDel(b.getAttribute('data-id'))){ sfx('tap'); renderMail(true); } }
     else if(act==='mldelall'){ if(e && e.stopPropagation) e.stopPropagation(); mailDelClaimed(); }
-    else if(act==='mltab'){ mailTab=(b.getAttribute('data-v')==='patch')?'patch':'box'; renderMail(true); sfx('tap'); }
+    else if(act==='mltab'){ mailTab=(b.getAttribute('data-v')==='patch')?'patch':'box'; mailShow=MAIL_PAGE; renderMail(true); sfx('tap'); }
+    else if(act==='mlmore'){ mailShow+=MAIL_PAGE; renderMail(true); sfx('tap'); }
     else if(act==='mlall'){ mailClaimAll(b.getAttribute('data-v')||null); }
     else if(act==='evm'){ evtClaimMission(b.getAttribute('data-id')); }
     else if(act==='evtab'){ evtTab=(['track','miss','shop'].indexOf(b.getAttribute('data-v'))>=0)?b.getAttribute('data-v'):'track'; renderEvent(true); }
@@ -25646,6 +25650,7 @@ function mailAdd(o){
   if(o.pnId) it.pnId=o.pnId;
   if(o.amid) it.amid=String(o.amid);   /* v16.12.4 : 운영자 우편 원본 id — 받기 기록(/admin_mail_claims)용 */
   M.items.push(it);
+  if(it.kind==='promo') mailPackPromo();   /* v16.16.2 */
   /* v16.4.4 : 자동 삭제는 '이미 받은 일반 우편'만. 📋 업데이트 내역과 아직 받지 않은 우편은
      사용자가 직접 🗑 를 누르기 전까지 절대 사라지지 않는다. */
   if(M.items.length>MAIL_KEEP+8){
@@ -25657,6 +25662,44 @@ function mailAdd(o){
   }
   save();
   return it;
+}
+/* v16.16.2 : 승급전을 오래 돌리면 우편이 수백~수천 통 쌓여 '모두 받기'에서 멈추고 튕기던 문제
+   · 아직 안 받은 승급전 우편은 한 통으로 모은다 — 다이아는 하나도 빠짐없이 더하고, 기한은 가장 늦은 날짜로
+   · 이미 받은 승급전 우편은 최근 5통만 남긴다
+   · 기한이 지난 우편 · 다른 종류의 우편 · 다이아 말고 다른 보상이 든 우편은 건드리지 않는다 */
+function mailOnlyDia(r){
+  r=r||{};
+  for(const k in r) if(k!=='g' && r[k]) return false;
+  const g=Number(r.g||0);
+  return isFinite(g) && g>=0;
+}
+function mailPackPromo(){
+  const M=mailState(), L=M.items, KEEP=5, rest=[];
+  let top=null, id=0, sum=0, cnt=0, n=0, until=0, never=false, old=0;
+  for(let i=L.length-1;i>=0;i--){
+    const it=L[i];
+    let stay=true;
+    if(it && it.kind==='promo'){
+      if(it.claimed) stay=(++old<=KEEP);
+      else if(mailAlive(it) && mailOnlyDia(it.rw)){
+        n++; id=it.id;
+        sum+=Math.floor(Number((it.rw||{}).g||0));
+        cnt+=Math.max(1,Math.floor(Number(it.cnt)||1));
+        if(it.until) until=Math.max(until,Number(it.until)||0); else never=true;
+        if(!top) top=it;
+        else { stay=false; it.claimed=true; }   /* 합쳐진 우편은 두 번 받을 수 없게 표시하고 목록에서 뺀다 */
+      }
+    }
+    if(stay) rest.push(it);
+  }
+  if(rest.length===L.length) return false;
+  if(n>1){
+    top.id=id;   /* 우편함을 열어 둔 채로 합쳐져도 '받기' 버튼이 그대로 듣게 먼저 온 우편 번호를 쓴다 */
+    top.rw={g:sum}; top.cnt=cnt; top.until=never?0:until;
+    top.m=String(top.m||'').split('<br>📦')[0]+'<br>📦 승급전 선물 <b>'+comma(cnt)+'번</b> 몫을 한 통에 모았어요!';
+  }
+  M.items=rest.reverse();
+  return true;
 }
 function mailUnread(){
   const M=mailState(); let n=0;
@@ -25729,7 +25772,7 @@ function adminClaimReport(it){
       .then(function(){ return true; }).catch(function(){ return false; });
   }catch(e){ return Promise.resolve(false); }
 }
-function mailGrant(it){
+function mailGrant(it, batch){
   const r=it.rw||{};
   const got=[];
   /* v16.5.4 : 💎 다이아 한 줄로 합산 표기 (실제 지급은 그대로) */
@@ -25754,6 +25797,8 @@ function mailGrant(it){
       else { S.skin.own[r.skin]=true; got.push('🎭 '+skinById(r.skin).n); }
     }catch(e){}
   }
+  /* v16.16.2 : 모두 받기 — 저장은 다 받은 뒤 한 번만. 다이아만 든 우편은 능력치가 그대로라 계산도 건너뛴다 */
+  if(batch){ if(!mailOnlyDia(r)) recalc(); return got; }
   recalc(); save();
   return got;
 }
@@ -27941,16 +27986,22 @@ function mailClaim(id){
 function mailClaimAll(tabOnly){
   const M=mailState();
   let n=0, got=[];
-  for(let i=0;i<M.items.length;i++){
-    const it=M.items[i];
-    if(it.claimed || !mailAlive(it)) continue;
-    if(tabOnly && mailTabOf(it)!==tabOnly) continue;   /* v16.4.6 : 탭별 모두 받기 */
-    it.claimed=true; it.claimedAt=nowMs();
-    got=got.concat(mailGrant(it)); n++;
-    try{ adminClaimReport(it); }catch(e){}   /* v16.12.4 : 운영자 우편이면 수령 기록 전송 */
-  }
+  /* v16.4.6 : 탭별 모두 받기 */
+  const list=M.items.filter(function(it){ return it && !it.claimed && mailAlive(it) && !(tabOnly && mailTabOf(it)!==tabOnly); });
+  /* v16.16.2 : 1통마다 게임 전체를 저장하던 것을, 다 받은 뒤 한 번만 저장한다 (우편이 많으면 멈추고 튕기던 원인) */
+  saveHold=true;
+  try{
+    for(let i=0;i<list.length;i++){
+      const it=list[i];
+      if(it.claimed) continue;
+      it.claimed=true; it.claimedAt=nowMs();
+      const g=mailGrant(it,true); n++;
+      if(got.length<4) got=got.concat(g);
+      try{ adminClaimReport(it); }catch(e){}   /* v16.12.4 : 운영자 우편이면 수령 기록 전송 */
+    }
+  } finally { saveHold=false; }
   if(!n){ toast('받을 우편이 없어요'); return 0; }
-  save(); pulseChip('chipGem'); sfx('level');
+  recalc(); save(); pulseChip('chipGem'); sfx('level');
   toast('📬 우편 '+n+'통 수령 · '+got.slice(0,4).join(' · '));
   if(isMailOpen()) renderMail(true); else buildPanel();
   updateHUD();
@@ -28043,6 +28094,8 @@ function mailAgo(ms){
 }
 /* v16 : 우편함 — ① 일반 우편(보상) ② 업데이트(패치노트) 탭 분리, 받은 우편은 삭제 가능 */
 let mailTab='box';
+const MAIL_PAGE=50;         /* v16.16.2 : 우편함은 50통씩만 그린다 */
+let mailShow=MAIL_PAGE;
 function mailDel(id){
   const M=mailState();
   for(let i=0;i<M.items.length;i++){
@@ -28074,6 +28127,7 @@ function mailDelClaimed(){
   renderMail(true);
 }
 function renderMail(keep){
+  if(!keep) mailShow=MAIL_PAGE;
   const M=mailState();
   const all=M.items.slice().reverse();
   /* v16.4.6 : 업데이트 우편은 무조건 '업데이트' 탭 — kind 가 없던 옛 선물도 제목으로 분류한다 */
@@ -28101,7 +28155,8 @@ function renderMail(keep){
     openSheet('📬 우편함', h, keep);
     return;
   }
-  for(let i=0;i<items.length;i++){
+  const shown=Math.min(items.length,mailShow);
+  for(let i=0;i<shown;i++){
     const it=items[i];
     const dead=!mailAlive(it);
     const cls=it.claimed?'claimed':(dead?'claimed':'unread');
@@ -28119,6 +28174,7 @@ function renderMail(keep){
         (isPN? '' : '<button class="mlGo" data-act="mldel" data-id="'+it.id+'" aria-label="우편 삭제" style="margin-left:4px;background:transparent !important;border:1.5px solid var(--line);color:var(--muted)">🗑</button>')+
         '</div>';
   }
+  if(items.length>shown) h+='<button class="bigBtn small" data-act="mlmore">▼ 더 보기 ('+comma(items.length-shown)+'통 남음)</button>';
   if(mailTab!=='patch') h+='<div style="display:flex;gap:6px;margin:8px 0 2px">'+
      '<button class="bigBtn small" data-act="mldelall" style="flex:1">🗑 받은 우편 모두 삭제</button></div>';
   h+='<div class="hint">'+(mailTab==='patch'?'업데이트 소식은 여기 모여 있어요.':'우편은 <b>7~30일</b> 뒤 사라져요. 받은 우편은 🗑 로 지울 수 있어요.')+'</div>';
@@ -28129,7 +28185,8 @@ function mailBootCheck(){
   /* v16.4.6 : 업데이트 선물은 모두 '업데이트' 탭으로 — 일반 우편함에는 두지 않는다.
      kind 가 없이 "v14 업데이트 축하 선물" 처럼 제목만으로 들어온 옛 우편도 여기서 잡아 옮깁니다.
      동시에 업데이트 우편에서는 코인(뼈) 보상을 전부 뗀다. */
-  let moved=false;
+  let moved=mailPackPromo();   /* v16.16.2 : 이미 쌓여 있던 승급전 우편도 한 통으로 */
+  if(moved){ try{ if(isMailOpen()) renderMail(true); }catch(e){} }
   for(let i=0;i<M.items.length;i++){
     const it=M.items[i];
     if(!it) continue;
