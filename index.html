@@ -3908,7 +3908,7 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 @media (prefers-reduced-motion:reduce){#panel .skCard::after,#panel .skCard.maxed .gradeTag{animation:none}}
 body.perf-lite #panel .skCard::after{animation:none;display:none}
 </style>
-<link rel="stylesheet" href="xmas_live.css?v=161601">
+<link rel="stylesheet" href="xmas_live.css?v=161900">
 <style id="v161216-clean">
 /* v16.12.16 : 전투 화면을 가리는 배너·토스트·레벨업 팝업을 컴팩트·반투명·짧게 정리 */
 #arena #toast{top:15.5%;font:700 13px Pretendard,sans-serif;opacity:.94;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 12px rgba(255,150,60,.35)}
@@ -5764,6 +5764,255 @@ const MISSIONS=[
   {id:'dun',  name:'던전 도전',    mark:'🗿', base:1,  grow:1.2,  gem:207},
   {id:'tower',name:'시련의 탑 등반',mark:'🗼', base:1,  grow:1.3,  gem:213}
 ];
+/* ══════════════════════════════════════════════════════════════════════════
+   ⛏️ v16.19.0 : 태고 발굴장 — 흙판에서 화석을 찾아 공룡 뼈대를 완성하는 상시 콘텐츠
+   · 규칙과 저장은 모두 여기에 있고, 그림과 화면(dig_live.js)은 발굴장을 처음 열 때만 불러온다
+   · S.dig = { day:마지막으로 곡괭이를 받은 날, pick:곡괭이, boss:오늘 보스로 받은 수, mis:오늘 미션으로 받은 표시,
+               id:지금 복원하는 공룡, nu:아직 뽑기 화면을 안 봄, half:끝낸 판 수, lv:{공룡:레벨}, total:끝낸 판 합계,
+               b:흙판 25칸(글자), o:열린 칸(숫자 하나), seen:첫 화면을 봄, vis:마지막으로 연 날 }
+     (빈 목록을 쓰지 않는다 → 클라우드에 저장했다가 불러와도 모양이 그대로다)
+   · 날짜는 휴대폰 시계가 아니라 서버 시각(한국 시간)으로 센다 → 휴대폰 날짜를 바꿔도 곡괭이가 더 나오지 않는다
+   · 숫자를 바꿀 때는 DIG 만 고치면 된다
+   ══════════════════════════════════════════════════════════════════════════ */
+const DIG={
+  open:Date.parse('2027-01-15T00:00:00+09:00'),   /* 이 시각 전에는 버튼도 저장도 만들지 않는다 */
+  daily:10, cap:30, bossMax:5,                    /* 곡괭이 : 하루 10개 · 최대 30개 · 보스로 하루 5개 (일일 미션은 하나당 하루 1개) */
+  parts:2,                                        /* 판 2번 = 공룡 한 마리 */
+  gem:100, boardGem:1000, dinoGem:5000,           /* 다이아 : 한 칸 · 판 완성 · 공룡 완성 */
+  coinSec:600,                                    /* 코인 칸 = 10분치 */
+  orb:20,                                         /* 오로라 축제 때 한 칸마다 정령 구슬 */
+  lv1:3, lvUp:1                                   /* 능력 : Lv.1 +3% · 한 레벨마다 +1% (제한 없음) */
+};
+const DIG_DINO=[
+  {id:'trike',   n:'트리케라톱스',     k:'coin', t:'코인 획득'},
+  {id:'ptera',   n:'프테라노돈',       k:'exp',  t:'경험치 획득'},
+  {id:'stego',   n:'스테고사우루스',   k:'cdmg', t:'치명타 피해'},
+  {id:'brachio', n:'브라키오사우루스', k:'boss', t:'보스 피해'},
+  {id:'trex',    n:'티라노사우루스',   k:'atk',  t:'공격력'}
+];
+/* ── 서버 시각 : 게임이 올라가 있는 서버에 작은 파일의 '머리글'만 물어보면 지금 시각을 알려 준다 ── */
+const DIGT={ok:false, dev:false, srv:0, at:0, busy:false, fail:0, tryAt:-1e12, cbs:[]};
+function digPerf(){ return (window.performance&&performance.now)?performance.now():Date.now(); }
+function digOff(){ return (window.__TAGO_TEST__ && S && S.dig) ? (Number(S.dig.off)||0)*864e5 : 0; }   /* 시험판의 '하루 지나기' 전용 */
+function digNow(){ return DIGT.ok ? DIGT.srv+(digPerf()-DIGT.at)+digOff() : 0; }                       /* 서버 시각을 모르면 0 */
+function digDay(ms){ try{ return new Date(ms+9*36e5).toISOString().slice(0,10); }catch(e){ return ''; } }   /* 한국 날짜 */
+function digDayN(k){ const p=String(k).split('-'); return Date.UTC(+p[0],(+p[1]||1)-1,+p[2]||1)/864e5; }
+function digSync(cb){
+  if(cb) DIGT.cbs.push(cb);
+  if(DIGT.busy) return;
+  DIGT.busy=true; DIGT.tryAt=digPerf();
+  const done=function(ms,dev){
+    DIGT.busy=false;
+    if(ms>0){ DIGT.srv=ms; DIGT.at=digPerf(); DIGT.ok=true; DIGT.dev=!!dev; DIGT.fail=0; } else DIGT.fail++;
+    const c=DIGT.cbs.splice(0);
+    for(let i=0;i<c.length;i++){ try{ c[i](ms>0); }catch(e){} }
+  };
+  const miss=function(){
+    /* 서버 시각을 알려 주지 않는 곳에서만 휴대폰 시계를 쓴다. 인터넷이 끊긴 것이면 주지 않고 기다린다 */
+    let on=true; try{ on=navigator.onLine!==false; }catch(e){}
+    if(on && (window.__TAGO_TEST__ || location.protocol==='file:' || (DIGT.fail>=3 && typeof NET!=='undefined' && NET.ok))) done(Date.now(), true);
+    else done(0);
+  };
+  try{
+    const x=new XMLHttpRequest();
+    x.open('HEAD', 'manifest.json?t='+Date.now(), true);
+    x.timeout=9000;
+    x.onload=function(){ let ms=0; try{ ms=Date.parse(x.getResponseHeader('Date')||'')||0; }catch(e){} if(ms>16e11) done(ms); else done(Date.now(), true); };
+    x.onerror=miss; x.ontimeout=miss;
+    x.send();
+  }catch(e){ miss(); }
+}
+function digOpen(){ return !!window.__TAGO_TEST__ || (digNow()||Date.now())>=DIG.open; }
+/* ── 흙판 : 화석 셋(4·3·2칸) + 코인 4 + 다이아 3 + 빈 흙 9, 화석 한 칸은 처음부터 보인다 ── */
+const DIG_CH={A:14, B:13, C:12, '1':1, '2':2, '0':0};
+function digRi(n){ return Math.floor(Math.random()*n); }
+function digMake(){
+  const c=[], bone=[]; for(let i=0;i<25;i++) c.push('0');
+  [[4,'A'],[3,'B'],[2,'C']].forEach(function(f){
+    for(;;){
+      const L=f[0], h=Math.random()<.5, x=digRi(h?6-L:5), y=digRi(h?5:6-L), a=[];
+      for(let i=0;i<L;i++) a.push(h ? y*5+x+i : (y+i)*5+x);
+      if(a.every(function(i){ return c[i]==='0'; })){ a.forEach(function(i){ c[i]=f[1]; bone.push(i); }); break; }
+    }
+  });
+  const e=[]; c.forEach(function(v,i){ if(v==='0') e.push(i); });
+  for(let i=e.length-1;i>0;i--){ const j=digRi(i+1), t=e[i]; e[i]=e[j]; e[j]=t; }
+  e.slice(0,4).forEach(function(i){ c[i]='1'; }); e.slice(4,7).forEach(function(i){ c[i]='2'; });
+  return {b:c.join(''), o:1<<bone[digRi(bone.length)]};
+}
+function digCells(b,ch){ const a=[]; for(let i=0;i<25;i++) if(b[i]===ch) a.push(i); return a; }
+function digAllOpen(b,o,ch){ return digCells(b,ch).every(function(i){ return (o>>i)&1; }); }
+function digBoardOk(b,o){
+  if(typeof b!=='string' || !/^[012ABC]{25}$/.test(b)) return false;
+  if(typeof o!=='number' || o!==Math.floor(o) || o<0 || o>=(1<<25)) return false;
+  const n={'1':4,'2':3,A:4,B:3,C:2};
+  for(const k in n) if(digCells(b,k).length!==n[k]) return false;
+  const line=['A','B','C'].every(function(k){
+    const a=digCells(b,k), d=a[1]-a[0];
+    if(d!==1 && d!==5) return false;
+    for(let i=1;i<a.length;i++) if(a[i]-a[i-1]!==d) return false;
+    return d===5 || Math.floor(a[0]/5)===Math.floor(a[a.length-1]/5);
+  });
+  return line && !(digAllOpen(b,o,'A') && digAllOpen(b,o,'B') && digAllOpen(b,o,'C'));
+}
+/* 다음 공룡 뽑기 : 방금 겹쳤고 아직 못 만난 공룡이 있으면 그중에서만 나온다 */
+function digDraw(d, dup){
+  const un=DIG_DINO.filter(function(x){ return !(d.lv && d.lv[x.id]>0); });
+  const pool=(dup && un.length) ? un : DIG_DINO;
+  d.id=pool[digRi(pool.length)].id; d.nu=1;
+}
+/* 저장 칸 : 값이 이상하면 그 부분만 안전한 값으로 고친다 */
+let _digRef=null;
+function digSt(){
+  if(!S) return null;
+  let d=S.dig;
+  if(d && d===_digRef) return d;
+  if(!d || typeof d!=='object' || Array.isArray(d)){
+    if(!digOpen()) return null;
+    d=S.dig={}; if(window.__TAGO_TEST__) d.pick=DIG.cap;
+  }
+  const n=function(v,a,b){ v=Math.floor(Number(v)); return isFinite(v)?Math.min(b,Math.max(a,v)):a; };
+  if(typeof d.day!=='string' || !/^\d{4}-\d\d-\d\d$/.test(d.day)) d.day='';
+  d.pick=n(d.pick,0,DIG.cap); d.boss=n(d.boss,0,DIG.bossMax); d.mis=n(d.mis,0,(1<<MISSIONS.length)-1);
+  d.half=n(d.half,0,DIG.parts-1); d.total=n(d.total,0,1e9); d.nu=d.nu?1:0; d.seen=d.seen?1:0;
+  const lv={}; DIG_DINO.forEach(function(x){ const q=n(d.lv && d.lv[x.id],0,1e6); if(q>0) lv[x.id]=q; }); d.lv=lv;
+  if(!DIG_DINO.some(function(x){ return x.id===d.id; })){ digDraw(d,false); d.half=0; }
+  if(!digBoardOk(d.b,d.o)){ const m=digMake(); d.b=m.b; d.o=m.o; }
+  _digRef=d;
+  return d;
+}
+/* ── 능력 : 계산(recalc)에서 쓴다. 저장을 만들거나 고치지 않는다 ── */
+function digPct(lv){ lv=Math.floor(Number(lv)||0); return lv>0 ? DIG.lv1+(Math.min(lv,1e6)-1)*DIG.lvUp : 0; }
+function digFrac(k){
+  const d=S && S.dig, lv=(d && typeof d==='object') ? d.lv : null; if(!lv || typeof lv!=='object') return 0;
+  for(let i=0;i<DIG_DINO.length;i++) if(DIG_DINO[i].k===k) return digPct(lv[DIG_DINO[i].id])/100;
+  return 0;
+}
+/* ── 곡괭이 ── */
+function digTell(kind, n){
+  try{ if(window.__DIGV__ && window.__DIGV__.on) window.__DIGV__.on(kind, n); }catch(e){}
+  digBanSync();
+  try{ updateTabDots(); }catch(e){}
+}
+function digRoll(){                                /* 새 날이면 하루 10개. 못 들어온 날 몫도 함께 (최대 30개까지) */
+  if(!digOpen()) return 0;                         /* 서버 시각으로 아직 공개 전이면 (휴대폰 날짜만 앞서 있는 경우) 아무것도 주지 않는다 */
+  const d=digSt(), ms=digNow(); if(!d || !(ms>0)) return 0;
+  const t=digDay(ms); if(!t || t===d.day) return 0;
+  if(d.day && t<d.day){ if(!DIGT.dev && digDayN(d.day)-digDayN(t)>1){ d.day=t; save(); } return 0; }   /* 저장된 날짜가 미래로 잘못 적혀 있으면 오늘로 되돌린다 (곡괭이는 주지 않는다) */
+  const was=d.pick, days=d.day ? Math.min(99, Math.max(1, Math.round(digDayN(t)-digDayN(d.day)))) : 1;
+  d.day=t; d.boss=0; d.mis=0; d.pick=Math.min(DIG.cap, was+days*DIG.daily);
+  save(); digTell('day', d.pick-was);
+  return d.pick-was;
+}
+function digTick(force){
+  try{
+    if(!S || !digOpen()) return;
+    const d=digSt(); if(!d) return;
+    const now=digPerf(), age=DIGT.ok ? now-DIGT.at : 1e12, srv=DIGT.ok ? digDay(digNow()) : '';
+    if(srv && srv>d.day && age<6e5){ digRoll(); return; }
+    if(!(force || !DIGT.ok || !d.day || digDay(Date.now()+digOff())>d.day || srv>d.day)) return;
+    if(DIGT.ok && age<(force?6e4:3e5)) return;                                                         /* 방금 확인했으면 다시 묻지 않는다 */
+    if(!force && DIGT.fail && now-DIGT.tryAt<Math.min(3e5, 15e3*Math.pow(2, Math.min(5,DIGT.fail)))) return;   /* 연결이 안 되면 점점 뜸하게 다시 묻는다 */
+    digSync(function(ok){ if(ok) digRoll(); });
+  }catch(e){}
+}
+function digGain(kind){ const d=S.dig; d.pick++; digTell(kind, 1); return 1; }
+function digBoss(){                                /* 스테이지 보스를 잡으면 +1 (하루 5개) */
+  try{ if(!digOpen()) return 0; const d=digSt(); if(!d || !d.day || d.boss>=DIG.bossMax || d.pick>=DIG.cap) return 0; d.boss++; return digGain('boss'); }catch(e){ return 0; }
+}
+function digMisLeft(id){                           /* 오늘 이 미션으로 곡괭이를 받을 수 있나 : 0 아니오 · 1 예 · 2 가득 차서 지금은 못 받음 */
+  try{
+    if(!digOpen()) return 0;
+    const d=digSt(), i=MISSIONS.findIndex(function(m){ return m.id===id; });
+    if(!d || !d.day || i<0 || ((d.mis>>i)&1)) return 0;
+    return d.pick>=DIG.cap ? 2 : 1;
+  }catch(e){ return 0; }
+}
+function digMis(id){ if(digMisLeft(id)!==1) return 0; S.dig.mis|=1<<MISSIONS.findIndex(function(m){ return m.id===id; }); return digGain('mis'); }
+function digMisN(){ let n=0, m=(S.dig && S.dig.mis)|0; while(m){ n+=m&1; m>>=1; } return n; }
+function digFest(){ try{ return !!(window.__AURORA__ && window.__AURORA__.isOn()); }catch(e){ return false; } }
+function digCoin(){ return addCoins(BN.floor(BN.mul(monCoin(S.stage), clamp(.21/b2TtkMul(S.stage), .08, .5)*DIG.coinSec*2.5))); }   /* 자리 비움 보상과 같은 계산으로 10분치 */
+/* ── 한 칸 파기 : 곡괭이 · 칸 · 보상 · 다음 판 · 다음 공룡 · 저장을 한 번에 끝낸다 (중간에 꺼져도 어긋나지 않는다) ── */
+function digHit(i){
+  const d=digSt(); i=Math.floor(Number(i));
+  if(!d || d.pick<1 || !(i>=0 && i<25) || ((d.o>>i)&1)) return null;
+  d.pick--; d.o|=1<<i;
+  const ch=d.b[i], r={i:i, c:DIG_CH[ch], orb:0, coin:0, gem:0, done:false, clear:false, id:d.id, half:d.half, up:null};
+  if(digFest()){ try{ window.__AURORA__.addOrb(DIG.orb); r.orb=DIG.orb; }catch(e){} }
+  if(ch==='1'){ try{ r.coin=digCoin(); }catch(e){} }
+  else if(ch==='2'){ r.gem=DIG.gem; addGems(DIG.gem); }
+  else if(ch!=='0'){
+    r.done=digAllOpen(d.b,d.o,ch);
+    r.clear=r.done && digAllOpen(d.b,d.o,'A') && digAllOpen(d.b,d.o,'B') && digAllOpen(d.b,d.o,'C');
+  }
+  if(r.clear){
+    d.total++; d.half++; r.gem=DIG.boardGem; addGems(DIG.boardGem);
+    if(d.half>=DIG.parts){
+      const was=d.lv[d.id]||0;
+      d.half=0; d.lv[d.id]=was+1; addGems(DIG.dinoGem);
+      r.up={id:d.id, was:was, lv:was+1};
+      digDraw(d, was>0);
+      try{ recalc(); }catch(e){}
+    }
+    const m=digMake(); d.b=m.b; d.o=m.o;
+  }
+  save();
+  return r;
+}
+/* ── 컨텐츠 탭 버튼 · 빨간 점 · 열기 ── */
+function digDot(){ try{ if(!digOpen()) return false; const d=S.dig; return !!(d && d.day && (!d.seen || (d.pick>=DIG.cap && d.vis!==d.day))); }catch(e){ return false; } }
+function digBanInner(){
+  const d=digSt(); if(!d) return '';
+  const x=DIG_DINO.find(function(q){ return q.id===d.id; }), lv=d.lv[d.id]||0;
+  const tx=(!d.seen || d.nu) ? '화석을 찾아 <b>공룡 뼈대</b> 완성' : '<b>'+x.n+'</b> '+(lv?'Lv.'+(lv+1)+' 도전 ':'')+d.half+'/'+DIG.parts;
+  const st=!d.seen ? 'NEW' : '<i class="digPk"></i>'+(d.pick>=DIG.cap ? '가득' : d.pick);
+  return '<span class="digBanIc" aria-hidden="true"></span><span class="digBanTx"><b>태고 발굴장</b><em>'+tx+'</em></span>'+
+    '<span class="digBanSt'+((!d.seen||d.pick>0)?' rdy':'')+'">'+st+'</span>';
+}
+function digBannerHTML(){
+  if(!digOpen()) return '';
+  const h=digBanInner(); return h ? '<button type="button" class="digBan" data-dig="open" aria-label="태고 발굴장 열기">'+h+'</button>' : '';
+}
+function digBanSync(){ try{ const b=document.querySelector('#panel .digBan'); if(b) b.innerHTML=digBanInner(); }catch(e){} }
+let _digLoad=false;
+function digWait(on, msg){
+  let w=document.getElementById('digWait');
+  if(!on){ if(w) w.remove(); return; }
+  if(!w){
+    w=document.createElement('div'); w.id='digWait'; w.setAttribute('role','status');
+    w.innerHTML='<div><i></i><b></b><button type="button">돌아가기</button></div>';
+    w.querySelector('button').addEventListener('click', function(){ digWait(false); });
+    document.body.appendChild(w);
+  }
+  w.querySelector('b').textContent=msg||'발굴장으로 가는 중';
+  w.classList.toggle('bad', !!msg);
+}
+function digView(){
+  if(!digOpen() || D.on) return;
+  const d=digSt(); if(!d) return;
+  if(sheetOpen){ try{ closeSheet(); }catch(e){} }
+  try{ sfx('tap'); }catch(e){}
+  if(window.__DIGV__){ window.__DIGV__.open(); return; }
+  digWait(true);
+  if(_digLoad) return;
+  _digLoad=true;
+  const s=document.createElement('script'); s.src='dig_live.js?v=161900'; s.async=true;
+  s.onload=function(){ _digLoad=false; if(!window.__DIGV__){ digWait(true,'발굴장을 열지 못했어요'); return; } if(document.getElementById('digWait')){ window.__DIGV__.open(); digWait(false); } };
+  s.onerror=function(){ _digLoad=false; s.remove(); if(document.getElementById('digWait')) digWait(true,'인터넷이 약해서 불러오지 못했어요'); };
+  document.body.appendChild(s);
+}
+function digCovered(){ return !!(window.__DIGV__ && window.__DIGV__.cover); }   /* 발굴장이 화면을 다 가리면 전투는 계산만 하고 그리지 않는다 */
+function digClose(){ try{ if(window.__DIGV__ && window.__DIGV__.shown) window.__DIGV__.close(); }catch(e){} }
+function digBoot(){
+  if(window.__DIGC__) return;
+  window.__DIGC__={ DIG:DIG, DINO:DIG_DINO, CH:DIG_CH, st:digSt, hit:digHit, pct:digPct, tick:digTick, sync:digSync, roll:digRoll, boss:digBoss, mis:digMis, misN:digMisN, misAll:MISSIONS.length,
+    fest:digFest, open:digOpen, make:digMake, ok:digBoardOk, draw:digDraw, view:digView, ban:digBanSync,
+    time:function(){ return {ok:DIGT.ok, dev:DIGT.dev, fail:DIGT.fail, now:digNow(), day:DIGT.ok?digDay(digNow()):''}; } };
+  document.addEventListener('click', function(e){ const b=e.target && e.target.closest ? e.target.closest('[data-dig="open"]') : null; if(b) digView(); });
+  setTimeout(function(){ digTick(true); }, 1800);
+  setInterval(function(){ if(!document.hidden) digTick(false); }, 20000);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) digTick(true); });
+}
 /* ── 문명 발전 : 20문명 · 초기화 없음 (0~14 순서 보존 → 기존 세이브의 시대 번호 유지)
    · 발전 조건은 스테이지 하나가 아니라 '스테이지 + 전사 레벨 + 공격/체력 강화 + 포탑/캠프 + 코인' 복합 조건 ── */
 /* v16.4 : 스테이지 상한 — 7,000 → 200,000 (챕터·테마·난이도·보상이 모두 이 값을 따른다) */
@@ -7527,6 +7776,7 @@ function recalc(){
   const _xm=(window.__XMAS&&__XMAS.calcBonus)?__XMAS.calcBonus():{atkPct:0,critDmgPct:0,bossPct:0,cdrPct:0,goldPct:0,skillPct:0,expPct:0};
   const b=itemBonus();
   const ab=accBonus();
+  G.digAtk=digFrac('atk'); G.digCoin=digFrac('coin'); G.digExp=digFrac('exp'); G.digCdmg=digFrac('cdmg'); G.digBoss=digFrac('boss');   /* v16.19.0 : ⛏️ 공룡 박물관 */
   const w=WEAPONS.find(function(x){ return x.id===S.weapon.eq; })||WEAPONS[0];
   G.wmul=weaponMulOf(w.id);
   G.civ=civ();
@@ -7554,7 +7804,7 @@ function recalc(){
   G.lvCrit=Math.min(20,.16*(_lvN-1));
   /* 문명이 오를수록 경험치 획든량도 영구 증가 */
   G.expMul=(typeof civExpMul==='function')?civExpMul(S.reborn.n||0):(1+.35*(S.reborn.n||0));
-  G.expMul*=(1+(_xm.expPct||0)/100);   /* 지혜의 룬 : 경험치 획득 +% */
+  G.expMul*=(1+(_xm.expPct||0)/100+G.digExp);   /* 지혜의 룬 : 경험치 획득 +% */
   G.petAtk=(typeof petAtkMul==='function')?petAtkMul():1;   /* v16.12.7 : 드래곤 펫 공격력 배율 */
   G.petPassiveAtk=1+(_xm.petAtkPct||0)/100;   /* 🔥 드래곤(산타 드래곤 스킨 포함) 착용 패시브 · 공격력 +5% */
   G.petPassiveGold=1+(_xm.petGoldPct||0)/100; /* ⚡ 천둥 불사조 착용 패시브 · 골드 획득량 +10% */
@@ -7566,7 +7816,7 @@ function recalc(){
      지금은 콘텐츠·장비·수집·펫 보너스를 모두 '더해서' 한 번만 곱한다.
      공격력 = 강화 × 무기 × 문명 × 전사 레벨 × 연구 × (1 + 나머지 보너스를 모두 더한 값) */
   G.sumC=(G.towerAtk-1)+(G.raidAtk-1)+(G.promoAtk-1)+(G.cx-1)+(G.skinAtk-1)+Math.max(0,_cpb.atk||0);                              /* 탑 · 토벌 · 승급 · 도감 · 동료 */
-  G.sumE=(b.atk||0)+(G.wOwn-1)+(G.aOwn-1)+(ab.atk||0)/100+(_xm.atkPct||0)/100+(G.petAtk-1)+(G.petPassiveAtk-1);   /* 유물 · 수집 · 장신구 · 룬 · 펫 */
+  G.sumE=(b.atk||0)+(G.wOwn-1)+(G.aOwn-1)+(ab.atk||0)/100+(_xm.atkPct||0)/100+(G.petAtk-1)+(G.petPassiveAtk-1)+G.digAtk;   /* 유물 · 수집 · 장신구 · 룬 · 펫 */
   G.sumA=Math.max(.01, 1+G.sumC+G.sumE);
   G.sumH=1+(b.hp||0)+(G.towerHp-1)+(G.cx-1)+(G.skinHp-1);
   const _atkAll=b2AtkOf(S.stats.atk)*G.wmul*G.rb*G.lvAtk*G.legAtk*G.sumA;
@@ -7607,7 +7857,7 @@ function recalc(){
   G.critRaw=rawCrit;
   G.critOver=Math.max(0, rawCrit-95);
   G.critOverDmg=G.critOver*3;
-  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100+(_xm.critDmgPct||0)/100;   /* v16.12.13 : 유물·장신구 치명타 피해 */
+  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100+(_xm.critDmgPct||0)/100+G.digCdmg;   /* v16.12.13 : 유물·장신구 치명타 피해 */
   G.buildSpd=bb.spd; G.buildCrit=bb.crit; G.buildSkill=1+bb.skill; G.buildCdr=bb.cdr; G.buildBoss=bb.boss||0;
   /* 룬 보너스 스탯 */
   G.runeAtk=_xm.atkPct||0; G.runeCritDmg=_xm.critDmgPct||0; G.runeBoss=_xm.bossPct||0; G.runeGold=_xm.goldPct||0; G.runeSkill=_xm.skillPct||0; G.runeExp=_xm.expPct||0;
@@ -7625,10 +7875,10 @@ function recalc(){
   G.compDps=G.atk*_cpb.dps;
   G.dps=G.atk*G.spdTotal*(1+G.crit/100*(G.critMul-1))+G.turretDps+G.compDps;
   /* v16.15.0 : 코인 보너스도 서로 곱하지 않고 더한 다음 문명 배율에 한 번만 곱한다 */
-  G.sumG=1+.02*(S.tower.atk||0)+.03*(S.raid.relics||0)+(b.coin||0)+(ab.coin||0)/100+(G.legCoin-1)+(G.statCoin-1)+(G.runeGold||0)/100+(G.petPassiveGold-1);
+  G.sumG=1+.02*(S.tower.atk||0)+.03*(S.raid.relics||0)+(b.coin||0)+(ab.coin||0)/100+(G.legCoin-1)+(G.statCoin-1)+(G.runeGold||0)/100+(G.petPassiveGold-1)+G.digCoin;
   G.coinMul=civCoinMul(S.reborn.n||0)*Math.max(.01,G.sumG);
   G.meatMul=1;   /* v16.12.13 : 다이아 획득 % 곱연산 전면 제거 (보상 meat 는 고정 환산만) */
-  const _cbMul=(1+(G.runeCritDmg||0)*0.0045+(G.runeBoss||0)*0.0038+(G.runeGold||0)*0.0025+(G.runeSkill||0)*0.004+(G.runeExp||0)*0.0025);
+  const _cbMul=(1+((G.runeCritDmg||0)+G.digCdmg*100)*0.0045+((G.runeBoss||0)+G.digBoss*100)*0.0038+((G.runeGold||0)+G.digCoin*100)*0.0025+(G.runeSkill||0)*0.004+((G.runeExp||0)+G.digExp*100)*0.0025);
   if((G.aE||0)===0 && (G.hE||0)===0 && G.atkLog<Math.log10(1e300) && G.maxHpLog<Math.log10(1e300)){
     G.cb=(G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1)*_cbMul;
   } else {
@@ -8241,6 +8491,7 @@ function questClaim(id){
   if(!S.miss.it[id]) S.miss.it[id]={lv:1,p:0};
   S.miss.it[id].lv=(S.miss.it[id].lv||1)+1;
   S.miss.it[id].p=0;
+  questClaim.dig=digMis(id);   /* v16.19.0 : 미션마다 하루 한 번 곡괭이 +1 */
   save(); pulseChip('chipGem'); sfx('gem');
   return rw;
 }
@@ -8730,6 +8981,7 @@ function killBoss(m){
   try{ fbMarkDirty(); netSubmit(); }catch(e){}
   R.stride=.85;
   prog('boss',1);
+  if(digBoss()) addText(V.W*.5, V.GY-182*V.S, '⛏️ 곡괭이 +1', false, '#FFE3A3');   /* v16.19.0 : 하루 5개 */
   addExp(expBoss(st));
   /* v16.1 : 보스 처치로 던전 티켓이 나오지 않는다 (티켓은 하루 6장 지급) */
   codexReg('mon', m.mid||m.kind);
@@ -8933,7 +9185,7 @@ function chainLightning(from, dmg){
     if(n>=2) break;
   }
 }
-function bossMul(){ return (1+(G.accBoss||0)/100)*(1+(G.buildBoss||0))*(1+(G.legBoss||0))*(1+(G.skinBoss||0))*(G.statBoss||1)*(1+(G.runeBoss||0)/100); }   /* v16.13.7 : 폭풍 연타 빌드 보스 추가 피해 반영 */
+function bossMul(){ return (1+(G.accBoss||0)/100)*(1+(G.buildBoss||0))*(1+(G.legBoss||0))*(1+(G.skinBoss||0))*(G.statBoss||1)*(1+(G.runeBoss||0)/100+(G.digBoss||0)); }   /* v16.13.7 : 폭풍 연타 빌드 보스 추가 피해 반영 */
 /* 치명타 배율 : 2배 치명타(슈퍼 크리)가 터지면 치명타 피해가 2배 */
 function critX(crit){
   if(!crit) return 1;
@@ -18205,7 +18457,7 @@ let _bgSoftKey='', _bgSoftT=-9;
 function drawBGCached(t){
   try{
     const W=Math.max(1,Math.round(V.W)), H=Math.max(1,Math.round(V.H));
-    const key=W+'x'+H+'|'+themeOf(S.stage).id+'|'+v42RoundOf(S.stage)+'|'+BGDPR+'|'+Math.round(V.GY);   /* v16.12.7 : 회차 색조 캐시 구분 */
+    const key=W+'x'+H+'|'+themeOf(S.stage).id+'|'+v42RoundOf(S.stage)+'|'+BGDPR+'|'+Math.round(V.GY)+((window.__XMAS&&__XMAS.nightKey)?__XMAS.nightKey():'');   /* v16.12.7 : 회차 색조 캐시 구분 · v16.18.0 : 오로라 밤하늘 */
     if(!_bgCv){
       _bgCv=document.createElement('canvas');
       _bgG=_bgCv.getContext('2d');
@@ -18231,8 +18483,10 @@ function drawBGCached(t){
     if(!_bgSoftStore.ok || _bgSoftKey!==key || t-_bgSoftT>2.2 || t<_bgSoftT){   /* v16.12.1 : 톤다운·흐림 재굽기 1초→2.2초 */
       _bgSoftKey=key; _bgSoftT=t;
       bgSoftBake(_bgCv, BGDPR, _bgSoftStore, bgUnitShade, key);
+      try{ if(_bgSoftStore.ok && window.__XMAS && __XMAS.nightBake) __XMAS.nightBake(_bgSoftStore.g, _bgSoftStore.cv.width, _bgSoftStore.cv.height, V.GY/V.H); }catch(e){}   /* v16.18.0 : 🌌 오로라 정령 축제 밤하늘 */
     }
-    const _src=(_bgSoftStore.ok && _bgSoftStore.cv)?_bgSoftStore.cv:_bgCv;
+    let _src=(_bgSoftStore.ok && _bgSoftStore.cv)?_bgSoftStore.cv:_bgCv;
+    try{ if(window.__XMAS && __XMAS.skyOver) _src=__XMAS.skyOver(_src,V,t,_bgSoftKey+'@'+_bgSoftT)||_src; }catch(e){}   /* v16.18.0 : 🌌 배경에 오로라를 얹은 한 장 */
     /* v16.11.4 : drawImage 인수 8개(sx,sy,sw,sh,dx,dy,dw,dh) 규격으로 고친다.
        예전 6개짜리 호출은 브라우저가 'Overload resolution failed' 로 거부해,
        캐시가 있어도 매 프레임 drawBG 만 다시 그려지고 있었다(캐시 blit 실패). */
@@ -19500,7 +19754,7 @@ function updateHUD(){
   const mu=mailUnread();
   const mDot=$('mailDot'); if(mDot) mDot.classList.toggle('on', mu>0);
   const mBtn=$('btnMail'); if(mBtn) mBtn.classList.toggle('alert', mu>0);
-  const er=evtReadyN();
+  const er=(window.__XMAS&&__XMAS.eventReadyN)?__XMAS.eventReadyN():evtReadyN();   /* v16.18.0 : 이제 열 수 없는 옛 이벤트 때문에 빨간 점이 꺼지지 않던 문제 */
   const eDot=$('evtDot'); if(eDot) eDot.classList.toggle('on', er>0);
   const eBtn=$('btnEvent'); if(eBtn) eBtn.classList.toggle('alert', er>0);
   /* v16.14.12 : 🥚 알 부화 완료 → 우측 🐉 펫 버튼 빨간 점 (부화하면 사라짐) */
@@ -19547,7 +19801,7 @@ function updateTabDots(){
   set('gear', (mergeReadyCount()+accMergeReady('neck')+accMergeReady('ring'))>0);
   /* v16.6.0 : 컨텐츠 탭 알림 점 — 실제로 받을 보상이 있을 때만 켠다 (열쇠 보유는 알림이 아니다) */
   /* v16.14.12 : 🥚 알 부화 완료(수령 가능)도 컨텐츠 탭 빨간 점 대상 */
-  set('content', supplyReady() || petHatchReady());
+  set('content', supplyReady() || petHatchReady() || digDot());
   set('summon', false);
   set('up', false);
 }
@@ -19672,6 +19926,7 @@ function statDetailHTML(){
     if(G.petAtk>1.0001) r+=_sdRow('펫 공격력', _sdPct(G.petAtk));
     if(G.petPassiveAtk>1.0001) r+=_sdRow('펫 패시브', _sdPct(G.petPassiveAtk));
     if((_xm.atkPct||0)!==0) r+=_sdRow('룬·성탄 스킨/오라·미니펫', '+'+_sd1(_xm.atkPct)+'%');
+    if(G.digAtk>0) r+=_sdRow('공룡 박물관', '+'+_sd1(G.digAtk*100)+'%');
     if(G.compAtk>0) r+=_sdRow('동료 '+G.compCount+'명', '+'+fmt(G.compAtk*100)+'%');
     h+=_sdSec('⚔️','공격력', statNow('atk'), r);
 
@@ -19702,6 +19957,7 @@ function statDetailHTML(){
       if((G.statCoin||1)>1.0001) r+=_sdRow('골드 획득량 스탯 Lv.'+comma(S.stats.coingain||1), '+'+fmt(((G.statCoin||1)-1)*100)+'%');
       if((G.runeGold||0)!==0) r+=_sdRow('황금의 룬', '+'+_sd1(G.runeGold)+'%');
       if(G.petPassiveGold>1.0001) r+=_sdRow('천둥 불사조 패시브', _sdPct(G.petPassiveGold));
+      if(G.digCoin>0) r+=_sdRow('공룡 박물관', '+'+_sd1(G.digCoin*100)+'%');
     }catch(e){}
     h+=_sdSec('💰','골드 획득량', _sdPct(G.coinMul), r);
 
@@ -19711,6 +19967,7 @@ function statDetailHTML(){
       const civExp=(typeof civExpMul==='function')?civExpMul(S.reborn.n||0):1;
       r+=_sdRow('문명 경험치 배율', _sdPct(civExp));
       if((G.runeExp||0)!==0) r+=_sdRow('지혜의 룬', '+'+_sd1(G.runeExp)+'%');
+      if(G.digExp>0) r+=_sdRow('공룡 박물관', '+'+_sd1(G.digExp*100)+'%');
       r+=_sdRow('현재 초당 EXP', (typeof expPerSec==='function')?('+'+fmt(BN.add(expPerSec()||0,0))+'/s'):'-');
     }catch(e){}
     h+=_sdSec('📘','경험치 획득량', _sdPct(G.expMul), r);
@@ -19732,6 +19989,7 @@ function statDetailHTML(){
     if((ib.cdmg||0)>0) r+=_sdRow('유물 치명타 피해', '+'+_sd1(ib.cdmg*100)+'%');
     if((ab.cdmg||0)>0) r+=_sdRow('장신구 치명타 피해 옵션', '+'+_sd1(ab.cdmg)+'%');
     if((G.runeCritDmg||0)!==0) r+=_sdRow('치명의 룬', '+'+_sd1(G.runeCritDmg)+'%');
+    if(G.digCdmg>0) r+=_sdRow('공룡 박물관', '+'+_sd1(G.digCdmg*100)+'%');
     r+=_sdRow('2배 치명타 확률', (G.superCrit||0).toFixed(0)+'%');
     const ctot='<div class="sdTot2"><span>확률 <b>'+pct(G.crit)+'</b></span><span>피해 <b>'+Math.round((G.critMul||2.2)*100)+'%</b></span><span>2배 <b>'+(G.superCrit||0).toFixed(0)+'%</b></span></div>';
     h+=_sdSec('🎯','치명타', ctot, r);
@@ -19753,6 +20011,7 @@ function statDetailHTML(){
     if((G.skinBoss||0)!==0) r+=_sdRow('스킨', '+'+fmt(G.skinBoss*100)+'%');
     if((G.statBoss||1)>1.0001) r+=_sdRow('보스 추가 피해 스탯 Lv.'+comma(S.stats.bossdmg||1), '+'+fmt(((G.statBoss||1)-1)*100)+'%');
     if((G.runeBoss||0)!==0) r+=_sdRow('파괴의 룬', '+'+_sd1(G.runeBoss)+'%');
+    if(G.digBoss>0) r+=_sdRow('공룡 박물관', '+'+_sd1(G.digBoss*100)+'%');
     h+=_sdSec('👹','보스 추가 피해', _sdPct(bossMul()), r);
 
     /* ⚡ 공격 속도 */
@@ -20794,6 +21053,7 @@ function panelContent(){
     '</div>';
   /* v16.5.5 : 정의만 있고 화면에 그려지지 않던 '일일 무료 보급' 배너를 컨텐츠 탭 상단에 복구 */
   h+=supplyBannerHTML();
+  try{ h+=digBannerHTML(); }catch(e){}   /* ⛏️ v16.19.0 : 태고 발굴장 */
   try{ if(window.__EXPD__) h+=window.__EXPD__.bannerHTML(); }catch(e){}   /* 🧭 태고 원정대 () */
   const k=keyCount();
   const dIdx=dayNextIdx();
@@ -20928,10 +21188,11 @@ let sheetOpen=false;
 function openSheet(title, html, keepScroll){
   const wrap=$('bsWrap'), body=$('bsBody'), ttl=$('bsTitle');
   if(!wrap||!body) return;
+  digClose();   /* v16.19.0 : 다른 창이 뜨면 발굴장을 접는다 (창이 뒤에 숨지 않게) */
   try{ if(V127_PS && V127_PS.on) v127ClosePetSheet(); }catch(e){}   /* v16.16.0 : 펫 창이 위에 남아 새 창의 버튼을 가리지 않게 */
   try{ const bsEl=$('bs'); if(bsEl) bsEl.classList.remove('grMode'); }catch(e){}   /* v16.13.8 : 다른 시트는 기본 레이아웃으로 */
   try{ if(window.__XMAS && window.__XMAS.evPopReset) window.__XMAS.evPopReset(); }catch(e){}   /* v16.13.8 : 이벤트 토스트가 다른 시트 위에 남지 않게 */
-  try{ wrap.classList.remove('xmSheetEv','xmSheetRune','xmSheetNy'); }catch(e){}
+  try{ wrap.classList.remove('xmSheetEv','xmSheetRune','xmSheetNy','xmSheetAu'); }catch(e){}
   /* 같은 시트를 다시 그릴 때(보상 수령·새로고침)는 스크롤 위치를 그대로 유지한다 */
   const sameOpen=!!(sheetOpen && !wrap.hidden && ttl && String(ttl.textContent||'')===(title||''));
   const prev=(keepScroll||sameOpen)? (body.scrollTop||0) : 0;
@@ -21435,7 +21696,7 @@ function renderQuest(){
     h+='<div class="mis '+(done?'done':'')+'">'+
       '<div class="ico" style="width:30px;height:30px;font-size:14px">'+m.mark+'</div>'+
       '<div><div class="nm" style="font-size:11.5px">'+m.name+' <span class="lv">'+it.lv+'단계</span></div>'+
-        '<div class="sub">'+fmt(progv)+' / '+fmt(target)+' · <span class="gemc">💎 '+missReward(m)+'</span></div>'+
+        '<div class="sub">'+fmt(progv)+' / '+fmt(target)+' · <span class="gemc">💎 '+missReward(m)+'</span>'+(digMisLeft(m.id)?'<span class="digMk'+(digMisLeft(m.id)===2?' off':'')+'"><i class="digPk"></i>'+(digMisLeft(m.id)===2?'가득':'+1')+'</span>':'')+'</div>'+
         '<div class="pbar"><i style="width:'+(progv/Math.max(1,target)*100).toFixed(1)+'%"></i></div></div>'+
       '<button class="claim '+(done?'':'no')+'" data-act="claim" data-id="'+m.id+'">'+(done?'받기':'진행중')+'</button>'+
       '</div>';
@@ -22432,6 +22693,7 @@ function tutEl(){
   return w;
 }
 function tutStart(){
+  if(document.getElementById('digWait') || (window.__DIGV__ && window.__DIGV__.shown)) return;   /* v16.19.0 : 발굴장을 보는 중에는 안내 창을 겹쳐 띄우지 않는다 (다음에 다시 뜬다) */
   tutIdx=0;
   const w=tutEl();
   w.classList.add('on');
@@ -22682,7 +22944,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.16.1';
+const APP_VER='v16.19.0';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -23859,7 +24121,7 @@ function bind(){
       const rw=questClaim(id);
       if(rw>0){
         buildPanel(); updateHUD();
-        toast('💎 '+rw+' 획득!');
+        toast('💎 '+rw+' 획득!'+(questClaim.dig?' · ⛏️ 곡괭이 +1':''));
         renderQuest();
       }
     }
@@ -24087,7 +24349,7 @@ function bind(){
     const m=questBarPick();
     const rw=questClaim(m.id);
     if(rw>0){
-      toast('💎 '+rw+' 퀘스트 보상!');
+      toast('💎 '+rw+' 퀘스트 보상!'+(questClaim.dig?' · ⛏️ 곡괭이 +1':''));
       updateHUD(); refreshQuestBar(); buildPanel();
       if(sheetOpen) renderQuest();
     } else {
@@ -24510,8 +24772,9 @@ function frame(ts){
       stepAcc-=STEP_DT; _steps++;
     }
     if(_steps>=STEP_MAX) stepAcc=0;
-    try{ sharpTick(dt); }catch(e){}
-    try{ drawBattle(); }catch(_de){ while(R.zaps&&R.zaps.length) R.zaps.pop(); while(R.bolts&&R.bolts.length) R.bolts.pop(); try{ fxWatchdog(); }catch(e){} }
+    const _cov=digCovered();   /* v16.19.0 : 발굴장이 화면을 다 가리면 전투는 계산만 한다 (기기 부담 줄이기) */
+    if(!_cov) try{ sharpTick(dt); }catch(e){}
+    if(!_cov) try{ drawBattle(); }catch(_de){ while(R.zaps&&R.zaps.length) R.zaps.pop(); while(R.bolts&&R.bolts.length) R.bolts.pop(); try{ fxWatchdog(); }catch(e){} }
   }
   }catch(_fe){ try{ fxWatchdog(); }catch(e){} }   /* v16.12.15 : 프레임 예외가 나도 루프가 멈춰 번개가 화면에 얼어붙지 않게 */
   /* v16.4.11 : 약한 기기 자동 저사양 —
@@ -24706,6 +24969,7 @@ function boot(){
       try{ if(Date.now()-netPingAt>=45000) netPing(); }catch(e){}
     }
   });
+  try{ digBoot(); }catch(e){}   /* v16.19.0 : ⛏️ 태고 발굴장 */
   save();
 }
 /* ================= 계정 · 타이틀 · 클라우드 저장 (v13) ================= */
@@ -30457,6 +30721,7 @@ window.TAGO_APP={
   },
   back:function(){
     try{ if(PS.on){ psExit(); return true; } }catch(e){}
+    try{ if(document.getElementById('digWait')){ digWait(false); return true; } if(window.__DIGV__ && window.__DIGV__.shown){ window.__DIGV__.back(); return true; } }catch(e){}   /* v16.19.0 */
     try{ if(D.on){ closeDungeon(); return true; } }catch(e){}
     try{ if(sheetOpen){ closeSheet(); return true; } }catch(e){}
     try{ save(); }catch(e){}          /* 앱으로 돌아가기(종료) 직전에도 저장 */
@@ -30673,6 +30938,30 @@ async function waitForGame(ms) {
 .swcHint{text-align:center;margin:6px 1px 2px!important}
 .swcRes{position:fixed!important;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,4,3,.74);padding:18px}
 </style>
-<script src="xmas_live.js?v=161601"></script>
+<style id="dig-css">
+/* ⛏️ v16.19.0 : 태고 발굴장 — 컨텐츠 탭 버튼 · 미션의 곡괭이 표시 · 불러오는 화면 (발굴장 안쪽 모양은 dig_live.js 에 있다) */
+.digBan{display:flex;align-items:center;gap:9px;width:100%;margin:0 0 8px;padding:9px 10px;border-radius:14px;text-align:left;color:#FFEAC8;touch-action:manipulation;
+  background:linear-gradient(150deg,#42301F,#261B12 70%);border:1px solid #A87B3C;box-shadow:inset 0 1px 0 rgba(255,232,190,.16),0 2px 6px rgba(0,0,0,.32)}
+.digBan:active{transform:translateY(1px);filter:brightness(1.1)}
+.digBanIc{width:42px;height:42px;flex:0 0 auto;border-radius:12px;border:1px solid #C08F4A;background:#8A4A28 url(data:image/webp;base64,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) center/cover;box-shadow:inset 0 0 0 1px rgba(40,18,6,.6),0 1px 4px rgba(0,0,0,.5)}
+.digBanTx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.digBanTx>b{font:800 13px Pretendard,sans-serif;color:#FFF1D6;letter-spacing:-.2px}
+.digBanTx em{font:600 11px/1.3 Pretendard,sans-serif;color:#C7AB88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.digBanTx em b{font:800 11.5px/1.3 Pretendard,sans-serif;color:#FFD98A}
+.digBanSt{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;min-width:44px;justify-content:center;padding:5px 9px;border-radius:9px;font:800 12px/1.2 Pretendard,sans-serif;color:#E8D2AE;white-space:nowrap;background:linear-gradient(180deg,#3A2416,#22140C);border:1.5px solid #B07C3C;font-variant-numeric:tabular-nums}
+.digBanSt.rdy{color:#2A1505;background:linear-gradient(180deg,#FFE9AC,#E9A63C);border-color:#FFEAB8}
+.digPk{display:inline-block;width:17px;height:17px;flex:0 0 auto;background:url(data:image/webp;base64,UklGRmQFAABXRUJQVlA4WAoAAAAQAAAAMwAAMwAAQUxQSNsBAAARkEPb2rFH9/1i2zbLDKvUY1a2jc7T2bZt26hs27a/9xYf/u9/MukjYgLw/zQMqMBAwDAk1cyCMKBzLwBlQpRSaEPm3iC/ppNDAEOAdTNdXoLMqvV/6H5vW78FTqOn21P8EbaZJLXpzqR1v3fz6NcB3lTT3+e82ESBxT69pbM2NUmtHbQ2tQNb+vCX9qama01HbcdWrky6fjLnFfn9NW3fDtj+jG4bubhPqyb5b3u3OrloQ5adpcmbzzkSQdHlvfY7MddhPh3vDa9MTk5OiEByBs7T5D5UhkQFBwUCGSOe2dGiUE77ve1y0jISQmA1cJQmzwPhBgAYgNFoq81VWGm9MbZhalp6jILzev7jRbhVQPYMkuxv92lls+zk9KRwuN5I0wdAAZlLSVqMkozktNSoAPg4jdon2/yNrxNgTU4Ige9TPTKA4AgFGAY8neIREBgeBO+982/tcqHWuFwjTtQAco+4CSQPiltEcq247dRcLG4DyZnijpIcDyXsEjXHiHtGshOkv6dmD1EKGELrPUmBmEzbd4ASA+CxTTcIVqimPaAEtbHrCdnPaZJ8CSgxgZhM21eQ/ZKaHAooUQf5j58QGgjRH2jyZYCCYAWQ5G1If0JygTjc4aH0CM8AAFZQOCBiAwAAsBEAnQEqNAA0AD5JII1EoqIhEwquxCgEhKAM4sMKz9qvRcuRecBtkOeP0yveM/KIzRb+Adlf9V6ALwZuBlBGM8VXvte8ufW/vv7H51vnT/oe4F+o3+t/Nr+3dqr7Fv7XnG/Xte9iEDwTJBu0rwc+nhkguV0e+m023j3HEmD6cXsidsBT7pWZ/u6dkrZ3asjt/bJFDoKAAP7ubMRhCWjk5nv0BSo/8PPpj+Z9dIfxr43zMddKtbCUu21ClGxalfHPyTmg136d6sPkf/obfAKk9fRZ1Lqh9hGioxQcdwlL9p+xo47kS2Fpkcs7Yr8cZm+uot3rZbBiy5x3KANxAkgFnaKrnaEbdTumFM1sp3k/f4wjgWrYaCvP/0FlD1qEJ4M+RFxgLX8bvKDTgHpZasNPoW5fOfOncjpY+rEkMQ9BtbKnPVa06Viv17JbaT8JZlERnx/2KErkj5PqAv52Y7RXEmeNvYtubJvrXunJy13VqPWaDECVVj6k214roxc1l/gpaD02e7Pn/ShZ/M479b6/TRzc/8M8wpAHAph6HwBGIXjYKJDWpWj3IaKe7tnRrxUM9Quke4ENXHYFiXAvH+CCH+aw73lgt4rU6ZEXy13d5lsRaGVCpO4LgrZpYlegM/iqNaDPqOhInmMgts0o/Um9csalJSXcQRp+wWdoRfLUByez7zRpxuZsB6nqvO9HZlsMtIigabnV4AeH6STtAw77Q1AO0ArG4TA7nvhCWVtMgt74cuv2EXNQS/ZauDSSia2WIjvt4uF7JnBY4XfPnVQflwADqrfoegPCY/GNnlJWByoKOKkXrXWQ3JqAQ0ouTZdzwNJ/K8G+k4j51hr7pes6z+OItBqTIiiNjGC5exOPGemkhOOEgyQhixd0EagX6DHPGC8NC6dAxE63Gy0WXhJm/t1DfnSIp+Csst0b+ev79vQ3lQ5i3jVNKwg6pBIumLxrFZYRN85eSAVZ//j5Rwa/I1dOrV8iTNpnr0T6EL6qa+UiosmkO3UNjjH3xZT3PRkbx1mR+arSWoes+ld5TdhRH/cnTWT7lta0dyhwzUoLWV5twcLuGIXgGwdCSL2xuDl8GvvO0Te1SMkIc0K94/Y+orn4smjkH/MxL0zKVgexAvBf0/+axkd4L8oh9Cx15BamAAA=) center/contain no-repeat;vertical-align:-3px}
+.digMk{display:inline-flex;align-items:center;gap:2px;margin-left:5px;padding:0 5px 0 3px;border-radius:6px;color:#FFE3A3;font-weight:800;background:rgba(240,190,90,.16);border:1px solid rgba(240,190,90,.45);white-space:nowrap;vertical-align:middle}
+.digMk .digPk{width:14px;height:14px}
+.digMk.off{opacity:.6}
+#digWait{position:fixed;inset:0;z-index:72;display:grid;place-items:center;background:#1C1610;color:#F6EBD8;text-align:center;font:700 16px/1.5 Pretendard,sans-serif}
+#digWait>div{display:grid;justify-items:center;gap:14px;padding:20px}
+#digWait i{width:64px;height:64px;background:url(data:image/webp;base64,UklGRmQFAABXRUJQVlA4WAoAAAAQAAAAMwAAMwAAQUxQSNsBAAARkEPb2rFH9/1i2zbLDKvUY1a2jc7T2bZt26hs27a/9xYf/u9/MukjYgLw/zQMqMBAwDAk1cyCMKBzLwBlQpRSaEPm3iC/ppNDAEOAdTNdXoLMqvV/6H5vW78FTqOn21P8EbaZJLXpzqR1v3fz6NcB3lTT3+e82ESBxT69pbM2NUmtHbQ2tQNb+vCX9qama01HbcdWrky6fjLnFfn9NW3fDtj+jG4bubhPqyb5b3u3OrloQ5adpcmbzzkSQdHlvfY7MddhPh3vDa9MTk5OiEByBs7T5D5UhkQFBwUCGSOe2dGiUE77ve1y0jISQmA1cJQmzwPhBgAYgNFoq81VWGm9MbZhalp6jILzev7jRbhVQPYMkuxv92lls+zk9KRwuN5I0wdAAZlLSVqMkozktNSoAPg4jdon2/yNrxNgTU4Ige9TPTKA4AgFGAY8neIREBgeBO+982/tcqHWuFwjTtQAco+4CSQPiltEcq247dRcLG4DyZnijpIcDyXsEjXHiHtGshOkv6dmD1EKGELrPUmBmEzbd4ASA+CxTTcIVqimPaAEtbHrCdnPaZJ8CSgxgZhM21eQ/ZKaHAooUQf5j58QGgjRH2jyZYCCYAWQ5G1If0JygTjc4aH0CM8AAFZQOCBiAwAAsBEAnQEqNAA0AD5JII1EoqIhEwquxCgEhKAM4sMKz9qvRcuRecBtkOeP0yveM/KIzRb+Adlf9V6ALwZuBlBGM8VXvte8ufW/vv7H51vnT/oe4F+o3+t/Nr+3dqr7Fv7XnG/Xte9iEDwTJBu0rwc+nhkguV0e+m023j3HEmD6cXsidsBT7pWZ/u6dkrZ3asjt/bJFDoKAAP7ubMRhCWjk5nv0BSo/8PPpj+Z9dIfxr43zMddKtbCUu21ClGxalfHPyTmg136d6sPkf/obfAKk9fRZ1Lqh9hGioxQcdwlL9p+xo47kS2Fpkcs7Yr8cZm+uot3rZbBiy5x3KANxAkgFnaKrnaEbdTumFM1sp3k/f4wjgWrYaCvP/0FlD1qEJ4M+RFxgLX8bvKDTgHpZasNPoW5fOfOncjpY+rEkMQ9BtbKnPVa06Viv17JbaT8JZlERnx/2KErkj5PqAv52Y7RXEmeNvYtubJvrXunJy13VqPWaDECVVj6k214roxc1l/gpaD02e7Pn/ShZ/M479b6/TRzc/8M8wpAHAph6HwBGIXjYKJDWpWj3IaKe7tnRrxUM9Quke4ENXHYFiXAvH+CCH+aw73lgt4rU6ZEXy13d5lsRaGVCpO4LgrZpYlegM/iqNaDPqOhInmMgts0o/Um9csalJSXcQRp+wWdoRfLUByez7zRpxuZsB6nqvO9HZlsMtIigabnV4AeH6STtAw77Q1AO0ArG4TA7nvhCWVtMgt74cuv2EXNQS/ZauDSSia2WIjvt4uF7JnBY4XfPnVQflwADqrfoegPCY/GNnlJWByoKOKkXrXWQ3JqAQ0ouTZdzwNJ/K8G+k4j51hr7pes6z+OItBqTIiiNjGC5exOPGemkhOOEgyQhixd0EagX6DHPGC8NC6dAxE63Gy0WXhJm/t1DfnSIp+Csst0b+ev79vQ3lQ5i3jVNKwg6pBIumLxrFZYRN85eSAVZ//j5Rwa/I1dOrV8iTNpnr0T6EL6qa+UiosmkO3UNjjH3xZT3PRkbx1mR+arSWoes+ld5TdhRH/cnTWT7lta0dyhwzUoLWV5twcLuGIXgGwdCSL2xuDl8GvvO0Te1SMkIc0K94/Y+orn4smjkH/MxL0zKVgexAvBf0/+axkd4L8oh9Cx15BamAAA=) center/contain no-repeat;transform-origin:50% 86%;animation:digSwing .7s ease-in-out infinite alternate}
+#digWait button{min-height:46px;padding:0 20px;border-radius:13px;border:1px solid #8A6A44;background:#2E251C;color:#F5D995;font:700 15px Pretendard,sans-serif}
+#digWait.bad i{animation:none;opacity:.5}
+@keyframes digSwing{from{transform:rotate(-32deg)}to{transform:rotate(24deg)}}
+@media(prefers-reduced-motion:reduce){#digWait i{animation:none}}
+</style>
+<script src="xmas_live.js?v=161900"></script>
 </body>
 </html>

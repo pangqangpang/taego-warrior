@@ -1,6 +1,6 @@
 /* 태고의 전사 키우기 — 최소 오프라인 서비스 워커 */
-const CACHE = 'tago-warrior-v161601';
-const CORE = ['./', './index.html', './manifest.json', './app-icon-192.png', './app-icon-512.png', './bgm.mp3', './xmas_live.css?v=161601', './xmas_live.js?v=161601', './art/artdata.js', './art/atlas_runes.webp', './art/santa_dragon_a.webp', './art/santa_dragon_b.webp', './art/santa_dragon_atlas.webp', './art/santa_sleigh.webp'];
+const CACHE = 'tago-warrior-v161900';
+const CORE = ['./', './index.html', './manifest.json', './app-icon-192.png', './app-icon-512.png', './bgm.mp3', './xmas_live.css?v=161900', './xmas_live.js?v=161900', './art/artdata.js', './art/atlas_runes.webp', './art/santa_dragon_a.webp', './art/santa_dragon_b.webp', './art/santa_dragon_atlas.webp', './art/santa_sleigh.webp'];
 
 /* v16.14.4 : 내비게이션 캐시는 게임 첫 화면(스코프 루트 ./ · /<scope>/ 또는 index.html) 이동만 갱신·폴백한다.
    privacy.html · 외부 주소 · 그 밖의 하위 경로 응답은 ./index.html 캐시를 덮어쓰지 않는다. */
