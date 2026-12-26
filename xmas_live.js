@@ -515,7 +515,7 @@
     if (!im) { im = new Image(); try { im.src = srcOf(key); } catch (e) {} IMGS[key] = im; }
     return im;
   }
-  function srcOf(key) { if (key === 'pet_sheep') { try { if (window.__XMAS && window.__XMAS.nySheepImg) return window.__XMAS.nySheepImg; } catch (e) {} } return ART[key] || ''; }
+  function srcOf(key) { if (key === 'pet_wolf') { try { if (window.__XMAS && window.__XMAS.auWolfImg) return window.__XMAS.auWolfImg; } catch (e) {} } if (key === 'pet_sheep') { try { if (window.__XMAS && window.__XMAS.nySheepImg) return window.__XMAS.nySheepImg; } catch (e) {} } return ART[key] || ''; }
 
   function fmtCd(ms) {
     var s = Math.max(0, Math.ceil(ms / 1000));
@@ -552,16 +552,25 @@
     fang:    { id: 'fang',    name: '아기 검치호',       icon: '🐯', grade: 'epic',   sprite: 'pet_fang',    stat: 'bossPct',    statName: '보스 데미지',   base: 10,  step: 3.8 },
     fox:     { id: 'fox',     name: '번개 아기 여우',    icon: '🦊', grade: 'myth',   sprite: 'pet_fox',     stat: 'goldPct',    statName: '골드 획득량',   base: 12.5, step: 5 },
     bear:    { id: 'bear',    name: '서리 아기 곰',      icon: '❄️', grade: 'legend', sprite: 'pet_bear',    stat: 'atkPct',     statName: '공격력',        base: 15,  step: 6.3 },
-    sheep:   { id: 'sheep',   name: '아기 붉은 양',      icon: '🐑', grade: 'limited', sprite: 'pet_sheep', limited: true, stat: 'atkPct', statName: '최종 공격력', base: 25, step: 0, stat2: 'bossPct', statName2: '보스 피해', base2: 31 }
+    sheep:   { id: 'sheep',   name: '아기 붉은 양',      icon: '🐑', grade: 'limited', sprite: 'pet_sheep', limited: true, stat: 'atkPct', statName: '최종 공격력', base: 25, step: 0, stat2: 'bossPct', statName2: '보스 피해', base2: 31 },
+    /* 🌌 v16.18.0 : 오로라 정령 축제 한정 — 🐑 과 겹치지 않게 '성장형'(골드 · 경험치) */
+    wolf:    { id: 'wolf',    name: '아기 흰 늑대',      icon: '🐺', grade: 'limited', sprite: 'pet_wolf', limited: true, stat: 'goldPct', statName: '골드', base: 31, step: 0, stat2: 'expPct', statName2: '경험치', base2: 25,
+      sub: '오로라 정령 축제 한정 · Lv.1 고정', tip: '🎁 오로라 정령 축제에서만 만날 수 있어요 · 알에서는 나오지 않아요' }
   };
   var HATCH_ORDER = ['mammoth', 'trike', 'fang', 'fox', 'bear'];   /* 알 부화 5종 (이로치 5종도 이 기준) */
-  var PET_ORDER = ['mammoth', 'trike', 'fang', 'fox', 'bear', 'sheep'];
+  var PET_ORDER = ['mammoth', 'trike', 'fang', 'fox', 'bear', 'sheep', 'wolf'];
   /* v16.16.1 : 신년제가 시작되기 전에는 🐑 을 도감·안내에서 숨긴다 (이미 가진 사람에게는 보인다) */
   function sheepShown(m) {
     if (m && m.pets && m.pets.sheep) return true;
     try { return window.__NEWYEAR__.mode() !== 'xmas'; } catch (e) { return false; }
   }
-  function dexTotal(m) { return sheepShown(m) ? PET_ORDER.length : PET_ORDER.length - 1; }
+  /* 🌌 흰 늑대도 1월 15일 전에는 숨긴다 (이미 가진 사람에게는 보인다) */
+  function wolfShown(m) {
+    if (m && m.pets && m.pets.wolf) return true;
+    try { return window.__AURORA__.past(); } catch (e) { return false; }
+  }
+  function petShown(id, m) { return id === 'sheep' ? sheepShown(m) : (id === 'wolf' ? wolfShown(m) : true); }
+  function dexTotal(m) { var n = 0; for (var i = 0; i < PET_ORDER.length; i++) if (petShown(PET_ORDER[i], m)) n++; return n; }
   var MAX_EQ = 5;   /* 동시 장착 최대 5마리 (6번째 한정 양과 교체 운용) */
   var LIMITED_GRADE = { id: 'limited', ko: '2027 한정', cls: 'rar-limited', col: '#E88A7A' };
 
@@ -580,6 +589,7 @@
     return out;
   }
   GRADE_OF.sheep = LIMITED_GRADE;
+  GRADE_OF.wolf = { id: 'aurora', ko: '오로라 한정', cls: 'rar-aurora', col: '#7FE7D0' };
   function shinyBonusPct(m) { return shinyCount(m) * SHINY_BONUS; }
   function rankingTitles(m) {
     var n = shinyCount(m), out = [];
@@ -639,9 +649,11 @@
       var sid = HATCH_ORDER[q];
       if (m.shiny[sid]) m.shiny[sid] = true; else delete m.shiny[sid];
     }
+    delete m.shiny.wolf;
     delete m.shiny.sheep;   /* v16.13.16 : 아기 붉은 양은 이로치 없음 */
     /* v16.13.16 : 신년제 교환소에서 산 🐑 아기 붉은 양(own.nysheep) → 6번째 한정 애완동물로 이관 */
-    try { var _sq = S(); if (_sq && _sq.newyear && _sq.newyear.own && _sq.newyear.own.nysheep && !m.pets.sheep) m.pets.sheep = { lv: 1 }; } catch (e) {}
+    try { var _sq = S(); if (_sq && _sq.newyear && _sq.newyear.own && _sq.newyear.own.nysheep && !m.pets.sheep) m.pets.sheep = { lv: 1 };
+      if (_sq && _sq.aurora && _sq.aurora.own && _sq.aurora.own.auwolf && !m.pets.wolf) m.pets.wolf = { lv: 1 }; } catch (e) {}
     /* 장착(최대 5마리) — 기존 세이브는 보유한 애완동물을 앞에서부터 5마리까지 자동 장착 */
     if (!m.eq || typeof m.eq !== 'object' || Array.isArray(m.eq)) {
       m.eq = {};
@@ -685,15 +697,16 @@
   function petBonusPct(id, lv) { var P = PETS[id]; lv = Math.max(1, toInt(lv) || 1); return Math.round((P.base + P.step * (lv - 1)) * 10) / 10; }
 
   /* 신년제 교환소에서 🐑 아기 붉은 양 구입 → 6번째 한정 애완동물 등록 (자리 있으면 바로 장착) */
-  function unlockSheep(tryEquip) {
-    var c = C(); var m = state(); if (!c || !m) return false;
-    if (!m.pets.sheep) m.pets.sheep = { lv: 1 };
-    var eq = !!(m.eq && m.eq.sheep);
+  function unlockSheep(tryEquip) { return unlockLimited('sheep', tryEquip); }
+  function unlockLimited(id, tryEquip) {
+    var c = C(); var m = state(); if (!c || !m || !PETS[id] || !PETS[id].limited) return false;
+    if (!m.pets[id]) m.pets[id] = { lv: 1 };
+    var eq = !!(m.eq && m.eq[id]);
     if (tryEquip && !eq) {
-      if (eqCount(m) < MAX_EQ) { m.eq.sheep = true; eq = true; }
+      if (eqCount(m) < MAX_EQ) { m.eq[id] = true; eq = true; }
       else eq = false;   /* 5마리 가득 → 애완동물 탭에서 교체 장착 유도 */
     }
-    m.sel = 'sheep';
+    m.sel = id;
     commit();
     return eq;
   }
@@ -708,8 +721,8 @@
       var P = PETS[id];
       if (P.limited) {
         /* 🐑 아기 붉은 양 : 최종 공격력 +25% · 보스 피해 +31% (고정) */
-        out.atkPct = Math.round(((out.atkPct || 0) + P.base) * 10) / 10;
-        out.bossPct = Math.round(((out.bossPct || 0) + P.base2) * 10) / 10;
+        out[P.stat] = Math.round(((out[P.stat] || 0) + P.base) * 10) / 10;
+        out[P.stat2] = Math.round(((out[P.stat2] || 0) + P.base2) * 10) / 10;
       } else {
         out[P.stat] = Math.round(((out[P.stat] || 0) + petBonusPct(id, p.lv)) * 10) / 10;
       }
@@ -871,6 +884,7 @@
       '<div class="mpProbShinyTx">보유 시 <b>+1 스테이지 등반 확률 +20%</b>/마리 · 현재 <b>' + shN + '/5 (+' + (shN * SHINY_BONUS) + '%)</b></div>' +
       '</div>';
     if (sheepShown(m)) h += '<div class="mpProbNote">🐑 아기 붉은 양은 <b>2027 한정</b> · 신년제 교환소 1회 한정 — 알 부화 풀 제외 · 이로치 없음</div>';
+    if (wolfShown(m)) h += '<div class="mpProbNote">🐺 아기 흰 늑대는 <b>오로라 정령 축제</b> 한정이에요 — 알에서는 나오지 않아요</div>';
     h += '</section>';
     return h;
   }
@@ -887,8 +901,8 @@
       var bonusTxt, subSmall, shinyTxt;
       if (P.limited) {
         bonusTxt = P.statName + ' <b>+' + P.base + '%</b> · ' + P.statName2 + ' <b>+' + P.base2 + '%</b> <small>고정 능력</small>';
-        subSmall = '2027 정미년 한정 · Lv.1 고정';
-        shinyTxt = '🎁 신년제 교환소 1회 한정 · 이로치 없음 · 알 부화 제외';
+        subSmall = P.sub || '2027 정미년 한정 · Lv.1 고정';
+        shinyTxt = P.tip || '🎁 신년제 교환소 1회 한정 · 이로치 없음 · 알 부화 제외';
       } else {
         bonusTxt = P.statName + ' <b>+' + pct + '%</b> <small>Lv당 +' + P.step + '% (Lv.' + pet.lv + ' 기준)</small>';
         subSmall = '중복 부화 시 자동 Lv.UP!';
@@ -911,10 +925,10 @@
   function dexHTML(m) {
     var sid = m.sel, ownN = ownedCount(m), shN = shinyCount(m), eqN = eqCount(m);
     var h = '<div class="mpDexHead"><h4><span class="mpMark"></span>미니 애완동물 도감 <small>' + ownN + ' / ' + dexTotal(m) + '</small> <small class="mpDexEq">장착 ' + eqN + ' / ' + MAX_EQ + '</small> <em class="mpDexShiny">✨ 이로치 ' + shN + ' / 5</em></h4><span class="more">탭해서 장착/해제</span></div>';
-    h += '<div class="mpDex">';
+    h += '<div class="mpDex' + (dexTotal(m) > 6 ? ' four' : '') + '">';
     for (var i = 0; i < PET_ORDER.length; i++) {
       var id = PET_ORDER[i], P = PETS[id], p = m.pets[id];
-      if (id === 'sheep' && !sheepShown(m)) continue;
+      if (!petShown(id, m)) continue;
       var sel = (id === sid), eqd = !!(m.eq && m.eq[id]), sh = !!m.shiny[id] && !P.limited, G = GRADE_OF[id];
       h += '<button type="button" class="mpTile g-' + G.id + (sel ? ' sel' : '') + (p ? '' : ' lock') + (eqd ? ' eq' : '') + (sh ? ' shiny' : '') + '" data-mpact="sel" data-p="' + id + '" aria-label="' + (sh ? '이로치 ' : '') + P.name + (p ? ' Lv.' + p.lv + (eqd ? ' 장착 중' : ' 미장착') : ' 미보유') + '">' +
         (sh ? '<span class="mpTileShiny">✨</span>' : '') +
@@ -943,7 +957,7 @@
   /* ── 🏡 캠프 마당 우리 — 장착 애완동물(최대 5마리)이 울타리 안에서 좌우로 산책·휴식 ──
      · 전투 캔버스에서 쫓겨난 미니펫의 전용 공간 (v16.13.17)
      · 무거운 rAF·타이머 없이 CSS 애니메이션만 사용 · 시트를 닫으면 DOM(display:none)·정지 규칙으로 멈춰 발열 0 */
-  var YARD_SHORT = { mammoth: '매머드', trike: '트리케라', fang: '검치호', fox: '번개여우', bear: '서리곰', sheep: '붉은양' };
+  var YARD_SHORT = { mammoth: '매머드', trike: '트리케라', fang: '검치호', fox: '번개여우', bear: '서리곰', sheep: '붉은양', wolf: '흰늑대' };
   var YARD_DUR = [4.8, 5.6, 4.2, 5.2, 4.6, 5.8];
   var YARD_DELAY = [-0.7, -2.6, -1.4, -3.3, -0.9, -2.1];
   /* v16.13.18 : 실제 목장 우리 배경 원화 (work/art-pet-yard/pet_yard_bg.webp · 1344×756 · 105.7KB)
@@ -958,7 +972,8 @@
     bear    : { x: 49.107, y: 74.735, w: 8.765,  h: 25.794, fx: 0.4958, sw: 80.64, sh: 15.10, z: 3 },
     fang    : { x: 71.429, y: 78.042, w: 11.984, h: 25.132, fx: 0.5269, sw: 62.08, sh: 16.31, z: 4 },
     sheep   : { x: 40.179, y: 87.302, w: 15.508, h: 30.423, fx: 0.5733, sw: 70.02, sh: 19.67, z: 5 },
-    fox     : { x: 59.524, y: 88.624, w: 12.236, h: 29.101, fx: 0.6081, sw: 59.65, sh: 13.82, z: 6 }
+    fox     : { x: 59.524, y: 88.624, w: 12.236, h: 29.101, fx: 0.6081, sw: 59.65, sh: 13.82, z: 6 },
+    wolf    : { x: 82.500, y: 66.500, w: 12.200, h: 23.930, fx: 0.4504, sw: 62.00, sh: 16.00, z: 3 }
   };
   function yardHTML(m) {
     var list = eqList(m), eqN = list.length;
@@ -1184,7 +1199,7 @@
   function brief() {
     var m = state(); if (!m) return '';
     var act = 0; for (var i = 0; i < SLOTS; i++) if (m.slots[i]) act++;
-    return '원시 알 ' + m.egg + ' · 부화 슬롯 ' + act + '/2 · 보유 ' + ownedCount(m) + '/6 · 장착 ' + eqCount(m) + '/' + MAX_EQ + ' · ✨ 이로치 ' + shinyCount(m) + '/5 (+' + shinyBonusPct(m) + '%) · 운영자 알림 ' + adminQueue.length + '건';
+    return '원시 알 ' + m.egg + ' · 부화 슬롯 ' + act + '/2 · 보유 ' + ownedCount(m) + '/' + dexTotal(m) + ' · 장착 ' + eqCount(m) + '/' + MAX_EQ + ' · ✨ 이로치 ' + shinyCount(m) + '/5 (+' + shinyBonusPct(m) + '%) · 운영자 알림 ' + adminQueue.length + '건';
   }
   function lastAdmin() { return adminQueue.length ? adminQueue[adminQueue.length - 1] : null; }
 
@@ -1219,7 +1234,7 @@
     EGG: EGG, PETS: PETS, PET_ORDER: PET_ORDER, HATCH_ORDER: HATCH_ORDER, MAX_EQ: MAX_EQ, GRADES: GRADES, GRADE_OF: GRADE_OF,
     SHINY_PCT: SHINY_PCT, SHINY_BONUS: SHINY_BONUS, SLOTS: SLOTS, HATCH_HOURS: HATCH_HOURS,
     state: state, bonus: bonus, petBonusPct: petBonusPct, brief: brief, debug: debug,
-    eqCount: eqCount, eqList: eqList, isEquipped: isEquipped, unlockSheep: unlockSheep,
+    eqCount: eqCount, eqList: eqList, isEquipped: isEquipped, unlockSheep: unlockSheep, unlockLimited: unlockLimited,
     rollGrade: rollGrade, shinyCount: shinyCount, shinyBonusPct: shinyBonusPct, rankingTitle: rankingTitle, rankingTitles: rankingTitles,
     adminQueue: adminQueue, lastAdmin: lastAdmin,
     open: open, renderSheet: renderSheet, isSheetOpen: isSheetOpen, sheetHTML: sheetHTML,
@@ -1282,6 +1297,11 @@
   var ART_NY_SHEEP = 'art/ny_sheep.webp';
   /* v16.13.20 : 🐉 구름 타는 작은 황금 청룡 하늘 스킨 (400×297 · work/art-newyear-sky/ny_sky_dragon.webp) */
   var ART_NY_DRAGON = 'art/ny_dragon.webp';
+  /* 🌌 v16.18.0 : 오로라 정령 축제 원화 10장 */
+  var ART_AU = {
+    hero: ['art/au_hero_s0.webp', 'art/au_hero_s1.webp', 'art/au_hero_s2.webp', 'art/au_hero_s3.webp'],
+    wolf: 'art/au_wolf.webp', spirit: 'art/au_spirit.webp', turret: 'art/au_turret.webp', camp: 'art/au_camp.webp', orb: 'art/au_orb.webp', banner: 'art/au_banner.webp'
+  };
 
   /* ══════════════════════════════════════════════════════════════════
      ⚡ 천둥 불사조 1~5단계 진화 원화 (A/B 2프레임 · 320×260 RGBA WebP · work/art-phoenix-evo)
@@ -1552,6 +1572,10 @@
     rtTail2: [[0, 'rgba(255,226,150,1)'], [1, 'rgba(255,120,60,0)']],
     rtBall0: [[0, 'rgba(255,255,240,1)'], [.3, 'rgba(255,150,120,1)'], [.6, 'rgba(255,60,44,.92)'], [1, 'rgba(255,30,20,0)']],
     rtBall1: [[0, 'rgba(255,255,255,1)'], [.35, 'rgba(170,235,255,.92)'], [1, 'rgba(80,160,255,0)']],
+    auMint: [[0, 'rgba(226,255,246,1)'], [.3, 'rgba(110,255,212,.62)'], [1, 'rgba(40,220,180,0)']],
+    auSky: [[0, 'rgba(232,250,255,1)'], [.3, 'rgba(120,214,255,.62)'], [1, 'rgba(60,150,255,0)']],
+    auViolet: [[0, 'rgba(248,238,255,1)'], [.3, 'rgba(190,140,255,.62)'], [1, 'rgba(130,80,240,0)']],
+    auFire: [[0, 'rgba(255,236,170,1)'], [.4, 'rgba(255,160,60,.6)'], [1, 'rgba(255,100,20,0)']],
     rtMuzzle: [[0, 'rgba(255,252,230,.92)'], [.45, 'rgba(255,180,120,.62)'], [1, 'rgba(255,90,40,0)']]
   };
   var _glowSpr = {};
@@ -1719,18 +1743,22 @@
     if (!fxOn()) return;   /* v16.14.2 : ✨ 전투 이펙트 OFF → 성탄 눈·눈보라 오라 등 화면 이펙트도 끔 */
     var x = xmasState();
     if (x.eq && x.eq.aura) { try { drawBlizzardBack(ctx, V, t); } catch (e) {} }
+    if (isAu()) { try { auDrawWisps(ctx, V, t, false); } catch (e) {} }
     if (evMode() === 'xmas') drawSnowLayer(ctx, V, t, false);   /* 눈은 성탄제 때만 (산 오라는 언제나 보인다) */
   };
   X.drawFront = function (ctx, V, t) {
+    try { auDrawPicks(ctx, V); } catch (e) {}   /* 정령 구슬 +1 표시는 이펙트를 꺼도 보인다 */
     if (!fxOn()) return;   /* v16.14.2 : ✨ 전투 이펙트 OFF → 성탄 눈·눈보라 오라 등 화면 이펙트도 끔 */
     var x = xmasState();
     if (x.eq && x.eq.aura) { try { drawBlizzardFront(ctx, V, t); } catch (e) {} }
+    if (isAu()) { try { auDrawWisps(ctx, V, t, true); } catch (e) {} }
     if (evMode() === 'xmas') drawSnowLayer(ctx, V, t, true);
   };
   X.drawAfterHero = function (ctx, V, t) {
-    if (nyHeroActive()) { try { drawHanbokHero(ctx, V, t); } catch (e) {} }   /* 🧧 한복 무사 스킨 — 기본 전사 대신 표시 */
+    if (nyHeroActive() || auHeroActive()) { try { drawHanbokHero(ctx, V, t); } catch (e) {} }   /* 🧧 한복 무사 · 🌌 오로라 전사 — 기본 전사 대신 표시 */
     var x = xmasState(); var eq = x.eq || {};
     if (eq.skin === 'santa') { try { drawSantaSleigh(ctx, V, t); } catch (e) {} }
+    else if (auSkyActive()) { try { drawAuWhale(ctx, V, t); } catch (e) {} }   /* 🌌 오로라 고래 */
     else if (eq.skydragon) { try { drawSkyDragon(ctx, V, t); } catch (e) {} }   /* 🐉 황금 청룡 하늘 스킨 — 🎅 썰매 산타와 택1 */
     if (rtActive()) { try { drawRudolphTurret(ctx, V, t); } catch (e) {} }
     if (sdActive()) { try { drawSantaDragon(ctx, V, t); } catch (e) {} }   /* 🎅 산타 펫 스킨 + 드래곤 = 산타 드래곤 */
@@ -1948,7 +1976,7 @@
     var c = C(); if (!c) return;
     var wrap = $('bsWrap'); if (!wrap) return;
     try { c.openSheet('🎄 태고의 성탄제', '<div id="xmEvRoot"></div>'); } catch (e) { wrap.hidden = false; }
-    wrap.classList.remove('xmSheetRune', 'xmSheetNy');
+    wrap.classList.remove('xmSheetRune', 'xmSheetNy', 'xmSheetAu');
     wrap.classList.add('xmSheetEv');
     var ti = $('bsTitle'); if (ti) ti.innerHTML = '<span class="xmEvTitle">🎄 태고의 성탄제</span>';
     var bo = $('bsBody'); if (bo) { bo.innerHTML = eventHTML(); try { bo.scrollTop = 0; } catch (e) {} }
@@ -1973,15 +2001,15 @@
       if (!ownedIds.length) { evPop('✨ 이미 보유한 모든 스킬이 MAX 레벨이에요!', 1.6); return false; }
     }
     x.coins -= it.cost; x.buy[id] = cnt + 1;
-    if (it.kind === 'skin') { x.own[id] = true; x.eq.skin = id; x.eq.skydragon = false; }   /* 🎅 썰매 산타 구매 시 🐉 황금 청룡 자동 해제(택1) */
+    if (it.kind === 'skin') { x.own[id] = true; x.eq.skin = id; x.eq.skydragon = false; auOff('sky'); }   /* 🎅 썰매 산타 구매 시 🐉 황금 청룡 자동 해제(택1) */
     else if (it.kind === 'aura') { x.own.aura = true; x.eq.aura = true; }
     else if (it.kind === 'pet') {
       x.own[id] = true;
       if (id === 'santadragon') { x.eq.santapet = true; x.eq.hanbokpet = false; }   /* v16.13.9 : 전투 펫은 그대로 두고 산타 펫 스킨만 장착 · 🧧 한복 펫 스킨과 택1 */
       else x.eq.pet = id;
     }
-    else if (it.kind === 'turret') { x.own.rudolph = true; x.eq.turret = true; try { nyState().eq.turret = false; } catch (e) {} }
-    else if (it.kind === 'camp') { x.own.camp = true; x.eq.camp = true; try { nyState().eq.camp = false; } catch (e) {} }
+    else if (it.kind === 'turret') { x.own.rudolph = true; x.eq.turret = true; auOff('turret'); try { nyState().eq.turret = false; } catch (e) {} }
+    else if (it.kind === 'camp') { x.own.camp = true; x.eq.camp = true; auOff('camp'); try { nyState().eq.camp = false; } catch (e) {} }
     else if (it.kind === 'expdskip') {
       /* 🎟️ 탐험대 시간별 스킵권 — 1h/4h/8h 중 해당 시간 파견 전용 (보유 칸 분리 저장) */
       var sh = (it.skipH === 4 || it.skipH === 8) ? it.skipH : 1;
@@ -2035,6 +2063,7 @@
     return true;
   };
   function xmasEquipState(x, id) {
+    if (isAuSkin(id)) return auEquipState(id);   /* 🌌 오로라 스킨은 S.aurora */
     if (id === 'nyhero' || id === 'nycamp' || id === 'nyturret' || id === 'nysheep' || id === 'hanbokpet') return nyEquipState(nyState(), id);   /* 🧧 신년 스킨·한복 펫 스킨은 S.newyear */
     if (id === 'skydragon') return !!x.eq.skydragon;   /* 🐉 황금 청룡 — 새 세이브 키 x.eq.skydragon */
     if (id === 'aura') return !!x.eq.aura;
@@ -2045,6 +2074,7 @@
     return x.eq.skin === id;
   }
   function xmasApplyToggle(id) {
+    if (isAuSkin(id)) return auApplyToggle(id);
     if (id === 'nyhero' || id === 'nycamp' || id === 'nyturret' || id === 'nysheep' || id === 'hanbokpet') return nyApplyToggle(id);   /* 🧧 신년 스킨·한복 펫 스킨은 S.newyear */
     var x = xmasState();
     if (id === 'petdefault') {
@@ -2057,16 +2087,16 @@
       var ysd = nyState();
       if (!(ysd.own && ysd.own.skydragon)) return null;   /* 🧧 신년제 교환소에서 획득해야 착용 가능 */
       if (x.eq.skydragon) x.eq.skydragon = false;
-      else { x.eq.skydragon = true; x.eq.skin = ''; }     /* 🎅 썰매 산타와 택1 */
+      else { x.eq.skydragon = true; x.eq.skin = ''; auOff('sky'); }     /* 🎅 썰매 산타와 택1 */
       try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {}
       return xmasEquipState(x, id);
     }
     if (!x.own[id]) return null;
-    if (id === 'santa') { x.eq.skin = (x.eq.skin === id) ? '' : id; if (x.eq.skin === 'santa') x.eq.skydragon = false; }   /* 🐉 황금 청룡과 택1 */
+    if (id === 'santa') { x.eq.skin = (x.eq.skin === id) ? '' : id; if (x.eq.skin === 'santa') { x.eq.skydragon = false; auOff('sky'); } }   /* 🐉 황금 청룡과 택1 */
     else if (id === 'aura') x.eq.aura = !x.eq.aura;
     else if (id === 'santadragon') { x.eq.santapet = !x.eq.santapet; if (x.eq.santapet) x.eq.hanbokpet = false; }   /* 전투 펫(x.eq.pet)은 절대 바꾸지 않는다 · 🧧 한복 펫 스킨과 택1 */
-    else if (id === 'rudolph') { x.eq.turret = !x.eq.turret; if (x.eq.turret) { try { nyState().eq.turret = false; } catch (e) {} } }   /* 루돌프 ↔ 등롱 포탑 상호 배타 */
-    else if (id === 'camp') { x.eq.camp = !x.eq.camp; if (x.eq.camp) { try { nyState().eq.camp = false; } catch (e) {} } }   /* 산타 오두막 ↔ 해돋이 기와집 상호 배타 */
+    else if (id === 'rudolph') { x.eq.turret = !x.eq.turret; if (x.eq.turret) { auOff('turret'); try { nyState().eq.turret = false; } catch (e) {} } }   /* 루돌프 ↔ 등롱 포탑 상호 배타 */
+    else if (id === 'camp') { x.eq.camp = !x.eq.camp; if (x.eq.camp) { auOff('camp'); try { nyState().eq.camp = false; } catch (e) {} } }   /* 산타 오두막 ↔ 해돋이 기와집 상호 배타 */
     else return null;
     try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {}
     return xmasEquipState(x, id);
@@ -2089,13 +2119,17 @@
        '전사 스킨' 그룹에서 빼서 별도 '☁️ 하늘 스킨' 그룹으로 분리 (세이브 키 x.eq.skin·공격력 +8% 그대로) */
   var SKIN_ITEMS = [
     { id: 'nyhero',      grpNm: '🎭 전사 스킨',                ic: '🧧', img: ART_NY_HERO, nm: '🧧 한복 무사', ds: '전사 본체 외형을 한복 무사로 변경 · 공격력 +8%' },
+    { id: 'auhero',      grpNm: '🎭 전사 스킨',                ic: '🌌', img: ART_AU.hero[0], nm: '🌌 오로라 전사', ds: '전사 모습이 오로라 전사로 바뀌어요 · 공격력 +8%' },
     { id: 'santa',       grpNm: '☁️ 하늘 스킨',                ic: '🎅', img: 'art/santa_sleigh.webp', nm: '🎅 썰매 산타', ds: '하늘을 나는 산타 썰매 · 공격력 +8%' },
     { id: 'skydragon',   grpNm: '☁️ 하늘 스킨',                ic: '🐉', img: ART_NY_DRAGON, nm: '🐉 황금 청룡', ds: '하늘을 나는 황금 청룡 · 공격력 +8% · 썰매 산타와 택1' },
+    { id: 'auspirit',    grpNm: '☁️ 하늘 스킨',                ic: '🐋', img: ART_AU.spirit, nm: '🌌 오로라 고래', ds: '하늘을 헤엄치는 오로라 고래 · 공격력 +8%' },
     { id: 'aura',        grpNm: '🌨️ 오라',                  ic: '🌨️', img: '', nm: '눈보라 오라', ds: '전장에 눈보라가 휘몰아친다 · 공격력 +12%' },
     { id: 'rudolph',     grpNm: '🏹 포탑 스킨',                ic: '🦌', img: ART_RUDOLPH, nm: '🦌 루돌프 포탑', ds: '기존 포탑 자리를 대신해 자동 포격' },
     { id: 'nyturret',    grpNm: '🏹 포탑 스킨',                ic: '🏮', img: ART_NY_TURRET, nm: '🏮 황금 용머리 등롱 포탑', ds: '황금 용머리가 자동 포격 · 루돌프와 택1' },
+    { id: 'auturret',    grpNm: '🏹 포탑 스킨',                ic: '🔷', img: ART_AU.turret, nm: '🌌 수정 토템 포탑', ds: '빛나는 수정을 자동으로 쏴요' },
     { id: 'camp',        grpNm: '🏠 캠프 스킨',                ic: '🏠', img: ART_CAMP, nm: '🏠 산타 오두막', ds: '부족 캠프 자리에 반짝이는 크리스마스 오두막' },
     { id: 'nycamp',      grpNm: '🏠 캠프 스킨',                ic: '🏯', img: ART_NY_CAMP, nm: '🏯 해돋이 기와집', ds: '해돋이 기와집 캠프 스킨 · 산타 오두막과 택1' },
+    { id: 'aucamp',      grpNm: '🏠 캠프 스킨',                ic: '⛺', img: ART_AU.camp, nm: '🌌 오로라 천막집', ds: '모닥불이 타오르는 털가죽 천막집' },
     { id: 'petdefault',  grpNm: '🐾 펫 스킨',                  ic: '🐉', img: '', nm: '기본', ds: '착용 펫(드래곤·천둥 불사조)의 기본 외형' },
     { id: 'santadragon', grpNm: '🐾 펫 스킨',                  ic: '🎅', img: 'art/santa_dragon_a.webp', nm: '🎅 산타 펫 스킨', ds: '드래곤·불사조 착용 펫에 맞춰 산타 외형 적용' },
     { id: 'hanbokpet',   grpNm: '🐾 펫 스킨',                  ic: '🧧', img: HB_DRAGON_ART[5].a, nm: '🧧 한복 펫 스킨', ds: '드래곤·불사조 착용 펫에 맞춰 한복 외형 적용' }
@@ -2103,13 +2137,15 @@
   ];
   /* v16.16.1 : 시작 전인 신년제 스킨은 숨긴다. 끝난 이벤트의 스킨은 상점 버튼 대신 '이벤트 종료' */
   function skinShown(it) {
+    if (isAuSkin(it.id)) return auPast() || !!auState().own[it.id];   /* 🌌 1월 15일 전에는 오로라 스킨을 숨긴다 */
     if (it.id === 'petdefault' || !findNyShop(it.id)) return true;
     return evMode() !== 'xmas' || !!nyState().own[it.id];
   }
   function skinCellHTML(it) {
     var x = xmasState(), y = nyState();
     var isDef = (it.id === 'petdefault');
-    var own = isDef || !!x.own[it.id] || !!y.own[it.id], eq = xmasEquipState(x, it.id);
+    var isAuIt = isAuSkin(it.id);
+    var own = isDef || (isAuIt ? !!auState().own[it.id] : (!!x.own[it.id] || !!y.own[it.id])), eq = xmasEquipState(x, it.id);
     var sImg = it.img, sIc = it.ic;
     if (it.id === 'santadragon') sImg = (phxActive() && typeof PHXS_ART !== 'undefined') ? PHXS_ART[5].a : 'art/santa_dragon_a.webp';
     else if (it.id === 'hanbokpet') sImg = phxActive() ? PHXH_ART[5].a : HB_DRAGON_ART[5].a;
@@ -2127,6 +2163,14 @@
       var btnTxt = isDef ? (eq ? '✓ 기본' : '착용') : (eq ? '해제' : '착용');
       h += '<small>' + subTxt + '</small></div>';
       h += '<button class="skEqBtn' + (eq ? ' on' : '') + '" data-xmact="skinToggle" data-id="' + it.id + '">' + btnTxt + '</button>';
+    } else if (isAuIt) {
+      if (isAu()) {
+        h += '<small>아직 없어요 · 정령 구슬 ' + comma(findAuShop(it.id).cost) + '개로 교환</small></div>';
+        h += '<button class="skGoShop" data-xmact="skinGoShop" data-id="' + it.id + '" aria-label="' + it.nm + ' 축제 교환소에서 보기">🛒 교환소</button>';
+      } else {
+        h += '<small>오로라 정령 축제가 끝나 지금은 얻을 수 없어요</small></div>';
+        h += '<span class="skLockBtn">🔒</span>';
+      }
     } else if (shopIt && (isNyShop ? nyEnded() : evMode() !== 'xmas')) {
       h += '<small>미보유 · ' + (isNyShop ? '🧧 태고의 신년제' : '🎄 태고의 성탄제') + '가 끝나 지금은 얻을 수 없어요</small></div>';
       h += '<span class="skLockBtn">🔒</span>';
@@ -2143,7 +2187,7 @@
   }
   function skinSheetHTML() {
     var x = xmasState(), y = nyState();
-    var ownN = 0, totN = 0; SKIN_ITEMS.forEach(function (it) { if (it.id === 'petdefault' || !skinShown(it)) return; totN++; if (x.own[it.id] || y.own[it.id]) ownN++; });
+    var ownN = 0, totN = 0; SKIN_ITEMS.forEach(function (it) { if (it.id === 'petdefault' || !skinShown(it)) return; totN++; if (x.own[it.id] || y.own[it.id] || auState().own[it.id]) ownN++; });
     var h = '<div class="skSheet">';
     h += '<div class="skHead"><div class="skHL"><span class="skHIc">🎭</span><div><b>스킨</b><em>보유 스킨 ' + ownN + ' / ' + totN + ' · 탭해서 착용·해제</em></div></div>' +
       '<button class="skClose" data-xmact="skinClose" aria-label="닫기">✕</button></div>';
@@ -2153,7 +2197,8 @@
       if (it.grpNm !== lastGrp) { lastGrp = it.grpNm; h += '<div class="skGrp">' + it.grpNm + '</div>'; }
       h += skinCellHTML(it);
     });
-    if (!SKIN_ITEMS.some(function (it) { return !!findNyShop(it.id) && skinShown(it); })) h += '<div class="skFoot">🎄 한정 스킨은 <b>태고의 성탄제</b> ❄️ 교환소에서 코인으로 얻을 수 있어요.<br>🐾 <b>기본</b> · 🎅 <b>산타 펫 스킨</b>은 서로 택1로 착용·해제돼요.<br>🛷 썰매 산타는 전사 외형이 아니라 하늘을 나는 연출이에요(☁️ 하늘 스킨 칸 · 공격력 +8%).</div>';
+    if (auPast()) h += '<div class="skFoot">같은 칸의 스킨은 한 번에 하나만 착용할 수 있어요.<br>한정 스킨은 이벤트 기간에만 교환소에서 얻을 수 있어요.</div>';
+    else if (!SKIN_ITEMS.some(function (it) { return !!findNyShop(it.id) && skinShown(it); })) h += '<div class="skFoot">🎄 한정 스킨은 <b>태고의 성탄제</b> ❄️ 교환소에서 코인으로 얻을 수 있어요.<br>🐾 <b>기본</b> · 🎅 <b>산타 펫 스킨</b>은 서로 택1로 착용·해제돼요.<br>🛷 썰매 산타는 전사 외형이 아니라 하늘을 나는 연출이에요(☁️ 하늘 스킨 칸 · 공격력 +8%).</div>';
     else h += '<div class="skFoot">🎄 한정 스킨은 <b>태고의 성탄제</b> ❄️ · 🧧 <b>태고의 신년제</b> 🧧 교환소에서 코인으로 얻을 수 있어요.<br>🏠 산타 오두막 ↔ 해돋이 기와집 · 🦌 루돌프 ↔ 🏮 등롱 포탑 · 🛷 <b>썰매 산타</b> ↔ 🐉 <b>황금 청룡</b>은 서로 택1로 착용·해제돼요.<br>🐾 <b>기본</b> · 🎅 <b>산타 펫 스킨</b> · 🧧 <b>한복 펫 스킨</b>은 서로 택1로 착용·해제돼요.<br>🛷 썰매 산타 · 🐉 황금 청룡은 전사 외형이 아니라 하늘을 나는 연출이에요(☁️ 하늘 스킨 칸 · 공격력 +8%).</div>';
     h += '</div>';
     return h;
@@ -2201,11 +2246,11 @@
   /* v16.13.7 : 스킨 시트의 미보유 스킨 → [🛒 이벤트 상점] 바로가기 — 시트를 닫고 성탄제 교환소를 연다 */
   X.skinGoShop = function (id) {
     X.closeSkinSheet();
-    if (findNyShop(id)) X.openNewYearEvent(); else X.openEvent();
+    if (findAuShop(id) && isAuSkin(id)) X.openAurora(); else if (findNyShop(id)) X.openNewYearEvent(); else X.openEvent();
     try { C().sfx('tap'); } catch (e) {}
     try {
       var bo = $('bsBody');
-      var card = bo ? bo.querySelector('.xmEvCard[data-id="' + id + '"]') : null;
+      var card = bo ? bo.querySelector('.xmEvCard[data-id="' + id + '"], .auCard[data-id="' + id + '"]') : null;
       if (bo && card) {
         card.classList.add('xmEvFocus');
         var br = bo.getBoundingClientRect(), cr = card.getBoundingClientRect();
@@ -2235,7 +2280,7 @@
     return true;
   };
   X.skinEnsure = skinEnsure;
-  X._skinItems = function () { return SKIN_ITEMS.map(function (it) { var x = xmasState(), y = nyState(); return { id: it.id, own: (it.id === 'petdefault') || !!(x.own[it.id] || y.own[it.id]), eq: xmasEquipState(x, it.id) }; }); };
+  X._skinItems = function () { return SKIN_ITEMS.map(function (it) { var x = xmasState(), y = nyState(); return { id: it.id, own: (it.id === 'petdefault') || !!(x.own[it.id] || y.own[it.id] || auState().own[it.id]), eq: xmasEquipState(x, it.id) }; }); };
 
   /* ══════════════════════════════════════════════════════════════════
      ②-b 눈꽃 코인 드랍 — 일반 사냥 10% +1 · 스테이지 보스 10% +10
@@ -2261,6 +2306,7 @@
   X.offlineEventBonus = function (sec) {
     sec = Number(sec) || 0;
     if (sec <= 0) return null;
+    if (isAu()) return auOfflineBonus(sec);
     if (eventEnded()) return null;
     var amt = Math.min(XMAS_OFF_CAP, Math.floor(sec / 3600 * XMAS_OFF_PER_HOUR));
     if (!(amt > 0)) return null;
@@ -2268,12 +2314,14 @@
   };
   X.grantOfflineEvent = function (b) {
     if (!b || !(b.amt > 0)) return 0;
+    if (b.kind === 'orb') { if (!isAu()) return 0; addOrb(Math.floor(b.amt)); return Math.floor(b.amt); }
     if (b.kind === 'snow') { if (eventEnded()) return 0; addSnow(Math.floor(b.amt)); return Math.floor(b.amt); }
     return 0;
   };
   var XMAS_DROP_MON = 0.10, XMAS_DROP_BOSS = 0.10;
   X.onMonsterKill = function (m) {
     var s = S(); if (!s) return;
+    if (isAu()) { auKill(m, false); return; }   /* 🌌 오로라 정령 축제 : 정령 구슬 */
     if (isNy()) {   /* 🧧 신년제 모드 : 복주머니 드랍 (EVENT_END 이후 중지) */
       if (nyEnded()) return;
       if (Math.random() >= NY_DROP_MON) return;
@@ -2288,6 +2336,7 @@
   };
   X.onBossKill = function (m) {
     var s = S(); if (!s) return;
+    if (isAu()) { auKill(m, true); return; }
     if (isNy()) {
       if (nyEnded()) return;
       if (Math.random() >= NY_DROP_BOSS) return;
@@ -2729,13 +2778,14 @@
   }
   X._sleighLayout = function (V, opt) { return slLayout(V, opt || {}); };
   X._skyDragonLayout = function (V, opt) { return slLayout(V, opt || {}, DRAGON_ASP); };
-  X.heroHidden = function () { return nyHeroActive(); };   /* 🧧 한복 무사 스킨 장착 시 기본 전사 숨김 */
+  X.heroHidden = function () { return nyHeroActive() || auHeroActive(); };   /* 🧧 한복 무사 스킨 장착 시 기본 전사 숨김 */
   X.drawDungeonSkin = function (ctx, V, t) {
     /* ⚔️ v16.14.10 : 던전에서도 한복 무사 v2 4컷 스윙 표시 — drawDungeonHero 가 R.swingT=D.swing · V.PX/GY/S 를 던전 값으로 맞춘 뒤 호출하므로
        일반 전투와 같은 drawHanbokHero(ctx,V,t) 로 컷·각도·무기 합성이 그대로 이어진다(썰매 산타/황금 청룡 하늘 스킨과 공존) */
-    if (nyHeroActive()) { try { drawHanbokHero(ctx, V, t); } catch (e) {} }
+    if (nyHeroActive() || auHeroActive()) { try { drawHanbokHero(ctx, V, t); } catch (e) {} }
     var x = xmasState();
     if (x && x.eq && x.eq.skin === 'santa') { try { drawSantaSleigh(ctx, V, t, { top: 58, noChip: true }); } catch (e) {} }
+    else if (auSkyActive()) { try { drawAuWhale(ctx, V, t, { top: 58, noChip: true }); } catch (e) {} }
     else if (x && x.eq && x.eq.skydragon) { try { drawSkyDragon(ctx, V, t, { top: 58, noChip: true }); } catch (e) {} }
   };
 
@@ -3186,11 +3236,11 @@
      🦌 루돌프 포탑 — 한정 포탑 스킨 (전사 뒤쪽 보조 포탑에서 실제 포격)
      ══════════════════════════════════════════════════════════════════ */
   var RTU = { cd: 0.35, shots: [], burst: 0, anim: 0, fired: 0 };
-  function rtActive() { var x = xmasState(), y = nyState(); return !!((x && x.own && x.own.rudolph && x.eq && x.eq.turret) || (y && y.own && y.own.nyturret && y.eq && y.eq.turret)); }   /* 🦌 루돌프 또는 🏮 등롱 포탑 */
+  function rtActive() { var x = xmasState(), y = nyState(); return auTurretActive() || !!((x && x.own && x.own.rudolph && x.eq && x.eq.turret) || (y && y.own && y.own.nyturret && y.eq && y.eq.turret)); }   /* 🦌 루돌프 또는 🏮 등롱 포탑 */
   X.turretOverride = function () { return rtActive(); };   /* 루돌프 포탑 장착 시 기존 문명 포탑(렌더·발사)을 숨기고 자리를 단독 점유 */
   function rtPos(V) {
     /* v16.13.18 : 🏮 등롱 포탑은 기와집과 겹치지 않게 오른쪽으로 10px(≈17 게임 단위) 미세 조정 · 루돌프는 그대로 */
-    return { x: Math.max(58, V.PX - (nyTurretActive() ? 81 : 98) * V.S), y: V.GY - 1 * V.S };
+    return { x: Math.max(58, V.PX - ((nyTurretActive() || auTurretActive()) ? 81 : 98) * V.S), y: V.GY - 1 * V.S };
   }
   function rtTick(dt, t) {
     if (!rtActive()) { RTU.shots.length = 0; return; }
@@ -3208,11 +3258,11 @@
         var m = targets[0];
         try { if (!(R.bossM && !R.bossM.dead)) { for (var z = 0; z < targets.length; z++) if (targets[z].x < m.x) m = targets[z]; } } catch (e) {}
         var V = c.V, sc = V.S, pos = rtPos(V);
-        var _nyT = nyTurretActive();
+        var _auT = auTurretActive(), _nyT = _auT || nyTurretActive(), _SP = _auT ? RT_SPR_AU : RT_SPR_NY;
         var mx, my;
         if (_nyT) {
-          var _nh = RT_SPR_NY.hU * sc, _nw = _nh * RT_SPR_NY.w / RT_SPR_NY.h;
-          mx = pos.x + (RT_SPR_NY.muzzleX - RT_SPR_NY.baseCx) * _nw; my = pos.y - (1 - RT_SPR_NY.muzzleY) * _nh;   /* v16.13.18 : 등롱 포탑 총구 — RT_SPR_NY(hU 82) 값과 자동 일치 */
+          var _nh = _SP.hU * sc, _nw = _nh * _SP.w / _SP.h;
+          mx = pos.x + (_SP.muzzleX - _SP.baseCx) * _nw; my = pos.y - (1 - _SP.muzzleY) * _nh;   /* v16.13.18 : 등롱 포탑 총구 — RT_SPR_NY(hU 82) 값과 자동 일치 */
         } else { mx = pos.x + 35 * sc; my = pos.y - 48 * sc; }   /* v16.13.6 : 루돌프 원화 스프라이트 총구 위치(272×384 · 93.75% / 50%) */
         var tx = m.x, ty = V.GY - 46 * sc * (m.scale || 1);
         var dmg = c.G.atk * 0.55 * (0.94 + Math.random() * 0.12);
@@ -3235,7 +3285,7 @@
   }
   function rtDrawShots(ctx, V, t) {
     var sc = V.S;
-    var nyT = nyTurretActive();
+    var auT = auTurretActive(), nyT = !auT && nyTurretActive();
     for (var i = 0; i < RTU.shots.length; i++) {
       var s = RTU.shots[i]; var p = clamp(s.t / s.dur, 0, 1); var pe = p * p * (3 - 2 * p);
       var x = s.x0 + (s.tx - s.x0) * pe, y = s.y0 + (s.ty - s.y0) * pe - Math.sin(Math.PI * p) * 10 * sc;
@@ -3245,12 +3295,22 @@
       for (var k = (fxOn() ? 3 : 0); k >= 1; k--) {
         var p2 = clamp(pe - k * 0.09, 0, 1);
         var qx = s.x0 + (s.tx - s.x0) * p2, qy = s.y0 + (s.ty - s.y0) * p2 - Math.sin(Math.PI * p2) * 10 * sc;
+        if (auT) { ctx.fillStyle = (s.kind ? 'rgba(178,132,255,' : 'rgba(96,240,206,') + (0.26 - k * 0.06).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(qx, qy, gr * (1.05 - k * 0.2), 0, 6.2832); ctx.fill(); continue; }   /* 🌌 수정 토템 : 청록·보라 꼬리 */
         /* v16.13.15 : 등롱 포탑 탄 꼬리는 매 프레임 그라디언트 없이 단색 원으로 (발열 절감) */
         if (nyT) { ctx.fillStyle = 'rgba(255,196,96,' + (0.20 - k * 0.045).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(qx, qy, gr * (1 - k * 0.16), 0, 6.2832); ctx.fill(); continue; }
         var qgr = gr * (1 - k * 0.16);
         drawGlow(ctx, s.kind === 0 ? 'rtTail0' : (s.kind === 1 ? 'rtTail1' : 'rtTail2'), qx, qy, qgr, qgr, 0.34 - k * 0.07);   /* v16.14.2 : 캐시 스프라이트 */
       }
       var R = Math.max(4.5, 7.5 * sc);
+      if (auT) {   /* 🌌 수정 토템 : 날아가는 방향을 보는 수정 조각 */
+        ctx.fillStyle = s.kind ? 'rgba(150,100,255,.34)' : 'rgba(60,220,190,.34)'; ctx.beginPath(); ctx.arc(x, y, R * 1.8, 0, 6.2832); ctx.fill();
+        ctx.translate(x, y); ctx.rotate(Math.atan2(s.ty - s.y0, s.tx - s.x0) - Math.cos(Math.PI * p) * 0.10);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = s.kind ? '#B48CFF' : '#5FEBCB'; ctx.beginPath(); ctx.moveTo(R * 1.75, 0); ctx.lineTo(0, -R * .66); ctx.lineTo(-R * 1.1, 0); ctx.lineTo(0, R * .66); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = s.kind ? '#EADBFF' : '#D6FFF4'; ctx.beginPath(); ctx.moveTo(R * 1.75, 0); ctx.lineTo(0, -R * .66); ctx.lineTo(-R * 1.1, 0); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        continue;
+      }
       if (nyT) {
         /* 🧧 등롱 포탑 탄 : 황금 용화 구슬 · 금빛 다이아 반짝이 (단색 원 3겹 · 그라디언트 0) */
         ctx.fillStyle = 'rgba(255,110,40,.34)'; ctx.beginPath(); ctx.arc(x, y, R * 1.9, 0, 6.2832); ctx.fill();
@@ -3298,10 +3358,11 @@
   /* v16.13.6 : 원화 스프라이트(272×384) 루돌프 포탑 — 발사 시 몸통이 살짝 젖혀지는 반동 + 총구 섬광 */
   var RT_SPR_RUD = { w: 272, h: 384, baseCx: 0.42, muzzleX: 0.9375, muzzleY: 0.50, hU: 86 };
   var RT_SPR_NY = { w: 263, h: 384, baseCx: 0.39, muzzleX: 0.94, muzzleY: 0.33, hU: 82 };   /* v16.13.18 : 🏮 황금 용머리 등롱 포탑 — hU 86 → 82 (기와집과 간격) */
+  var RT_SPR_AU = { w: 263, h: 384, baseCx: 0.39, muzzleX: 0.955, muzzleY: 0.281, hU: 84 };   /* 🌌 수정 토템 포탑 (총구 위치는 그림에서 잰 값) */
   function drawRudolphTurret(ctx, V, t) {
-    var nyT = nyTurretActive();
-    var RT_SPR = nyT ? RT_SPR_NY : RT_SPR_RUD;
-    var im = artImg(nyT ? 'nyturret' : 'rudolph', nyT ? ART_NY_TURRET : ART_RUDOLPH);
+    var auT = auTurretActive(), nyT = auT || nyTurretActive();
+    var RT_SPR = auT ? RT_SPR_AU : (nyT ? RT_SPR_NY : RT_SPR_RUD);
+    var im = auT ? artImg('auturret', ART_AU.turret) : artImg(nyT ? 'nyturret' : 'rudolph', nyT ? ART_NY_TURRET : ART_RUDOLPH);
     if (!(im && im.complete && (im.naturalWidth || im.width))) { if (!nyT) { try { drawRudolphTurretVector(ctx, V, t); } catch (e) {} } return; }
     var pos = rtPos(V), sc = V.S;
     var anim = RTU.anim;                        /* 1 → 0 : 발사 반동 */
@@ -3321,7 +3382,7 @@
       var mx = (RT_SPR.muzzleX - RT_SPR.baseCx) * wPx, my = -hPx * (1 - RT_SPR.muzzleY) + bob;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       var fr = 15 * sc * (0.6 + anim);
-      drawGlow(ctx, 'rtMuzzle', mx, my, fr, fr, anim);   /* v16.14.2 : 캐시 스프라이트 */
+      drawGlow(ctx, auT ? 'auMint' : 'rtMuzzle', mx, my, fr, fr, anim);   /* v16.14.2 : 캐시 스프라이트 */
       ctx.restore();
     }
     ctx.restore();
@@ -3429,12 +3490,13 @@
      ══════════════════════════════════════════════════════════════════ */
   X.campOverride = function () {
     /* v16.13.15 : 🏠 산타 오두막 또는 🏯 해돋이 기와집이 부족 캠프 자리를 단독 점유 */
-    return xmCampActive() || nyCampActive();
+    return xmCampActive() || nyCampActive() || auCampActive();
   };
   X.drawCampHook = function (ctx, V, t) {
     /* v16.13.16 : 캠프 스킨 분기(산타 오두막 / 해돋이 기와집). 아기 붉은 양은 🥚 애완동물(미니펫)로 이관 */
     if (xmCampActive()) { try { xmDrawCamp(ctx, V, t); } catch (e) {} }
     else if (nyCampActive()) { try { nyDrawCamp(ctx, V, t); } catch (e) {} }
+    else if (auCampActive()) { try { auDrawCamp(ctx, V, t); } catch (e) {} }
   };
   function xmDrawCamp(ctx, V, t) {
     var im = artImg('camp', ART_CAMP);
@@ -3926,10 +3988,11 @@
       if (x.eq.skin === 'santa') out.atkPct += 8;
       /* 🐉 v16.13.20 : 황금 청룡 하늘 스킨 — 착용 시 공격력 +8% (썰매 산타와 동일 · 둘 중 하나만 활성) */
       else if (x.eq.skydragon === true && s.newyear && s.newyear.own && s.newyear.own.skydragon === true) out.atkPct += 8;
+      else if (auSkyActive()) out.atkPct += 8;   /* 🌌 오로라 고래 */
       if (x.eq.aura) out.atkPct += 12;
     }
     /* 🧧 v16.13.15 : 한복 무사 전사 스킨 — 착용 시 공격력 +8% (산타 스킨과 같은 수치) */
-    try { var _nyc = nyState(); if (_nyc && _nyc.own && _nyc.own.nyhero && _nyc.eq && _nyc.eq.hero) out.atkPct += 8; } catch (e) {}
+    try { var _nyc = nyState(); if (_nyc && _nyc.own && _nyc.own.nyhero && _nyc.eq && _nyc.eq.hero) out.atkPct += 8; else if (auHeroActive()) out.atkPct += 8; } catch (e) {}   /* 🌌 오로라 전사도 같은 +8% */
     /* 🔥 드래곤(산타 드래곤 스킨 포함) 착용 패시브 · ⚡ 천둥 불사조 착용 패시브 */
     var _eqPet = (x && x.eq) ? x.eq.pet : '';
     var _rbn = Math.floor(Number(s.reborn && s.reborn.n) || 0);
@@ -4331,6 +4394,7 @@
      · 원화 5종은 ART_NY_* 로 인라인 (파일 수 80 상한 유지)
      ══════════════════════════════════════════════════════════════════ */
   var NY_END = new Date('2027-01-14T23:59:59+09:00').getTime();
+  var AU_END = new Date('2027-01-31T23:59:59+09:00').getTime();   /* 🌌 오로라 정령 축제 : 신년제가 끝나면 바로 시작 */
   var NY_DROP_MON = 0.10, NY_DROP_BOSS = 0.10;
   var _nySCache = null, _nyYCache = null;
 /* 📅 날짜로 저절로 바뀐다 : ~2026-12-31 성탄제 → 2027-01-01 00:00 신년제 → 01-14 23:59 뒤에는 평소 화면
@@ -4339,7 +4403,7 @@
   function evMode() {
     if (window.__TAGO_TEST__ && window.__NY_PREVIEW) return window.__NY_PREVIEW;
     var n = Date.now();
-    return n < NY_START ? 'xmas' : (n < NY_END ? 'newyear' : 'none');
+    return n < NY_START ? 'xmas' : (n < NY_END ? 'newyear' : (n < AU_END ? 'aurora' : 'none'));
   }
   function isNy() { return evMode() === 'newyear'; }
   function nyEnded() { return evMode() !== 'newyear'; }
@@ -4510,13 +4574,15 @@
   function applyEvTheme() {
     var ny = isNy();
     var md = evMode(); _evNow = md;
-    try { document.body.classList.toggle('ny-theme', ny); document.body.classList.toggle('ev-none', md === 'none'); } catch (e) {}
+    try { document.body.classList.toggle('ny-theme', ny); document.body.classList.toggle('ev-none', md === 'none'); document.body.classList.toggle('au-theme', md === 'aurora'); } catch (e) {}
+    if (md === 'aurora') { try { auArtCss(); ensureAuDecor(); } catch (e) {} }
     try { ensureNyDecor(); } catch (e) {}
     try {
       var ev = $('btnEvent');
       if (ev) {
         ev.setAttribute('data-xm', '1');
         if (ny) { ev.setAttribute('aria-label', '태고의 신년제 이벤트'); ev.innerHTML = '🧧 이벤트<i class="dot" id="evtDot"></i>'; }
+        else if (md === 'aurora') { ev.setAttribute('aria-label', '오로라 정령 축제 이벤트'); ev.innerHTML = '<i class="auOrb" aria-hidden="true"></i> 이벤트<i class="dot" id="evtDot"></i>'; auDot(); }
         else if (md === 'none') { ev.setAttribute('aria-label', '이벤트'); ev.innerHTML = '🎁 이벤트<i class="dot" id="evtDot"></i>'; }
         else { ev.setAttribute('aria-label', '태고의 성탄제 이벤트'); ev.innerHTML = '🎄 이벤트<i class="dot" id="evtDot"></i>'; }
       }
@@ -4539,6 +4605,9 @@
   var NYH_IDLE_ANG = NYH_CUT_ANG[0];                    /* 대기 = cut0_idle 135° (앞아래 45°) */
   var NYH_FIST_R = 5.8;                                 /* 같은 프레임 주먹을 다시 얹는 원형 클립 반지름(게임 단위 ≈ 12.2 프레임 px) */
   var NYH_ART_KEYS = ['nyhero0', 'nyhero1', 'nyhero2', 'nyhero3'];
+  /* 🌌 오로라 전사 : 주먹 중심을 그림에서 직접 잰 값 (294×315 → 게임 단위 150/315) · 발바닥이 그림 맨 아래에 닿아 있다 */
+  var AUH_KEYS = ['auhero0', 'auhero1', 'auhero2', 'auhero3'];
+  var AUH_CUT_GX = [-13.8, -38.3, 31.0, 22.3], AUH_CUT_GY = [-45.2, -101.8, -72.5, -57.3];
   var _nyhLast = null;                                  /* 검증용 : 마지막 drawHanbokHero 상태 */
   function nyhCutOf(sp) {
     if (sp < NYH_SW_CUT_T[1]) return 0;
@@ -4584,14 +4653,15 @@
     try { swinging = c.R.swingT < c.swingDur(); sp = swinging ? c.R.swingT / c.swingDur() : 0; } catch (e) {}
     var pose = swinging ? nyhPose(sp) : { cut: 0, ang: NYH_IDLE_ANG };
     var cut = pose.cut, ang = pose.ang;
-    var im = artImg(NYH_ART_KEYS[cut], ART_NY_HERO_V2[cut]);
+    var au = auHeroActive(), KS = au ? AUH_KEYS : NYH_ART_KEYS, AR = au ? ART_AU.hero : ART_NY_HERO_V2;
+    var im = artImg(KS[cut], AR[cut]);
     if (!(im && im.complete && (im.naturalWidth || im.width))) {
       /* 해당 컷 로드 전에는 cut0_idle 로 대체(빈 화면 깜빡임 방지) */
-      im = artImg(NYH_ART_KEYS[0], ART_NY_HERO_V2[0]);
+      im = artImg(KS[0], AR[0]);
       if (!(im && im.complete && (im.naturalWidth || im.width))) return;
       cut = pose.cut = 0; ang = pose.ang = NYH_IDLE_ANG;
     }
-    var gx = NYH_CUT_GX[cut], gy = NYH_CUT_GY[cut];
+    var gx = (au ? AUH_CUT_GX : NYH_CUT_GX)[cut], gy = (au ? AUH_CUT_GY : NYH_CUT_GY)[cut];
     var bob = swinging ? 0 : (Math.sin(t * 2.6) * 0.5 - 0.5) * 1.6;
     /* 몸통 기울기·앞으로 실림 — 치켜들 때 살짝 뒤로, 내리칠 때 앞으로 */
     var lean = 0, tx = 0;
@@ -4610,7 +4680,7 @@
     ctx.beginPath(); ctx.ellipse(V.PX + 2 * V.S, V.GY + 1.2 * V.S, 22 * V.S, 5.0 * V.S, 0, 0, 6.2832); ctx.fill();
     ctx.translate(V.PX, V.GY + bob * V.S);
     ctx.scale(V.S, V.S);
-    ctx.translate(0, 3.3);   /* 발밑 접지 보정 : v2 프레임 아래 여백 4px(발바닥 y=311/315 → 1.9 게임 단위) + v1 때 쓰던 1.4 */
+    ctx.translate(0, au ? 1.6 : 3.3);   /* 발밑 접지 보정 : v2 프레임 아래 여백 4px(발바닥 y=311/315 → 1.9 게임 단위) + v1 때 쓰던 1.4 */
     ctx.save();
     if (tx) ctx.translate(tx, 0);
     if (lean) ctx.rotate(lean);
@@ -4691,14 +4761,14 @@
   function nyApplyToggle(id) {
     var y = nyState(); if (!y.own[id]) return null;
     var x = xmasState();
-    if (id === 'nyhero') y.eq.hero = !y.eq.hero;
-    else if (id === 'nycamp') { y.eq.camp = !y.eq.camp; if (y.eq.camp) x.eq.camp = false; }       /* 해돋이 기와집 ↔ 산타 오두막 택1 */
-    else if (id === 'nyturret') { y.eq.turret = !y.eq.turret; if (y.eq.turret) x.eq.turret = false; } /* 등롱 포탑 ↔ 루돌프 택1 */
+    if (id === 'nyhero') { y.eq.hero = !y.eq.hero; if (y.eq.hero) auOff('hero'); }
+    else if (id === 'nycamp') { y.eq.camp = !y.eq.camp; if (y.eq.camp) { x.eq.camp = false; auOff('camp'); } }       /* 해돋이 기와집 ↔ 산타 오두막 택1 */
+    else if (id === 'nyturret') { y.eq.turret = !y.eq.turret; if (y.eq.turret) { x.eq.turret = false; auOff('turret'); } } /* 등롱 포탑 ↔ 루돌프 택1 */
     else if (id === 'nysheep') y.eq.pet = !y.eq.pet;
     else if (id === 'skydragon') {
       /* 🐉 v16.13.20 : 황금 청룡 하늘 스킨 — 장착은 x.eq.skydragon · 🎅 썰매 산타와 택1 */
       if (x.eq.skydragon) x.eq.skydragon = false;
-      else { x.eq.skydragon = true; x.eq.skin = ''; }
+      else { x.eq.skydragon = true; x.eq.skin = ''; auOff('sky'); }
     }
     else if (id === 'hanbokpet') {
       /* 🧧 v16.14.6 : 한복 펫 스킨 — 장착은 x.eq.hanbokpet · 🎅 산타 펫 스킨과 택1 */
@@ -4783,11 +4853,12 @@
     try { bo.scrollTop = st; } catch (e) {}
   }
   X.openNewYearEvent = function () {
+    if (auPast()) { X.openAurora(); return; }   /* 🌌 1월 15일부터는 오로라 정령 축제 창 */
     if (evMode() === 'xmas') { X.openEvent(); return; }   /* v16.16.1 : 1월 1일 전에는 성탄제 창 */
     var c = C(); if (!c) return;
     var wrap = $('bsWrap'); if (!wrap) return;
     try { c.openSheet('🧧 태고의 신년제', '<div id="nyEvRoot"></div>'); } catch (e) { wrap.hidden = false; }
-    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy');
+    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy', 'xmSheetAu');
     wrap.classList.add('xmSheetEv', 'xmSheetNy');
     var ti = $('bsTitle'); if (ti) ti.innerHTML = '<span class="nyEvTitle">🧧 태고의 신년제</span>';
     var bo = $('bsBody'); if (bo) { bo.innerHTML = nyEventHTML(); try { bo.scrollTop = 0; } catch (e) {} }
@@ -4812,10 +4883,10 @@
     }
     y.coins -= it.cost; y.buy[id] = cnt + 1;
     var x = xmasState();
-    if (it.kind === 'hero') { y.own.nyhero = true; y.eq.hero = true; }
-    else if (it.kind === 'camp') { y.own.nycamp = true; y.eq.camp = true; x.eq.camp = false; }
-    else if (it.kind === 'turret') { y.own.nyturret = true; y.eq.turret = true; x.eq.turret = false; }
-    else if (it.kind === 'sky') { y.own.skydragon = true; x.eq.skydragon = true; x.eq.skin = ''; }   /* 🐉 황금 청룡 — 🎅 썰매 산타와 택1 */
+    if (it.kind === 'hero') { y.own.nyhero = true; y.eq.hero = true; auOff('hero'); }
+    else if (it.kind === 'camp') { y.own.nycamp = true; y.eq.camp = true; x.eq.camp = false; auOff('camp'); }
+    else if (it.kind === 'turret') { y.own.nyturret = true; y.eq.turret = true; x.eq.turret = false; auOff('turret'); }
+    else if (it.kind === 'sky') { y.own.skydragon = true; x.eq.skydragon = true; x.eq.skin = ''; auOff('sky'); }   /* 🐉 황금 청룡 — 🎅 썰매 산타와 택1 */
     else if (it.kind === 'petskin') { y.own.hanbokpet = true; x.eq.hanbokpet = true; x.eq.santapet = false; popTxt = '🧧 <b>한복 펫 스킨</b> 교환 완료 · 착용 펫(드래곤·불사조)에 맞춰 한복 외형 적용! <em>🧧 -' + comma(it.cost) + '</em>'; extraDelay = 2.0; }   /* 🧧 한복 펫 스킨 — 🎅 산타 펫 스킨과 택1 */
     else if (it.kind === 'pet') {
       /* v16.13.16 : 🐑 아기 붉은 양 → 🥚 애완동물 탭의 6번째 한정 애완동물로 등록 */
@@ -4898,6 +4969,427 @@
   };
 
   /* ══════════════════════════════════════════════════════════════════
+     🌌 v16.18.0 : 오로라 정령 축제 (2027-01-15 00:00 ~ 01-31 23:59)
+     · 켜지고 꺼지는 것은 날짜로만 정한다 (evMode)
+     · S.aurora = { coins, own, buy, eq:{ hero, sky, turret, camp }, seen } — 성탄제(S.xmas)·신년제(S.newyear) 저장과 완전히 따로
+     · 시작 전에는 저장에도 아무것도 만들지 않는다
+     ══════════════════════════════════════════════════════════════════ */
+  var AU_DROP_MON = 0.10, AU_DROP_BOSS = 0.10, AU_OFF_PER_HOUR = 60, AU_OFF_CAP = 720;
+  var AU_SLOTS = { hero: 1, sky: 1, turret: 1, camp: 1 };
+  var _auSCache = null, _auACache = null;
+  function isAu() { return evMode() === 'aurora'; }
+  function auPast() { var m = evMode(); return m === 'aurora' || m === 'none'; }   /* 축제가 시작된 뒤인가 (끝난 뒤 포함) */
+  function auBlank() { return { coins: 0, own: {}, buy: {}, eq: { hero: false, sky: false, turret: false, camp: false }, seen: false }; }
+  var _auEmpty = auBlank();
+  function auState() {
+    var s = S();
+    if (!s) return auBlank();
+    if (s === _auSCache && s.aurora === _auACache && _auACache) return _auACache;
+    if (!s.aurora || typeof s.aurora !== 'object' || Array.isArray(s.aurora)) {
+      if (!isAu()) return _auEmpty;          /* 축제 전 · 산 것이 없는 사람 : 저장을 건드리지 않는다 */
+      s.aurora = auBlank();
+    }
+    var a = s.aurora, k, c = Math.floor(Number(a.coins));
+    a.coins = (isFinite(c) && c > 0) ? c : 0;
+    if (!a.own || typeof a.own !== 'object') a.own = {};
+    if (!a.buy || typeof a.buy !== 'object') a.buy = {};
+    if (!a.eq || typeof a.eq !== 'object') a.eq = {};
+    for (k in AU_SLOTS) a.eq[k] = !!a.eq[k] && !!a.own['au' + (k === 'sky' ? 'spirit' : k)];
+    /* 옛 버전에서 다른 스킨을 나중에 입었으면 그쪽을 따른다 (한 칸에 하나만) */
+    var x = xmasState(), y = nyState();
+    if (y.eq.hero) a.eq.hero = false;
+    if (x.eq.skin === 'santa' || x.eq.skydragon) a.eq.sky = false;
+    if (x.eq.turret || y.eq.turret) a.eq.turret = false;
+    if (x.eq.camp || y.eq.camp) a.eq.camp = false;
+    _auSCache = s; _auACache = a;
+    return a;
+  }
+  function auOff(k) { var s = S(); if (s && s.aurora && s.aurora.eq) s.aurora.eq[k] = false; }   /* 다른 이벤트 스킨을 입으면 오로라 스킨은 벗는다 */
+  function auTake(k) {                                                                           /* 오로라 스킨을 입으면 같은 칸의 다른 스킨은 벗는다 */
+    var x = xmasState(), y = nyState();
+    if (k === 'hero') y.eq.hero = false;
+    else if (k === 'sky') { x.eq.skin = ''; x.eq.skydragon = false; }
+    else if (k === 'turret') { x.eq.turret = false; y.eq.turret = false; }
+    else if (k === 'camp') { x.eq.camp = false; y.eq.camp = false; }
+  }
+  function auHeroActive() { var a = auState(); return !!(a.own.auhero && a.eq.hero); }
+  function auSkyActive() { var a = auState(); return !!(a.own.auspirit && a.eq.sky); }
+  function auTurretActive() { var a = auState(); return !!(a.own.auturret && a.eq.turret); }
+  function auCampActive() { var a = auState(), s = S(); return !!(a.own.aucamp && a.eq.camp && s && s.camp && (s.camp.lv || 0) > 0); }
+  /* 부족 캠프를 아직 안 지은 사람은 천막집이 보이지 않으니 이유를 알려 준다 */
+  function auCampHint(it) { var s = S(); return (it.kind === 'camp' && !(s && s.camp && s.camp.lv > 0)) ? '<br><em>강화에서 캠프를 1레벨 올리면 보여요.</em>' : ''; }
+  function auSave() { try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {} }
+  function auSfx(k) { try { C().sfx(k); } catch (e) {} }
+
+  var AUSHOP = [
+    { id: 'auhero',   kind: 'hero',   pic: 'hero',   n: '오로라 전사',     jo: '를', d: '전사 스킨 · 공격력 +8%',            cost: 20000, lim: 1 },
+    { id: 'auwolf',   kind: 'pet',    pic: 'wolf',   n: '아기 흰 늑대',    jo: '를', d: '골드 +31% · 경험치 +25%', tag: '애완동물', cost: 35000, lim: 1 },
+    { id: 'auspirit', kind: 'sky',    pic: 'spirit', n: '오로라 고래',     jo: '를', d: '공격력 +8%',              tag: '하늘 스킨', cost: 20000, lim: 1 },
+    { id: 'auturret', kind: 'turret', pic: 'turret', n: '수정 토템 포탑',  jo: '을', d: '자동으로 수정을 쏴요',    tag: '포탑 스킨', cost: 12000, lim: 1 },
+    { id: 'aucamp',   kind: 'camp',   pic: 'camp',   n: '오로라 천막집',   jo: '을', d: '캠프 모습이 바뀌어요',    tag: '캠프 스킨', cost: 15000, lim: 1 },
+    { id: 'gem',      kind: 'gem',      ic: '💎', n: '다이아 10,000개',            d: '몇 번이든 교환',            cost: 500,  lim: 0 },
+    { id: 'cry',      kind: 'cry',      ic: '🧿', n: '고대 결정 3개',              d: '몇 번이든 교환',            cost: 900,  lim: 0 },
+    { id: 'runebox',  kind: 'runebox',  ic: '🔮', n: '정령 룬 상자',               d: '룬 1개가 무작위로 나와요',  cost: 1500, lim: 0 },
+    { id: 'summon30', kind: 'summon30', ic: '⚔️', n: '무기·장신구 소환 30회',      d: '무기 15회 + 장신구 15회',   cost: 3500, lim: 5 },
+    { id: 'relic10',  kind: 'relic10',  ic: '🏺', n: '유물 소환 10회',             d: '바로 10회 소환해요',        cost: 2500, lim: 3 },
+    { id: 'skill10',  kind: 'skill10',  ic: '✨', n: '스킬 강화 10회',             d: '가진 스킬이 무작위로 강해져요', cost: 2500, lim: 3 },
+    { id: 'ticket',   kind: 'ticket',   tk: 'g', n: '골드 던전 티켓 5장',          d: '골드 던전 입장권',          cost: 2500, lim: 3 },
+    { id: 'ticketX',  kind: 'ticketX',  tk: 'x', n: '경험치 던전 티켓 5장',        d: '경험치 던전 입장권',        cost: 2500, lim: 3 },
+    { id: 'ticketC',  kind: 'ticketC',  tk: 'c', n: '고대 결정 던전 티켓 5장',     d: '고대 결정 던전 입장권',     cost: 2500, lim: 3 },
+    { id: 'skip1h',   kind: 'expdskip', skipH: 1, n: '탐험대 1시간 스킵권',        d: '1시간 파견을 바로 끝내요',  cost: 1500, lim: 0 },
+    { id: 'skip4h',   kind: 'expdskip', skipH: 4, n: '탐험대 4시간 스킵권',        d: '4시간 파견을 바로 끝내요',  cost: 4500, lim: 0 },
+    { id: 'skip8h',   kind: 'expdskip', skipH: 8, n: '탐험대 8시간 스킵권',        d: '8시간 파견을 바로 끝내요',  cost: 8500, lim: 0 }
+  ];
+  function findAuShop(id) { for (var i = 0; i < AUSHOP.length; i++) if (AUSHOP[i].id === id) return AUSHOP[i]; return null; }
+  function isAuSkin(id) { return id === 'auhero' || id === 'auspirit' || id === 'auturret' || id === 'aucamp'; }
+  function auEquipState(id) { var it = findAuShop(id); return !!(it && AU_SLOTS[it.kind] && auState().eq[it.kind]); }
+  function auApplyToggle(id) {
+    var a = auState(), it = findAuShop(id);
+    if (!it || !AU_SLOTS[it.kind] || !a.own[id]) return null;
+    a.eq[it.kind] = !a.eq[it.kind];
+    if (a.eq[it.kind]) auTake(it.kind);
+    auSave();
+    return a.eq[it.kind];
+  }
+
+  /* ── 정령 구슬 모으기 : 사냥 10% +1 · 보스 10% +10 · 자리 비움 1시간 60개(최대 12시간) — 지난 행사와 같은 양 ── */
+  function addOrb(n) {
+    var a = auState(); if (a === _auEmpty) return 0;
+    a.coins = Math.max(0, Math.round((Number(a.coins) || 0) + n));   /* 8초마다 도는 자동 저장에 함께 저장된다 */
+    var el = $('auCoin'); if (el && XEV.open) el.textContent = comma(a.coins);
+    return a.coins;
+  }
+  function auOfflineBonus(sec) {
+    var n = Math.min(AU_OFF_CAP, Math.floor((Number(sec) || 0) / 3600 * AU_OFF_PER_HOUR));
+    return n > 0 ? { kind: 'orb', amt: n, label: '🌌 정령 구슬' } : null;
+  }
+  var AUP = [];   /* 떠오르는 '구슬 +1' 표시 */
+  function auPick(x, y, n) { if (AUP.length >= 8) AUP.shift(); AUP.push({ x: x, y: y, n: n, t: T() }); }
+  function auKill(m, boss) {
+    if (Math.random() >= (boss ? AU_DROP_BOSS : AU_DROP_MON)) return;
+    var n = boss ? 10 : 1; addOrb(n);
+    try { var V = C().V; if (boss) auPick(V.W * .5, V.GY - 120 * V.S, n); else auPick(m.x, V.GY - 74 * V.S * (m.scale || 1), n); } catch (e) {}
+  }
+  function auDrawPicks(ctx, V) {
+    if (!AUP.length) return;
+    var now = T(), im = artImg('auorb', ART_AU.orb), ok = im.complete && im.naturalWidth;
+    ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '800 11px Pretendard, sans-serif';
+    for (var i = AUP.length - 1; i >= 0; i--) {
+      var p = AUP[i], k = (now - p.t) / 1.15; if (k >= 1) { AUP.splice(i, 1); continue; }
+      var r = (p.n > 1 ? 9 : 7) * (k < .14 ? .6 + .5 * Math.sin(k / .14 * 1.57) : 1), tx = '+' + p.n;
+      var x = clamp(p.x, 16, V.W - 34), y = p.y - 26 * easeOut(k);
+      ctx.globalAlpha = Math.max(0, 1 - k * k * k);
+      if (ok) ctx.drawImage(im, x - r, y - r, r * 2, r * 2);
+      else { ctx.fillStyle = '#7CF0D6'; ctx.beginPath(); ctx.arc(x, y, r * .8, 0, 6.2832); ctx.fill(); }
+      ctx.fillStyle = 'rgba(6,14,34,.9)'; ctx.fillText(tx, x + r + 3, y + 1.4); ctx.fillText(tx, x + r + 2, y + .4);
+      ctx.fillStyle = '#BFFCEC'; ctx.fillText(tx, x + r + 2.4, y);
+    }
+    ctx.restore();
+  }
+
+  /* ── 밤하늘 : 어둠과 별은 배경 캐시에 2.2초에 한 번만 굽는다 ── */
+  function auSkyOn() { return isAu() && fxOn(); }
+  X.nightKey = function () { return auSkyOn() ? '|au' : ''; };
+  X.nightBake = function (g, w, h, gyK) {
+    if (!auSkyOn() || !g || !(w > 0)) return;
+    var gy = h * clamp(gyK || .84, .3, 1), i, lg;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
+    /* ① 색을 먼저 조금 빼고(노을도 밤처럼) ② 남색을 곱하고 ③ 하늘 위쪽만 남빛으로 덮는다 */
+    try { g.globalCompositeOperation = 'saturation'; g.globalAlpha = .55; g.fillStyle = '#5A6072'; g.fillRect(0, 0, w, h); } catch (e) {}
+    g.globalAlpha = 1; g.globalCompositeOperation = 'multiply';
+    lg = g.createLinearGradient(0, 0, 0, h);
+    lg.addColorStop(0, '#2A3C86'); lg.addColorStop(gy / h * .55, '#4A62B4'); lg.addColorStop(gy / h, '#8296D2'); lg.addColorStop(1, '#5E70B0');
+    g.fillStyle = lg; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
+    lg = g.createLinearGradient(0, 0, 0, gy * .72);
+    lg.addColorStop(0, 'rgba(9,16,52,.80)'); lg.addColorStop(.6, 'rgba(12,26,72,.42)'); lg.addColorStop(1, 'rgba(14,34,84,0)');
+    g.fillStyle = lg; g.fillRect(0, 0, w, gy * .72);
+    /* 별 */
+    g.globalCompositeOperation = 'lighter'; g.fillStyle = '#EAF4FF';
+    for (i = 0; i < 64; i++) {
+      var sy = Math.pow(rnd01(i * 3.7 + 9), 1.35) * gy * .58, s = (.5 + rnd01(i * 5.1) * .9) * w / 412;
+      g.globalAlpha = (.25 + .6 * rnd01(i * 9.3)) * (1 - sy / (gy * .62));
+      g.beginPath(); g.arc(rnd01(i * 1.9 + 2) * w, sy, s, 0, 6.2832); g.fill();
+    }
+    /* 땅에 비친 오로라 빛 */
+    g.globalAlpha = 1; lg = g.createLinearGradient(0, gy * .72, 0, gy * 1.08);
+    lg.addColorStop(0, 'rgba(70,220,190,0)'); lg.addColorStop(.75, 'rgba(70,220,190,.13)'); lg.addColorStop(1, 'rgba(120,110,230,.05)');
+    g.fillStyle = lg; g.fillRect(0, gy * .72, w, h - gy * .72);
+    g.restore();
+  };
+  /* 오로라 커튼 : 굽이치는 띠 3가닥을 작은 그림(160×96)에 1초에 15번만 계산해 부드럽게 늘린다 */
+  var AUK = { cv: null, g: null, im: null, f: null, n: null, lut: null, out: null, og: null, st: '', t: -9 };
+  var AU_W = 160, AU_H = 96, AU_N = 340;
+  function auNoise(v) { var i = Math.floor(v), f = v - i, n = AUK.n; f = f * f * (3 - 2 * f); return n[i & 255] * (1 - f) + n[(i + 1) & 255] * f; }
+  var AU_CURT = [   /* 높이 · 굽이 · 빠르기 · 세기 · 길이 · 색표 */
+    { b: .72, w: .115, s: 1,    a: 3.1, l: .62, k: 3,   c: 0 },
+    { b: .46, w: .085, s: -.75, a: 2.0, l: .46, k: 41,  c: 1 },
+    { b: .87, w: .060, s: .6,   a: 1.0, l: .36, k: 97,  c: 0 }
+  ];
+  function auInit() {
+    var i, j, z, C = [[[150, 255, 170], [44, 240, 140], [52, 150, 176], [176, 60, 230]], [[96, 255, 214], [40, 196, 190], [120, 80, 236], [214, 70, 206]]];
+    AUK.cv = document.createElement('canvas'); AUK.cv.width = AU_W; AUK.cv.height = AU_H; AUK.g = AUK.cv.getContext('2d');
+    AUK.im = AUK.g.createImageData(AU_W, AU_H); for (i = 3; i < AUK.im.data.length; i += 4) AUK.im.data[i] = 255;
+    AUK.f = new Float32Array(AU_W * AU_H * 3); AUK.n = new Float32Array(256); for (i = 0; i < 256; i++) AUK.n[i] = rnd01(i * 1.37 + 4);
+    AUK.lut = [new Float32Array(65 * 3), new Float32Array(65 * 3)];   /* 아래(밝은 민트) → 위(보라)로 흐려지는 세로 색 */
+    for (j = 0; j < 2; j++) for (i = 0; i <= 64; i++) {
+      z = i / 64; var q = z * 2.6, c = Math.min(2, Math.floor(q)), f = Math.min(1, q - c), v = Math.min(1, .5 + z * 5) * Math.pow(1 - z, 1.55);
+      for (var m = 0; m < 3; m++) AUK.lut[j][i * 3 + m] = (C[j][c][m] + (C[j][c + 1][m] - C[j][c][m]) * f) / 255 * v;
+    }
+  }
+  function auCurtain(t) {
+    var F = AUK.f, d = AUK.im.data, i, j, y, W = AU_W, H = AU_H; F.fill(0);
+    for (j = 0; j < AU_CURT.length; j++) {
+      var L = AU_CURT[j], T0 = AUK.lut[L.c], q = t * L.s, k = L.k;
+      for (i = 0; i < AU_N; i++) {
+        var s = i / AU_N;
+        var x = W * (-.10 + 1.20 * s + .062 * Math.sin(s * 9.4 + q * .21 + k) + .017 * Math.sin(s * 23 - q * .33 + k * 2));
+        var x0 = Math.floor(x); if (x0 < 0 || x0 >= W - 1) continue;
+        var env = auNoise(s * 4.3 + q * .06 + k); env = env * env * (3 - 2 * env);
+        var ray = auNoise(s * 58 + q * .55 + k * 2) * .6 + auNoise(s * 25 - q * .35 + k * 3) * .4;
+        var base = H * (L.b + L.w * Math.sin(s * 6.6 + q * .14 + k) + L.w * .5 * Math.sin(s * 14.5 - q * .19 + k * 3));
+        var len = H * L.l * (.38 + .62 * env) * (.62 + .38 * ray), a = L.a * (.04 + .96 * env) * (.36 + .64 * ray) * W / AU_N, fx = x - x0;
+        var y1 = Math.min(H - 1, Math.floor(base + 4)), y2 = Math.max(0, Math.ceil(base - len));
+        for (y = y1; y >= y2; y--) {
+          var z = (base - y) / len, e = 1; if (z < 0) { e = 1 + (base - y) / 4.6; if (e <= 0) continue; z = 0; }
+          var li = ((z * 64) | 0) * 3, o = (y * W + x0) * 3, v0 = a * e * (1 - fx), v1 = a * e * fx, r = T0[li], g = T0[li + 1], b = T0[li + 2];
+          F[o] += r * v0; F[o + 1] += g * v0; F[o + 2] += b * v0; F[o + 3] += r * v1; F[o + 4] += g * v1; F[o + 5] += b * v1;
+        }
+      }
+    }
+    for (i = 0, j = 0; i < F.length; i += 3, j += 4) {
+      var p0 = F[i], p1 = F[i + 1], p2 = F[i + 2];
+      if (p0 + p1 + p2 < .004) { d[j] = d[j + 1] = d[j + 2] = 0; continue; }
+      d[j] = 255 * p0 / (1 + p0 * .72); d[j + 1] = 255 * p1 / (1 + p1 * .72); d[j + 2] = 255 * p2 / (1 + p2 * .72);
+    }
+    AUK.g.putImageData(AUK.im, 0, 0);
+  }
+  /* 배경 그림 + 오로라를 한 장으로 합쳐 둔다 : 1초에 15번만 합치고, 매 프레임에는 원래처럼 한 장만 그린다 → 발열이 거의 늘지 않는다 */
+  X.skyOver = function (src, V, t, stamp) {
+    if (!auSkyOn() || !src || !(src.width > 0)) return null;
+    if (!AUK.cv) auInit();
+    var o = AUK.out, w = src.width, h = src.height, low = false; try { low = !!C().R.lowFx; } catch (e) {}
+    if (!o) { o = AUK.out = document.createElement('canvas'); AUK.og = o.getContext('2d'); }
+    var fresh = o.width !== w || o.height !== h || AUK.st !== stamp;
+    if (fresh || t - AUK.t > (low ? .16 : .066) || t < AUK.t) {
+      if (o.width !== w || o.height !== h) { o.width = w; o.height = h; }
+      AUK.t = t; AUK.st = stamp; auCurtain(t + 40);
+      var g = AUK.og, H = clamp(V.GY - 118 * V.S, 90, V.GY * .78) / V.H * h;
+      g.globalCompositeOperation = 'copy'; g.globalAlpha = 1; g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = .82; g.imageSmoothingEnabled = true;
+      g.drawImage(AUK.cv, 0, 0, AU_W, AU_H, -w * .01, 0, w * 1.02, H);
+    }
+    return o;
+  };
+  /* 떠다니는 작은 정령 빛 (뒤 7 · 앞 4) */
+  var AU_WISP = [];
+  (function () { for (var i = 0; i < 11; i++) AU_WISP.push({ x: rnd01(i * 4.7 + 1), y: rnd01(i * 8.3 + 5), r: 3.6 + rnd01(i * 2.9) * 3.4, sp: (i % 2 ? 1 : -1) * (3 + rnd01(i * 6.1) * 6), ph: rnd01(i * 5.3) * 6.283, k: i % 3, f: i >= 7 }); })();
+  function auDrawWisps(ctx, V, t, front) {
+    var low = false; try { low = !!C().R.lowFx; } catch (e) {}
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < AU_WISP.length; i++) {
+      var w = AU_WISP[i]; if (w.f !== front || (low && i % 2)) continue;
+      var W = V.W + 60, x = (((w.x * W + Math.sin(t * .5 + w.ph) * 22 + t * w.sp) % W) + W) % W - 30;
+      var y = V.GY * (.42 + w.y * .52) + Math.sin(t * .9 + w.ph * 1.7) * 13, a = .45 + .4 * Math.sin(t * 1.5 + w.ph);
+      var key = w.k === 0 ? 'auMint' : (w.k === 1 ? 'auSky' : 'auViolet');
+      drawGlow(ctx, key, x, y, w.r * 3, w.r * 3, a * .8);
+      ctx.globalAlpha = Math.min(1, a + .15); ctx.fillStyle = '#F4FFFC'; ctx.beginPath(); ctx.arc(x, y, w.r * .34, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* ── 하늘 스킨 : 오로라 고래 ── */
+  function drawAuWhale(ctx, V, t, opt) {
+    var im = artImg('auspirit', ART_AU.spirit);
+    if (!(im.complete && im.naturalWidth)) return;
+    var L = slLayout(V, opt || {}, DRAGON_ASP), w = L.w, h = w * DRAGON_ASP;
+    var x = L.x + Math.sin(t * .55) * 5.5 * L.sc, y = L.y + Math.sin(t * 1.15) * 4 * L.sc, tilt = Math.sin(t * 1.15 + 1.3) * .06;
+    if (fxOn()) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, 'auMint', x, y, w * .66, w * .40, .26);
+      for (var i = 0; i < 5; i++) {   /* 꼬리에서 흩어지는 빛 */
+        var u = (t * .32 + i * .2) % 1;
+        drawGlow(ctx, i % 2 ? 'auViolet' : 'auSky', x - w * (.34 + u * .30), y - h * .20 + Math.sin(t * 2 + i * 1.9) * h * .10 + u * h * .16, (1 - u) * 6 * L.sc + 2, (1 - u) * 6 * L.sc + 2, (1 - u) * .85);
+      }
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+    var b = .014 * Math.sin(t * 2.3); ctx.scale(1 + b, 1 - b);
+    ctx.drawImage(im, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+  /* ── 캠프 스킨 : 오로라 천막집 (자리·크기는 해돋이 기와집과 같다) ── */
+  function auDrawCamp(ctx, V, t) {
+    var im = artImg('aucamp', ART_AU.camp);
+    if (!(im.complete && im.naturalWidth)) return;
+    var sc = V.S || 1, tw = RT_SPR_AU.hU * sc * RT_SPR_AU.w / RT_SPR_AU.h, tl = rtPos(V).x - RT_SPR_AU.baseCx * tw;
+    var w = Math.max(40 * sc, Math.min(84 * sc, tl - 8)), h = w * 341 / 420, cx = Math.max(w * .5, V.PX - 158 * sc), by = V.GY + 1 * sc;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(cx, by - 2 * sc, w * .5, 5.4 * sc, 0, 0, 6.2832); ctx.fill();
+    ctx.drawImage(im, cx - w * .5, by - h, w, h);
+    if (fxOn()) {   /* 모닥불 일렁임 */
+      ctx.globalCompositeOperation = 'lighter';
+      var f = .42 + .12 * Math.sin(t * 9) + .08 * Math.sin(t * 14.3 + 1);
+      drawGlow(ctx, 'auFire', cx + w * .355, by - h * .13, w * .17, w * .17, f);
+      drawGlow(ctx, 'auFire', cx - w * .09, by - h * .22, w * .16, w * .18, f * .5);
+    }
+    ctx.restore();
+  }
+
+  /* ── 교환소 화면 ── */
+  function auArtCss() {   /* 그림 주소는 스타일 한 곳에만 넣는다 → 다시 그려도 깜빡이지 않고 가볍다 */
+    if ($('auArtCss')) return;
+    var u = function (p) { return 'background-image:url("' + p + '")'; }, st = document.createElement('style'); st.id = 'auArtCss';
+    st.textContent = '.auOrb{' + u(ART_AU.orb) + '}.auBan{' + u(ART_AU.banner) + '}.auPic .auP-hero{' + u(ART_AU.hero[0]) + '}.auPic .auP-wolf{' + u(ART_AU.wolf) + '}.auPic .auP-spirit{' + u(ART_AU.spirit) + '}.auPic .auP-turret{' + u(ART_AU.turret) + '}.auPic .auP-camp{' + u(ART_AU.camp) + '}';
+    document.head.appendChild(st);
+  }
+  function auLeftTxt() {
+    if (!isAu()) return '축제 끝';
+    var d = AU_END - Date.now(); if (d <= 0 || Date.now() < NY_END) return '미리보기';   /* 시험판에서 날짜를 앞당겨 볼 때 */
+    var day = Math.floor(d / 86400000), hr = Math.floor(d % 86400000 / 3600000), mn = Math.max(1, Math.floor(d % 3600000 / 60000));
+    return day > 0 ? (day + '일 ' + hr + '시간 남음') : (hr > 0 ? hr + '시간 남음' : mn + '분 남음');
+  }
+  var AU_ORB = '<i class="auOrb" aria-hidden="true"></i>';
+  function auBtn(it, a, wide) {
+    var own = !!a.own[it.id], cnt = a.buy[it.id] || 0;
+    if (own && it.kind === 'pet') return '<button type="button" class="auBtn is-alt" data-xmact="auPet">애완동물에서 보기</button>';
+    if (own) return '<button type="button" class="auBtn is-alt' + (a.eq[it.kind] ? ' is-on' : '') + '" data-xmact="auToggle" data-id="' + it.id + '" aria-label="' + it.n + (a.eq[it.kind] ? ' 벗기' : ' 착용하기') + '">' + (a.eq[it.kind] ? '벗기' : '착용하기') + '</button>';
+    if (it.lim > 0 && cnt >= it.lim) return '<span class="auBtn is-done">교환 끝</span>';
+    if (!isAu()) return '<span class="auBtn is-done">축제 끝</span>';
+    return '<button type="button" class="auBtn' + (a.coins < it.cost ? ' is-no' : '') + '" data-xmact="auBuy" data-id="' + it.id + '" aria-label="' + it.n + ', 정령 구슬 ' + comma(it.cost) + '개로 교환">' + AU_ORB + '<b>' + comma(it.cost) + '</b>' + (wide ? '<span>교환</span>' : '') + '</button>';
+  }
+  function auSkinCard(it, a, big) {
+    var own = !!a.own[it.id], on = own && (it.kind === 'pet' ? auWolfOn() : a.eq[it.kind]);
+    return '<div class="auCard' + (big ? ' is-big' : '') + (own ? ' is-own' : '') + '" data-id="' + it.id + '">' +
+      '<div class="auPic"><i class="auP-' + it.pic + '"></i></div>' +
+      '<div class="auTx">' + (big ? '<em class="auTag">대표 스킨</em>' : '<em class="auTag">' + it.tag + '</em>') +
+        '<b>' + it.n + '</b><span>' + it.d + '</span>' +
+        (big ? auBtn(it, a, true) : '') + '</div>' +
+      (big ? '' : auBtn(it, a, true)) +
+      (own ? '<u class="auState' + (on ? ' is-on' : '') + '">' + (on ? '착용 중' : '보유') + '</u>' : '') + '</div>';
+  }
+  function auGoodRow(it, a) {
+    var cnt = a.buy[it.id] || 0, left = it.lim > 0 ? Math.max(0, it.lim - cnt) : -1;
+    return '<div class="auRow" data-id="' + it.id + '"><div class="auRowIc">' + shopIconHTML(it) + '</div>' +
+      '<div class="auRowTx"><b>' + it.n + '</b><span>' + it.d + (left >= 0 ? ' · <em>' + left + '번 남음</em>' : '') + '</span></div>' + auBtn(it, a, false) + '</div>';
+  }
+  function auWolfOn() { try { return !!window.__MINIPET__.isEquipped('wolf'); } catch (e) { return false; } }
+  function auEventHTML() {
+    var a = auState(), on = isAu(), i, skins = '', goods = '';
+    for (i = 0; i < AUSHOP.length; i++) { if (AUSHOP[i].pic) skins += auSkinCard(AUSHOP[i], a, i === 0); else goods += auGoodRow(AUSHOP[i], a); }
+    var wal = on ? '<div class="auWal"><div class="auWalN">' + AU_ORB + '<div><em>내 정령 구슬</em><b id="auCoin">' + comma(a.coins) + '</b></div></div>' +
+        '<div class="auHow"><span>몬스터 사냥 <b>10% 확률로 1개</b></span><span>보스 처치 <b>10% 확률로 10개</b></span><span>자리 비움 <b>1시간에 60개</b></span></div></div>'
+      : '<div class="auEnd">축제가 끝났어요. 가지고 있는 스킨과 늑대는 계속 쓸 수 있어요.</div>';
+    return '<div class="auEv">' +
+      '<div class="auBan"><span class="auLeft">' + auLeftTxt() + '</span><div class="auTt"><b>오로라<br>정령 축제</b><em>밤하늘이 열리면<br>정령들이 깨어나요</em></div></div>' +
+      wal + '<div class="auSec"><b>한정 스킨</b>' + (on ? '<em>한 번씩만 교환할 수 있어요</em>' : '') + '</div><div class="auGrid">' + skins + '</div>' +
+      (on ? '<div class="auSec"><b>성장 재료</b></div><div class="auList">' + goods + '</div><p class="auNote">1월 31일 밤 11시 59분까지예요. 축제가 끝나면 남은 구슬은 쓸 수 없어요.</p>' : '') + '</div>';
+  }
+  function renderAuBody() {
+    var bo = $('bsBody'); if (!bo || !bo.querySelector('.auEv')) return;
+    var st = bo.scrollTop || 0; bo.innerHTML = auEventHTML(); try { bo.scrollTop = st; } catch (e) {}
+  }
+  X.openAurora = function () {
+    if (!auPast()) { X.openEvent(); return; }   /* 1월 15일 전에는 열리지 않는다 */
+    var c = C(), wrap = $('bsWrap'); if (!c || !wrap) return;
+    auArtCss();
+    try { c.openSheet('오로라 정령 축제', auEventHTML()); } catch (e) { wrap.hidden = false; }
+    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy'); wrap.classList.add('xmSheetAu');
+    try { $('bsBody').scrollTop = 0; } catch (e) {}
+    XEV.open = true; RU.isOpen = false; evPopHide(); ensureEvPop();
+    var a = auState(); if (a !== _auEmpty && !a.seen) { a.seen = true; auDot(); try { c.save(); } catch (e) {} }
+  };
+  /* 이벤트 버튼 빨간 점 : 새 축제를 아직 열어 보지 않았을 때만 켠다 (예전에는 없어진 옛 이벤트 때문에 눌러도 꺼지지 않았다) */
+  X.eventReadyN = function () { return (isAu() && !auState().seen) ? 1 : 0; };
+  function auDot() { var on = X.eventReadyN() > 0, d = $('evtDot'), b = $('btnEvent'); if (d) d.classList.toggle('on', on); if (b) b.classList.toggle('alert', on); }
+
+  /* ── 교환 : 먼저 물건을 주고, 준 것이 확인되면 구슬을 뺀다 ── */
+  function auGrant(it, a, s) {
+    var c = C(), k = it.kind;
+    if (AU_SLOTS[k]) { a.own[it.id] = true; a.eq[k] = true; auTake(k); return { t: '<b>' + it.n + '</b>' + it.jo + ' 얻고 바로 착용했어요!' + auCampHint(it), d: auCampHint(it) ? 3 : 1.8 }; }
+    if (k === 'pet') {
+      a.own.auwolf = true; var on = false;
+      try { on = window.__MINIPET__.unlockLimited('wolf', true); } catch (e) {}
+      return { t: '<b>아기 흰 늑대</b>가 애완동물로 왔어요!' + (on ? '' : '<br><em>지금 5마리가 가득 찼어요. 애완동물 창에서 바꿔 주세요.</em>'), d: on ? 2 : 3.2 };
+    }
+    if (k === 'gem') { s.gems = (Number(s.gems) || 0) + 10000; return { t: '💎 다이아 <b>10,000개</b>를 받았어요!' }; }
+    if (k === 'cry') { s.crystal = Math.max(0, Math.floor(Number(s.crystal) || 0)) + 3; return { t: '🧿 고대 결정 <b>3개</b>를 받았어요!' }; }
+    if (it.tk) { if (!c.tickAdd) return null; c.tickAdd(it.tk, 5); return { t: '<b>' + it.n + '</b>을 받았어요! <em>지금 ' + tickN(it.tk) + '장</em>' }; }
+    if (k === 'expdskip') {
+      if (!(window.__EXPD__ && window.__EXPD__.addSkip)) return null;
+      var have = window.__EXPD__.addSkip(1, it.skipH);
+      return { t: '<b>' + it.n + '</b>을 받았어요! <em>지금 ' + comma(have) + '장</em>' };
+    }
+    if (k === 'relic10') {
+      var rr0 = c.summonRelics ? c.summonRelics(10) : null; if (!rr0) return null;
+      var rn = 0; try { rn = rr0.reduce(function (n, q) { return n + (q.isNew ? 1 : 0); }, 0); } catch (e) {}
+      return { t: '🏺 유물을 <b>10회</b> 소환했어요!' + (rn ? ' <em>새 유물 ' + rn + '개</em>' : ''), d: 2.2 };
+    }
+    if (k === 'summon30') {
+      var w = c.summonWeapons ? c.summonWeapons(15) : null, ac = c.summonAcc ? c.summonAcc(15) : null; if (!w && !ac) return null;
+      var cnt = function (r) { try { return r.reduce(function (n, q) { return n + (q.isNew ? 1 : 0); }, 0); } catch (e) { return 0; } }, nw = cnt(w) + cnt(ac);
+      return { t: '⚔️ 무기와 장신구를 <b>30회</b> 소환했어요!' + (nw ? ' <em>새 장비 ' + nw + '개</em>' : ''), d: 2.2 };
+    }
+    if (k === 'runebox') {
+      var o = rollOne(), gr = runeGrant(o.t, o.g); refreshMainPanelIfNeeded();
+      return { t: '🔮 <b>' + RG[o.g].n + ' ' + RT[o.t].n + '</b> Lv.' + gr.lv + '<br><em>' + effectText(o.t, o.g, gr.lv) + '</em>', d: 2.2 };
+    }
+    if (k === 'skill10') {
+      var MX = c.SKILL_LV_MAX || 10, lvOf = function (q) { return c.skillLv ? c.skillLv(q) : clamp(Math.floor(Number(s.skill.lv[q]) || 1), 1, MX); };
+      var up = 0, i, pool;
+      for (i = 0; i < 10; i++) {
+        pool = Object.keys(s.skill.owned || {}).filter(function (q) { return s.skill.owned[q] && lvOf(q) < MX; });
+        if (!pool.length) break;
+        var pk = pool[Math.floor(Math.random() * pool.length)];
+        s.skill.lv[pk] = Math.min(MX, clamp(Math.floor(Number(s.skill.lv[pk]) || 1), 1, MX) + 1); up++;
+      }
+      if (!up) return { no: '가진 스킬이 모두 최고 레벨이에요' };
+      return { t: '✨ 스킬이 <b>' + up + '번</b> 강해졌어요!', d: 2 };
+    }
+    return null;
+  }
+  X.auBuy = function (id) {
+    var it = findAuShop(id), s = S(); if (!it || !s) return false;
+    if (!isAu()) { evPop('축제가 끝나 교환할 수 없어요', 1.8); return false; }
+    var a = auState(), cnt = Math.max(0, Math.floor(Number(a.buy[id]) || 0));
+    if (a.own[id] || (it.lim > 0 && cnt >= it.lim)) { evPop('교환 횟수를 모두 썼어요', 1.6); return false; }
+    if (a.coins < it.cost) { evPop('정령 구슬이 <b>' + comma(it.cost - a.coins) + '개</b> 모자라요', 1.8); auSfx('tap'); return false; }
+    var r = null; try { r = auGrant(it, a, s); } catch (e) { r = null; }
+    if (!r || r.no) { evPop(r && r.no ? r.no : '잠시 후 다시 해 주세요. 구슬은 그대로예요.', 2); return false; }
+    a.coins -= it.cost; a.buy[id] = cnt + 1;
+    auSave(); renderAuBody(); auSfx('coin'); evPop(r.t, r.d || 1.8);
+    return true;
+  };
+  X.auToggle = function (id) {
+    var on = auApplyToggle(id); if (on === null) return false;
+    renderAuBody(); auSfx('tap'); evPop('<b>' + findAuShop(id).n + '</b>' + findAuShop(id).jo + (on ? ' 착용했어요' + auCampHint(findAuShop(id)) : ' 벗었어요'), on && auCampHint(findAuShop(id)) ? 2.8 : 1.4);
+    return true;
+  };
+  X.auWolfImg = ART_AU.wolf;
+  function auPreload() {
+    if (!isAu() && !Object.keys(auState().own).length) return;   /* 축제도 아니고 산 것도 없으면 그림을 받지 않는다 */
+    for (var i = 0; i < 4; i++) artImg('auhero' + i, ART_AU.hero[i]);
+    artImg('auspirit', ART_AU.spirit); artImg('auturret', ART_AU.turret); artImg('aucamp', ART_AU.camp); artImg('auorb', ART_AU.orb);
+    if (isAu()) artImg('aubanner', ART_AU.banner);
+    auArtCss();
+  }
+  /* ── 위·아래 바 장식 : 아래 시트 양 끝 수정 두 송이 (움직임 없음) ── */
+  function ensureAuDecor() {
+    var sh = $('sheet'); if (!sh || sh.querySelector('.auDecor')) return;
+    var d = document.createElement('div'); d.className = 'auDecor'; d.setAttribute('aria-hidden', 'true');
+    var cr = '<svg viewBox="0 0 34 26" focusable="false"><g stroke="#0B1030" stroke-width="1.3" stroke-linejoin="round">' +
+      '<path d="M8 25l-5-8 3-6 5 4 1 10z" fill="#8F7BFF"/><path d="M6 11l5 4-1 10 3-1V9z" fill="#B9AAFF" stroke="none" opacity=".55"/>' +
+      '<path d="M26 25l5-7-2-6-6 4-1 9z" fill="#5BC8FF"/><path d="M11 25L9 11l7-10 7 9-1 15z" fill="#63EBC8"/>' +
+      '<path d="M16 1l7 9-4 2z" fill="#C9FFF0" stroke="none"/><path d="M16 1l-7 10 5 2z" fill="#A5F8E2" stroke="none"/><path d="M14 13l5-1 3 13h-7z" fill="#38C9AE" stroke="none" opacity=".75"/></g></svg>';
+    d.innerHTML = '<span class="auCr is-l">' + cr + '</span><span class="auCr is-r">' + cr + '</span>';
+    sh.insertBefore(d, sh.firstChild);
+  }
+  window.__AURORA__ = {
+    START: NY_END, END: AU_END, shop: AUSHOP, state: auState, mode: evMode, isOn: isAu, past: auPast, findShop: findAuShop, addOrb: addOrb, _sky: function (t) { if (!AUK.cv) auInit(); auCurtain(t); return AUK.cv; },
+    heroActive: auHeroActive, skyActive: auSkyActive, turretActive: auTurretActive, campActive: auCampActive, preload: auPreload
+  };
+
+  /* ══════════════════════════════════════════════════════════════════
      클릭 위임 · rAF 루프 · 초기화
      ══════════════════════════════════════════════════════════════════ */
   function onDocClick(e) {
@@ -4911,6 +5403,9 @@
     else if (act === 'evToggle') { X.evToggle(el.getAttribute('data-id')); }
     else if (act === 'nyBuy') { X.nyBuy(el.getAttribute('data-id')); }
     else if (act === 'nyToggle') { X.nyToggle(el.getAttribute('data-id')); }
+    else if (act === 'auBuy') { X.auBuy(el.getAttribute('data-id')); }
+    else if (act === 'auToggle') { X.auToggle(el.getAttribute('data-id')); }
+    else if (act === 'auPet') { auSfx('tap'); try { window.__MINIPET__.open(); } catch (e) {} }
     else if (act === 'openRune') { X.openRuneSheet('gacha'); }
     else if (act === 'openRuneEquip') { X.openRuneSheet('equip'); }
     else if (act === 'runePull') { X.runePull(parseInt(el.getAttribute('data-n'), 10) || 10); }
@@ -4930,7 +5425,7 @@
   function tick() {
     var t = T();
     /* 📅 자정이 지나면 켜 둔 화면에서도 이벤트가 저절로 바뀐다 (1초에 한 번만 확인) */
-    if (t - _evChkT > 1) { _evChkT = t; if (_evNow && evMode() !== _evNow) { try { applyEvTheme(); nyPreload(); if (XEV.open) { X.openEvent(); } } catch (e) {} } }
+    if (t - _evChkT > 1) { _evChkT = t; if (_evNow && evMode() !== _evNow) { try { applyEvTheme(); nyPreload(); auPreload(); C().recalc(); if (XEV.open) { X.openEvent(); } } catch (e) {} } }
     /* v16.13.2 최적화 : 전구 opacity 갱신을 100ms(10fps) 스로틀 — WebView 스타일/렌더 부하 절감, data-ph 조회도 1회만 */
     if (t - _lastBulbT >= 0.1) {
       _lastBulbT = t;
@@ -4979,6 +5474,7 @@
     if (_started) return; _started = true;
     buildSkin();
     try { nyPreload(); } catch (e) {}
+    try { auPreload(); } catch (e) {}
     try { applyEvTheme(); } catch (e) {}   /* 🧧 v16.13.15 : 저장된 S.evMode 에 맞춰 상·하단 바 테마·이벤트 버튼 적용 */
     document.addEventListener('click', onDocClick, false);
     try { skinEnsure(); } catch (e) {}   /* v16.13.5 : 펫 버튼 아래 🎭 스킨 버튼 생성 */
