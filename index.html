@@ -6645,7 +6645,7 @@ const LEGACY=[
   {id:'crit', name:'사냥꾼의 눈', mark:'🎯', per:1.0, max:2520000, fmt:function(v){ const ex=Math.max(0,Math.round(v)-95); return '치명타 +'+Math.round(v)+'%'+(ex>0?(' (95% 초과 '+ex+'%p → 치명타 피해 +'+(ex*3)+'%)'):' (95% 초과 시 1%당 치명타 피해 +3%)'); }, sub:'치명타 확률 상한 95% · 초과분은 치명타 피해로 전환'},
   {id:'boss', name:'보스 사냥',   mark:'👹', per:.04, max:2520000, fmt:function(v){ return '보스 피해 +'+Math.round(v*100)+'%'; }, sub:'보스에게 주는 피해 증가'},
   {id:'coin', name:'풍요의 축복', mark:'🦴', per:.01, max:2520000, fmt:function(v){ return '코인 획득 +'+Math.round(v*100)+'%'; }, sub:'코인 수급이 늘어난다'},
-  {id:'off',  name:'시간의 가호', mark:'⏳', per:.08, max:1890000, fmt:function(v){ return '오프라인 보상 +'+Math.round(v*100)+'%'; }, sub:'자리를 비운 동안의 보상 증가'}
+  {id:'off',  name:'시간의 가호', mark:'⏳', per:.08, max:1890000, fmt:function(v){ return '오프라인 보상 +'+Math.round(v*100)+'%'; }, sub:'켜 둬도 그만큼은 벌어요'}
 ];
 const LEG_RESET_COST=30000;   /* v16.12.13 : 문명 연구 전체 초기화 비용 (💎 30,000 · 사용 포인트 전액 반환) */
 let legResetArm=0;
@@ -7989,6 +7989,7 @@ function recalc(){
   G.towerHp=1+.01*(S.tower.atk||0);
   G.raidAtk=1+.02*(S.raid.relics||0);
   G.promoAtk=1+.02*(S.promo.atk||0)+.04*((S.promo2&&S.promo2.atk)||0);   /* v16.13.8 : 승급전 1 +2% · 승급전 2 +4% — 중복 합산 제거 */
+  G.promoMul=promoMulOf(promoTotalAtkPct());   /* v16.19.3 : 승급만의 배율 */
   G.wOwn=1+weaponOwnBonus();
   G.aOwn=1+accOwnBonus();
   G.cx=1+CODEX_BONUS*codexCount();
@@ -8018,12 +8019,12 @@ function recalc(){
   G.compAtk=_cpb.atk; G.compCount=_cpb.n;
   /* v16.15.0 : 예전에는 14가지 보너스를 전부 서로 곱해서 숫자가 폭주했다.
      지금은 콘텐츠·장비·수집·펫 보너스를 모두 '더해서' 한 번만 곱한다.
-     공격력 = 강화 × 무기 × 문명 × 전사 레벨 × 연구 × (1 + 나머지 보너스를 모두 더한 값) */
+     공격력 = 강화 × 무기 × 문명 × 전사 레벨 × 연구 × 승급 배율 × (1 + 나머지 보너스를 모두 더한 값) */
   G.sumC=(G.towerAtk-1)+(G.raidAtk-1)+(G.promoAtk-1)+(G.cx-1)+(G.skinAtk-1)+Math.max(0,_cpb.atk||0);                              /* 탑 · 토벌 · 승급 · 도감 · 동료 */
   G.sumE=(b.atk||0)+(G.wOwn-1)+(G.aOwn-1)+(ab.atk||0)/100+(_xm.atkPct||0)/100+(G.petAtk-1)+(G.petPassiveAtk-1)+G.digAtk;   /* 유물 · 수집 · 장신구 · 룬 · 펫 */
   G.sumA=Math.max(.01, 1+G.sumC+G.sumE);
   G.sumH=1+(b.hp||0)+(G.towerHp-1)+(G.cx-1)+(G.skinHp-1);
-  const _atkAll=b2AtkOf(S.stats.atk)*G.wmul*G.rb*G.lvAtk*G.legAtk*G.sumA;
+  const _atkAll=b2AtkOf(S.stats.atk)*G.wmul*G.rb*G.lvAtk*G.legAtk*G.promoMul*G.sumA;
   G.atkLog=Math.log10(Math.max(1e-300,_atkAll));
   if(G.atkLog<295){
     G.aE=0;
@@ -9135,7 +9136,7 @@ function killMonster(m){
   m.dead=true; m.deadT=0;
   codexReg('mon', m.mid||m.kind);
   addFever(FEVER.kill);
-  const c=addCoins(monCoin(S.stage));
+  const c=addCoins(onfCoin(S.stage,1));   /* v16.19.3 : 켜 두기 보장 포함 */
   addText(m.x, V.GY-70*V.S*m.scale, '+'+fmtS(c), false, '#FFD98A');
   loot(m.x, V.GY-30*V.S, 'coin');
   sfx('coin');
@@ -9153,7 +9154,7 @@ function killMonster(m){
   S.hp=Math.min(G.maxHp, S.hp+G.maxHp*.02);
   R.killFlash=.1;
   prog('kill',1);
-  addExp(expKill(S.stage));
+  addExp(onfExp(S.stage,1));
   try{ petAddExp(1); }catch(e){}   /* v16.12.7 : 드래곤 펫 경험치 */
   S.totalKills=(S.totalKills||0)+1;
   try{ if(window.__XMAS&&__XMAS.onMonsterKill) __XMAS.onMonsterKill(m); }catch(e){}   /* 눈꽃 코인 */
@@ -9169,7 +9170,7 @@ function killBoss(m){
   const first=st>=S.bestStage;
   /* v16.4.10 : 보스 처치에서 다이아(💎) 드랍 제거 — 보상은 코인·정수·고대 결정으로만 */
   const gems=0;
-  const coins=addCoins(BN.mul(monCoin(st), 10));
+  const coins=addCoins(onfCoin(st,10));   /* v16.19.3 : 켜 두기 보장 포함 */
   const ess=addEssence(1);   /* 보스 처치 1회 = 태고의 정수 1 */
   /* v15 : 가끔 🧿 고대 결정 (초월 해금 재료) */
   let cry=0;
@@ -9187,7 +9188,7 @@ function killBoss(m){
   prog('boss',1);
   if(digBoss()) addText(V.W*.5, V.GY-182*V.S, '⛏️ 곡괭이 +1', false, '#FFE3A3');   /* v16.19.0 : 하루 5개 */
   if(yutBoss()) addText(V.W*.5, V.GY-208*V.S, '윷 +1', false, '#FFD9A0');   /* 🎍 태고 윷놀이 : 하루 5번 */
-  addExp(expBoss(st));
+  addExp(BN.round(onfExp(st,8)));   /* 보스 = 8마리 값 (expBoss) */
   /* v16.1 : 보스 처치로 던전 티켓이 나오지 않는다 (티켓은 하루 6장 지급) */
   codexReg('mon', m.mid||m.kind);
   addFever(30);
@@ -10793,7 +10794,22 @@ let buyUnit=1;
 /* v16.4.6 : 꾹 누르기 연속 구매 상태.
    연속 중에는 buildPanel() 로 패널을 갈아엎지 않고(버튼이 DOM 에서 떨어져 멈추던 원인)
    해당 줄의 레벨·수치·비용만 그 자리에서 갱신한다. */
-const HOLD={on:false, el:null, n:0};
+const HOLD={on:false, el:null, n:0, run:false};
+/* v16.19.3 : 꾹 누르기를 무기 · 장신구 · 스킬 · 세팅 강화 버튼에도 */
+const HOLD_SEL='[data-hold],[data-act="stat"],[data-act="legbuy"],[data-act="enh"],[data-act="accenh"],[data-act="skill"],[data-act="buylv"]';
+/* 누르고 있는 손가락이 조금 밀리면 브라우저가 '화면 넘기기'로 바꿔 버려서 강화가 끊겼다
+   → 연속 강화가 시작된 뒤에는 넘기기를 막는다. (누르자마자 밀면 예전처럼 화면이 넘어간다) */
+function holdKeep(e){ if(HOLD.run && e.cancelable) e.preventDefault(); }
+function holdArm(root){
+  try{ const q=root.querySelectorAll(HOLD_SEL); for(let i=0;i<q.length;i++) q[i].addEventListener('touchmove', holdKeep, {passive:false}); }catch(e){}
+}
+/* 꾹 누르는 중에 한 번 살 때마다 : 화면은 통째로 다시 그리지 않는다 (숫자는 holdRefreshRow 가 바꾼다) */
+function holdStep(chip, snd, saveNow){
+  HOLD.n++; pulseChip(chip);
+  if((HOLD.n&3)===1) sfx(snd);
+  if(saveNow || HOLD.n%5===0){ try{ save(); }catch(e){} }
+  return true;
+}
 function holdRowEl(){
   const el=HOLD.el;
   return (el && el.closest) ? el.closest('.stRow, .row') : null;
@@ -10826,6 +10842,7 @@ function statBuyCalc(id){
 }
 function holdRefreshRow(){
   const btn=HOLD.el, row=holdRowEl();
+  if(btn && btn.isConnected && holdRefreshCard(btn)) return;
   if(!btn || !btn.isConnected || !row) return;
   const act=btn.getAttribute('data-act');
   if(act==='stat'){
@@ -10861,6 +10878,36 @@ function holdRefreshRow(){
         : '초당 최대 체력의 <b>'+(b2CampK(lv)*100).toFixed(1)+'%</b> 자동 회복';
     }
   }
+}
+/* v16.19.3 : 무기 · 장신구 · 스킬 · 세팅 — 그 카드의 글자와 버튼만 바꾼다 */
+function holdRefreshCard(btn){
+  const act=btn.getAttribute('data-act'), id=btn.getAttribute('data-id'), p=$('panel');
+  if(act!=='enh' && act!=='accenh' && act!=='skill' && act!=='buylv') return false;
+  try{
+    const put=function(q,h){ const e=(q.charAt?p.querySelector(q):q); if(e && e.innerHTML!==h) e.innerHTML=h; };
+    if(act==='enh'){
+      const w=weaponOf(id), lv=S.weapon.lv[w.id]||0;
+      put('.eqTop .eqInfo', weaponInfoHTML(w));
+      if(lv<WMAXLV){ const c=weaponEnhCost(w.id); btn.setAttribute('data-cost',costStr(c)); put(btn, weaponEnhTxt(w,lv,c)); btn.classList.toggle('no',!BN.gte(S.coins,c)); }
+    } else if(act==='accenh'){
+      const ty=btn.getAttribute('data-type')||(id.indexOf('ring')===0?'ring':'neck'), it=accItem(ty,id), lv=accLvOf(ty,id);
+      put('.eqTop .eqInfo', accInfoHTML(ty,it));
+      if(lv<ACC_MAXLV){ const c=accEnhCost(it,lv); btn.setAttribute('data-cost',costStr(c)); put(btn, accEnhTxt(it,lv,c)); btn.classList.toggle('no',!BN.gte(S.coins,c)); }
+    } else if(act==='skill'){
+      const s=SKILLS.find(function(x){ return x.id===id; }), card=btn.closest('.skCard'), lv=skillLv(id);
+      const l=card.querySelector('.sn .lv'), d=card.querySelectorAll('.sd');
+      if(l) l.textContent='Lv.'+lv;
+      if(d.length) put(d[d.length-1], skillCdLine(s,lv));
+      if(lv<SKILL_LV_MAX){ const c=skillUpCost(s,lv); put(btn,'강화 💎'+c); btn.classList.toggle('no',!(S.gems>=c)); }
+    } else {
+      const st=buildState();
+      put('.buildBox .bbSub', buildSubHTML()); put('.buildBox .bbLv>span', '세팅 Lv.<b>'+st.lv+'</b>/'+BUILD_MAX);
+      const bar=p.querySelector('.buildBox .bbLv .bar i'); if(bar) bar.style.width=((st.lv-1)/(BUILD_MAX-1)*100).toFixed(0)+'%';
+      put('.buildBox .bbBtn.on b', 'Lv.'+st.lv);
+      if(st.lv<BUILD_MAX){ const c=buildCost(); put(btn,'강화 🦴 '+fmt(c)); btn.classList.toggle('no',!BN.gte(S.coins,c)); }
+    }
+  }catch(e){}
+  return true;
 }
 /* v16.15.0 : 레벨 비용을 BN 으로 확장 — mul^k 이 Infinity 가 되는 고레벨에서도 10^e 로 이어 간다 */
 function _lvCost(base,mul,k){ return b2Cost(base,mul,k); }   /* v16.15.0 : 새 숫자 비용 */
@@ -10921,6 +10968,18 @@ function upgradeWeapon(id){
   const cost=weaponEnhCost(w.id);
   if(BN.lt(S.coins,cost)) return false;
   S.coins=BN.sub(S.coins,cost); S.weapon.lv[w.id]=lv+1;
+  if(HOLD.on){ recalc(); return holdStep('chipCoin','level'); }   /* v16.19.3 */
+  recalc(); save(); buildPanel(); pulseChip('chipCoin'); sfx('level');
+  return true;
+}
+/* v16.19.3 : 세팅(빌드) 강화 1번 — 누르기와 꾹 누르기가 같이 쓴다 */
+function buyBuildLv(){
+  const st=buildState();
+  if(st.lv>=BUILD_MAX) return false;
+  const c=buildCost();
+  if(BN.lt(S.coins,c)) return false;
+  S.coins=BN.sub(S.coins,c); st.lv++;
+  if(HOLD.on){ recalc(); return holdStep('chipCoin','level'); }
   recalc(); save(); buildPanel(); pulseChip('chipCoin'); sfx('level');
   return true;
 }
@@ -11205,6 +11264,7 @@ function toggleSkill(id){
   sfx('tap');
   return true;
 }
+function skillUpCost(s, lv){ return Math.floor(s.cost*.9*Math.pow(1.6,lv-1)); }
 function unlockSkill(id){
   const s=SKILLS.find(function(x){ return x.id===id; });
   if(!s) return false;
@@ -11216,9 +11276,10 @@ function unlockSkill(id){
     /* v16.12.8 : MAX(10) 도달 시 즉시 중단 — 추가 레벨업·다이아 소모 금지 */
     const curLv=skillLv(id);
     if(curLv>=SKILL_LV_MAX){ S.skill.lv[id]=SKILL_LV_MAX; return false; }
-    const cost=Math.floor(s.cost*.9*Math.pow(1.6,curLv-1));
+    const cost=skillUpCost(s,curLv);
     if(S.gems<cost) return false;
     S.gems-=cost; S.skill.lv[id]=Math.min(SKILL_LV_MAX, curLv+1);
+    if(HOLD.on){ recalc(); return holdStep('chipGem','gem',true); }   /* v16.19.3 : 다이아를 쓰는 강화는 한 번마다 저장한다 */
   }
   recalc(); save(); buildPanel(); buildSkills(); pulseChip('chipGem');
   sfx('gem');
@@ -11326,6 +11387,31 @@ function offlineEvSync(){
   const a=o.ev ? o.ev.kind+o.ev.amt : '', n=offlineEv(o.sec), b=n ? n.kind+n.amt : '';
   if(a!==b) offlineSheet(o);
 }
+/* ═══ v16.19.3 : ⏱️ 켜 두기 보장 ═══
+   '시간의 가호' 연구가 자리 비움 보상만 키워서, 연구를 많이 한 유저는 게임을 끄는 편이 몇 배 이득이었다.
+   → 켜 둔 시간에도 '같은 시간 자리를 비웠을 때 받을 양 × ONF_K' 보다 적게 벌었으면, 몬스터를 잡을 때 모자란 만큼 얹어 준다.
+   · 이미 그보다 많이 벌고 있는 유저는 아무것도 달라지지 않는다. (앞선 몫은 60초치까지만 기억한다)
+   · 던전에 들어가 있는 시간은 세지 않는다. 저장에는 아무것도 적지 않는다. (켜져 있는 동안만 쓰는 장부) */
+const OFF_COIN=2.5, OFF_EXP=1.2;    /* 자리 비움 보상 배수 — 아래 offlineReward 와 같이 쓴다 (v16.16.0 : 코인 1.65 → 2.5) */
+const ONF_K=1.1;                    /* 켜 두면 자리 비움보다 최소 10% 더 */
+const ONF={t:0, c:0, x:0};
+function offRate(){                 /* 자리를 비우면 1초에 몬스터 몇 마리 값을 버는가 (연구 포함) */
+  return {kps:clamp(.21/b2TtkMul(S.stage), .08, .5), lo:1+(G.legOff||0)};   /* v16.15.0 : 초당 처치 수 — 내가 셀수록 많이 (최대 2.4배) */
+}
+function onfClock(dt){ if(dt>0 && dt<2) ONF.t+=dt; }     /* 전투 화면에서 실제로 흐른 시간(초) — frame() 이 부른다 */
+function onfPay(key, k){            /* key : 'c' 코인 · 'x' 경험치,  k : 이번에 번 '몬스터 몇 마리 값' → 모자란 몫까지 더해서 돌려준다 */
+  try{
+    const r=offRate(), one=r.kps*r.lo*ONF_K, m=(key==='c')?OFF_COIN:OFF_EXP;
+    if(!(one>0) || !isFinite(one)) return k;
+    if(ONF.t>0){ const t=Math.min(ONF.t,180); ONF.t=0; ONF.c+=t*one*OFF_COIN; ONF.x+=t*one*OFF_EXP; }
+    const owe=ONF[key]-k;
+    if(owe>0){ ONF[key]=0; return k+owe; }
+    ONF[key]=Math.max(owe, -60*one*m);
+  }catch(e){}
+  return k;
+}
+function onfCoin(st, k){ const n=onfPay('c',k); return n===k ? (k===1?monCoin(st):BN.mul(monCoin(st),k)) : BN.round(BN.mul(monCoin(st),n)); }
+function onfExp(st, k){ return BN.mul(expKill(st), onfPay('x',k)); }
 function offlineReward(){
   const now=nowMs();
   /* v16.5.3 : 마지막 저장 시각(S.t)과 '앱을 닫은 시각'(S.offAt) 중 더 늦은 쪽부터 잰다.
@@ -11338,8 +11424,7 @@ function offlineReward(){
   const el=(now-from)/1000;
   if(el<120) return null;
   const sec=Math.min(el, 12*3600);
-  const kps=clamp(.21/b2TtkMul(S.stage), .08, .5);   /* v16.15.0 : 초당 처치 수 — 내가 셀수록 많이 (최대 2.4배) */
-  const _lo=1+(G.legOff||0);
+  const _or=offRate(), kps=_or.kps, _lo=_or.lo;
   /* v16.10.0 : 오프라인 보상 대폭 상향 — 3시간에 다이아 6개는 너무 적다는 지적.
      시간당 30💎 × 스테이지 보너스(최대 +25%) × 연구 보너스, 코인도 3배 */
   const hours=sec/3600;
@@ -11347,10 +11432,10 @@ function offlineReward(){
   /* v16.15.0 : 코인 상한(1e300) 제거 — BN 곱셈으로 무한 확장 */
   let coins=BN.mul(monCoin(S.stage), kps);
   coins=BN.mul(coins, sec);
-  coins=BN.mul(coins, 2.5);          /* v16.16.0 : 1.65 → 2.5 */
+  coins=BN.mul(coins, OFF_COIN);
   coins=BN.mul(coins, _lo);
   coins=BN.floor(coins);
-  const exp=Math.floor(BN.toNumberSafe(BN.mul(expKill(S.stage), kps*sec*1.2*_lo),1e300));   /* v16.16.0 : 자리 비움에도 경험치 */
+  const exp=Math.floor(BN.toNumberSafe(BN.mul(expKill(S.stage), kps*sec*OFF_EXP*_lo),1e300));   /* v16.16.0 : 자리 비움에도 경험치 */
   /* v16.12.13 : 오프라인 보상에서 다이아(고기→다이아 환산 포함) 전면 제거 — 🦴 코인만 */
   const meat=0, gems=0, dia=0;
   if(BN.lt(coins,10)) return null;
@@ -11537,6 +11622,13 @@ const PROMO2_STEP_MULT=1.25;
 function promo2Active(){ return !!(S.promo2 && typeof S.promo2==='object' && Math.floor(Number(S.promo2.tier)||0)===2 && (Math.floor(Number(S.promo2.stage)||0)>=1)); }
 /* v16.13.8 : 누적 영구 공격력 % — 승급전 1 클리어당 +2% · 승급전 2 클리어당 +4% (S.promo.atk 와 S.promo2.atk 를 따로 합산) */
 function promoTotalAtkPct(){ return ((S.promo&&S.promo.atk)||0)*2 + ((S.promo2&&S.promo2.atk)||0)*4; }
+/* v16.19.3 : ⚔️ 승급 배율 — 승급 보너스가 다른 보너스(유물·수집 …)와 '더해지기만' 해서, 승급해도 전투력이 거의 그대로였다.
+   → 더해지는 보너스는 그대로 두고, 승급만의 배율을 최종 공격력에 따로 '곱한다'. (아무도 약해지지 않는다)
+   · 배율 = 세제곱근(1 + 누적 승급 공격력) : 10번 ×1.06 · 50번 ×1.26 · 200번 ×1.71 · 1,000번 ×2.76
+   · 뒤로 갈수록 완만해서 숫자가 폭주하지 않는다. 더 세게/약하게 하려면 PROMO_POW 만 바꾸면 된다. */
+const PROMO_POW=1/3;
+function promoMulOf(pct){ return Math.pow(1+Math.max(0,Number(pct)||0)/100, PROMO_POW); }
+function promoMulTxt(){ return '×'+promoMulOf(promoTotalAtkPct()).toFixed(2); }
 function promo2Stage(){ return promo2Active() ? Math.max(1, Math.floor(Number(S.promo2.stage)||1)) : 0; }
 function promoCurTier(){ return promo2Active() ? promo2Stage() : Math.max(1, Math.floor(Number(S.promo&&S.promo.tier)||1)); }
 function promoLabel(){ return promo2Active() ? ('승급전 2 · '+promo2Stage()+'단계') : ('승급전 '+Math.max(1,Math.floor(Number(S.promo&&S.promo.tier)||1))+'단계'); }
@@ -12272,6 +12364,7 @@ function endDungeon(){
     else extra=(BN.gt(S.dpsBest||0,0)?('최고 DPS '+fmt(S.dpsBest)):'첫 DPS 기록!');
   } else if(mode==='promo'){
     if(cleared){
+      recalc(); D.cp0=G.cp;   /* v16.19.3 : 승급 직전 전투력 — 결과 창에 '얼마나 올랐는지' 보여 준다 */
       if(promo2Active()){
         const _p2s=promo2Stage();
         gems=Math.round(520+Math.min(680,_p2s*22));
@@ -12424,7 +12517,7 @@ function endDungeon(){
       const ptLbl=_wasP2 ? ('승급전 2 · '+pt+'단계') : ('승급전 '+pt+'단계');
       const nxLbl=promoLabel();
       mailAdd({mark:'⚔️', kind:'promo', t:ptLbl+' 돌파!',
-        m:ptLbl+'를 돌파했어요. 보상으로 받은 <b>영구 공격력 '+(_wasP2?'+4%':'+2%')+'</b>는 계속 쌓입니다. 다음은 <b>'+nxLbl+'</b>입니다.',
+        m:ptLbl+'를 돌파했어요. 보상으로 받은 <b>영구 공격력 '+(_wasP2?'+4%':'+2%')+'</b>와 <b>승급 배율</b>은 계속 쌓입니다. 다음은 <b>'+nxLbl+'</b>입니다.',
         rw:{g: Math.round(500 + Math.min(1500, pt*50))}, days:10});   /* v16.12.16 : 승급 기념 우편 다이아 보상 복구 (mailGrant 다이아 키는 g) */
       toast('📬 승급 기념 우편이 도착했어요!');
     }catch(e){}
@@ -12433,6 +12526,8 @@ function endDungeon(){
     trialCleared:_trialTr?_trialTr.clearedN:0, trialStart:_trialTr?_trialTr.startF:1, newRec:_trialTr?!!_trialTr.newRec:false,
     trialEss:0, trialCryWant:_trialTr?_trialTr.cryWant:0};
   recalc(); save();
+  const _cpUp=(mode==='promo' && cleared && D.cp0) ? BN.sub(G.cp, D.cp0) : 0;   /* v16.19.3 */
+  D.cp0=0;
   const body=$('dResBody');
   if(body){
     let h='';
@@ -12490,6 +12585,7 @@ function endDungeon(){
        (BN.gt(exp,0)?'<b>📘 전사 EXP</b><span style="color:#9EE8FF">+'+fmt(exp)+'</span>':'')+
        (D.mode==='trial' && D.result && D.result.trialEss>0?'<b>🔮 태고의 정수</b><span style="color:#CFA6FF">+'+D.result.trialEss+' (💎 환산)</span>':'')+
        (D.mode==='dps'?'<b>측정</b><span>15초</span>':(D.mode==='trial'?('<b>도달 층</b><span>'+(((D.result&&D.result.trialCleared)>0)?((D.result.trialStart||1)+(D.result.trialCleared-1)):(D.result?D.result.trialStart:1))+'층'+(((D.result&&D.result.trialCleared)>0)?(' · '+D.result.trialCleared+'층 돌파'):'')+'</span>'):'<b>달성도</b><span>'+Math.round(pctShow*100)+'%</span>'))+
+       (BN.gt(_cpUp,0)?'<b>⚔️ 전투력</b><span style="color:var(--green)">▲ '+fmt(_cpUp)+'</span><b>승급 배율</b><span>'+promoMulTxt()+'</span>':'')+
        (extra?'<b>보너스</b><span>'+extra+'</span>':'')+'</div>';
     /* v16.14.12 : 🔁 자동 진행 토글 — 결과창에서도 바로 켜고 끌 수 있게 (다음 단계가 있는 던전만) */
     if(DUN_AUTO_MODES[mode]){
@@ -20118,7 +20214,7 @@ function statDetailHTML(){
     const ib=itemBonus(), ab=accBonus(), bb=buildBonus(), syn=elemSyn(), sk=skinBonus();
     const L=lvState();
     const w=WEAPONS.find(function(x){ return x.id===S.weapon.eq; })||WEAPONS[0];
-    h+='<div class="sdHead"><b>📊 지금 나에게 적용 중인 모든 효과</b><span>공격력은 <b>강화 × 무기 × 문명 × 레벨 × 연구 × (나머지 보너스를 모두 더한 값)</b>으로 계산해요. (전투 중 일시 버프는 제외)</span></div>';
+    h+='<div class="sdHead"><b>📊 지금 나에게 적용 중인 모든 효과</b><span>공격력은 <b>강화 × 무기 × 문명 × 레벨 × 연구 × 승급 × (나머지 보너스를 모두 더한 값)</b>으로 계산해요. (전투 중 일시 버프는 제외)</span></div>';
 
     /* ⚔️ 공격력 */
     let r='';
@@ -20127,6 +20223,7 @@ function statDetailHTML(){
     r+=_sdRow('문명 '+civ().era+' '+(S.reborn.n+1)+'/'+CIV.length, _sdPct(G.rb));
     r+=_sdRow('전사 레벨 Lv.'+comma(L.n), _sdPct(G.lvAtk));
     if(G.legAtk>1.0001) r+=_sdRow('문명 연구', _sdPct(G.legAtk));
+    if(G.promoMul>1.0001) r+=_sdRow('승급 배율', _sdPct(G.promoMul));   /* v16.19.3 */
     r+=_sdRow('<b>➕ 아래 보너스를 모두 더한 값</b>', '<b>'+_sdPct(G.sumA)+'</b>');
     if((ib.atk||0)>0) r+=_sdRow('유물', '+'+_sd1(ib.atk*100)+'%');
     if(G.wOwn>1.0001) r+=_sdRow('무기 수집 보너스', _sdPct(G.wOwn));
@@ -20517,6 +20614,22 @@ function wcardHTML(w){
     (gi>=5?('<span class="wpass" style="--pc:'+g.c+'">'+WPASS.filter(function(p){ return gi>=p.g; }).slice(-1)[0].m+' 패시브</span>'):'')+
     '</button>';
 }
+/* v16.19.3 : 꾹 누르는 동안에도 똑같은 글자를 쓰도록 따로 떼어 냈다 (내용은 그대로) */
+function weaponInfoHTML(sel){
+  const cnt=S.weapon.count[sel.id]||0;
+  const owned=(cnt>0) || !!(S.weapon.owned && S.weapon.owned[sel.id]);
+  const g=gradeInfo(gradeOfTier(sel.tier));
+  const lv=S.weapon.lv[sel.id]||0;
+  const curMul=weaponMulOf(sel.id);
+  const nxtMul=sel.mul*(1+.08*Math.min(WMAXLV,lv+1));
+  const enhPct=lv<WMAXLV?((nxtMul/curMul-1)*100):0;
+  return '<div class="eqName">'+sel.name+' <span style="color:'+g.c+';font:400 9px Jua">'+g.n+' '+romOf(sel.tier)+'</span></div>'+
+      '<div class="eqLine">착용 효과 <b>공격력 ×'+fmtMul(curMul)+'</b>'+(lv?' · 강화 +'+lv:'')+
+        (lv<WMAXLV?(' <span class="enhPrev">→ ×'+fmtMul(nxtMul)+' (+'+enhPct.toFixed(1)+'%)</span>'):' <span class="enhPrev">MAX</span>')+'</div>'+
+      '<div class="eqLine">보유 효과 <b>공격력 +'+(sel.tier*1.4).toFixed(1)+'%</b> · 전투력 <b>'+fmt(weaponCP(sel.id))+'</b></div>'+
+      '<div class="eqLine">'+(owned?('보유 <b>'+cnt+'개</b> · 합성까지 <b>'+(WMERGE-Math.min(cnt,WMERGE))+'개</b>'):('미보유 · '+g.n+' 등급'))+'</div>';
+}
+function weaponEnhTxt(w, lv, c){ return '🔨 '+w.name+' 강화 +'+(lv+1)+' · 🦴 '+fmt(c); }
 function gearWeapon(){
   const sel=weaponOf(ui().selW||S.weapon.eq);
   const cnt=S.weapon.count[sel.id]||0;
@@ -20525,20 +20638,11 @@ function gearWeapon(){
   const eq=S.weapon.eq===sel.id;
   const nxt=WEAPONS[sel.tier]||null;
   const lv=S.weapon.lv[sel.id]||0;
-  const curMul=weaponMulOf(sel.id);
-  const nxtMul=sel.mul*(1+.08*Math.min(WMAXLV,lv+1));
-  const enhPct=lv<WMAXLV?((nxtMul/curMul-1)*100):0;
   const _wc=(!eq && owned)?weaponCmp(sel.id):null;
   let h='';
   h+='<div class="eqTop'+(gradeOfTier(sel.tier)>=5?' epic':'')+'" style="--gcl:'+g.g+'">'+
     '<div class="eqIcon big">'+(weaponIllus(sel)?('<img src="'+weaponIllus(sel)+'" alt="">'):wIconHTML(sel))+'</div>'+
-    '<div class="eqInfo">'+
-      '<div class="eqName">'+sel.name+' <span style="color:'+g.c+';font:400 9px Jua">'+g.n+' '+romOf(sel.tier)+'</span></div>'+
-      '<div class="eqLine">착용 효과 <b>공격력 ×'+fmtMul(curMul)+'</b>'+(lv?' · 강화 +'+lv:'')+
-        (lv<WMAXLV?(' <span class="enhPrev">→ ×'+fmtMul(nxtMul)+' (+'+enhPct.toFixed(1)+'%)</span>'):' <span class="enhPrev">MAX</span>')+'</div>'+
-      '<div class="eqLine">보유 효과 <b>공격력 +'+(sel.tier*1.4).toFixed(1)+'%</b> · 전투력 <b>'+fmt(weaponCP(sel.id))+'</b></div>'+
-      '<div class="eqLine">'+(owned?('보유 <b>'+cnt+'개</b> · 합성까지 <b>'+(WMERGE-Math.min(cnt,WMERGE))+'개</b>'):('미보유 · '+g.n+' 등급'))+'</div>'+
-    '</div>'+
+    '<div class="eqInfo">'+weaponInfoHTML(sel)+'</div>'+
     '<div style="display:flex;flex-direction:column;gap:4px">'+
       (owned?(eq?'<button class="mini on">장착중</button>':'<button class="mini" data-act="equip" data-id="'+sel.id+'">장착</button>'):'')+
     '</div></div>';
@@ -20552,11 +20656,10 @@ function gearWeapon(){
     /* v16.7.0 : 강화 버튼은 무기명 · 비용만 — 강화 후 수치 미리보기는 위 상세 줄에만 둔다 */
     /* v16.11.0 : 코인이 모자라면 눌러도 실패하므로, 다른 구매 버튼처럼 .no(어두움)로 표시하고 updateAfford 가 갱신하게 data-cost 를 붙인다 */
     const _enhC=weaponEnhCost(sel.id);
-    h+='<button class="buyBtn'+(BN.gte(S.coins,_enhC)?'':' no')+'" data-act="enh" data-id="'+sel.id+'" data-cost="'+costStr(_enhC)+'" style="margin-bottom:7px">🔨 '+sel.name+' 강화 +'+(lv+1)+
-       ' · 🦴 '+fmt(_enhC)+'</button>';
+    h+='<button class="buyBtn'+(BN.gte(S.coins,_enhC)?'':' no')+'" data-act="enh" data-id="'+sel.id+'" data-cost="'+costStr(_enhC)+'" style="margin-bottom:7px">'+weaponEnhTxt(sel,lv,_enhC)+'</button>';
   }
   h+='<div class="eqGrid">'+WEAPONS.slice().reverse().map(wcardHTML).join('')+'</div>';
-  h+='<div class="hint">무기는 <b>소환</b>과 <b>보스 드랍</b>으로 얻고, 같은 티어 <b>'+WMERGE+'개</b>를 합성하면 한 단계 위가 돼요. 위 전투 화면에서 전사가 <b>장착한 무기</b>를 직접 들고 싸워요.</div>';
+  h+='<div class="hint">무기는 <b>소환</b>과 <b>보스 드랍</b>으로 얻고, 같은 티어 <b>'+WMERGE+'개</b>를 합성하면 한 단계 위가 돼요. 강화 버튼은 <b>꾹 누르면</b> 빠르게 이어서 강화돼요.</div>';
   return h;
 }
 function accEffShort(it){
@@ -20564,6 +20667,17 @@ function accEffShort(it){
   if(!e) return '';
   return e.n.replace(' 획득량','').replace(' 추가 피해','')+' +'+(Math.round(accEffVal(it)*10)/10)+'%';
 }
+function accInfoHTML(type, it, more){   /* v16.19.3 : 꾹 누르는 동안에도 똑같은 글자를 쓰도록 떼어 냈다 (내용은 그대로) */
+  const def=accDef(type), a=accState(type), g=accGradeInfo(it.grade);
+  const cnt=a.count[it.id]||0;
+  const owned=(cnt>0)||!!(a.seen&&a.seen[it.id]);
+  return '<div class="eqName">'+it.name+' <span style="color:'+g.color+';font:400 9px Jua">'+g.name+' '+it.rom+'</span></div>'+
+      '<div class="eqLine">착용 효과 <b>'+(ACC_EFF[it.eff]?ACC_EFF[it.eff].n:'')+' +'+(Math.round(accEffValLv(it,accLvOf(type,it.id))*10)/10)+'%</b>'+(accLvOf(type,it.id)?(' <span class="enhPrev">강화 +'+accLvOf(type,it.id)+'</span>'):'')+(accLvOf(type,it.id)<ACC_MAXLV?(' <span class="enhPrev">→ +'+(Math.round(accEffValLv(it,accLvOf(type,it.id)+1)*10)/10)+'% (+4%)</span>'):' <span class="enhPrev">MAX</span>')+'</div>'+
+      (more||'')+
+      '<div class="eqLine">보유 효과 <b>공격력 +'+(it.tier*.1).toFixed(1)+'%</b> · '+def.slot+'</div>'+
+      '<div class="eqLine">'+(owned?('보유 <b>'+cnt+'개</b> · 합성까지 <b>'+(WMERGE-Math.min(cnt,WMERGE))+'개</b>'):('미보유 · '+g.name+' 등급'))+'</div>';
+}
+function accEnhTxt(it, lv, c){ return '🔨 '+it.name+' 강화 +'+(lv+1)+' · 🦴 '+fmt(c); }
 function gearAcc(type){
   const def=accDef(type);
   const a=accState(type);
@@ -20585,13 +20699,7 @@ function gearAcc(type){
   let h='';
   h+='<div class="eqTop'+(it.grade>=4?' epic':'')+'" style="--gcl:'+g.glow+'">'+
     '<div class="eqIcon big"><span class="accsvg">'+(accArtURL(it.id)?('<img class="artIco" src="'+accArtURL(it.id)+'" alt="">'):ico(def.ico,g.color))+'</span></div>'+
-    '<div class="eqInfo">'+
-      '<div class="eqName">'+it.name+' <span style="color:'+g.color+';font:400 9px Jua">'+g.name+' '+it.rom+'</span></div>'+
-      '<div class="eqLine">착용 효과 <b>'+(ACC_EFF[it.eff]?ACC_EFF[it.eff].n:'')+' +'+(Math.round(accEffValLv(it,accLvOf(type,it.id))*10)/10)+'%</b>'+(accLvOf(type,it.id)?(' <span class="enhPrev">강화 +'+accLvOf(type,it.id)+'</span>'):'')+(accLvOf(type,it.id)<ACC_MAXLV?(' <span class="enhPrev">→ +'+(Math.round(accEffValLv(it,accLvOf(type,it.id)+1)*10)/10)+'% (+4%)</span>'):' <span class="enhPrev">MAX</span>')+'</div>'+
-      _acTxt+
-      '<div class="eqLine">보유 효과 <b>공격력 +'+(it.tier*.1).toFixed(1)+'%</b> · '+def.slot+'</div>'+
-      '<div class="eqLine">'+(owned?('보유 <b>'+cnt+'개</b> · 합성까지 <b>'+(WMERGE-Math.min(cnt,WMERGE))+'개</b>'):('미보유 · '+g.name+' 등급'))+'</div>'+
-    '</div>'+
+    '<div class="eqInfo">'+accInfoHTML(type,it,_acTxt)+'</div>'+
     '<div style="display:flex;flex-direction:column;gap:4px">'+
       (owned?(eq?'<button class="mini on">장착중</button>':'<button class="mini" data-act="aequip" data-id="'+it.id+'">장착</button>'):'')+
     '</div></div>';
@@ -20599,7 +20707,7 @@ function gearAcc(type){
      '<button class="'+(accMergeReady(type)?'':'no')+'" data-act="amergeAll" data-id="'+type+'">전체 합성</button></div>';
   if(owned && accLvOf(type,it.id)<ACC_MAXLV){
     const _eLv=accLvOf(type,it.id), _eC=accEnhCost(it,_eLv);
-    h+='<button class="buyBtn'+(BN.gte(S.coins,_eC)?'':' no')+'" data-act="accenh" data-type="'+type+'" data-id="'+it.id+'" data-cost="'+costStr(_eC)+'" style="margin-bottom:7px">🔨 '+it.name+' 강화 +'+(_eLv+1)+' · 🦴 '+fmt(_eC)+'</button>';
+    h+='<button class="buyBtn'+(BN.gte(S.coins,_eC)?'':' no')+'" data-act="accenh" data-type="'+type+'" data-id="'+it.id+'" data-cost="'+costStr(_eC)+'" style="margin-bottom:7px">'+accEnhTxt(it,_eLv,_eC)+'</button>';
   }
   h+='<div class="eqGrid">'+def.items.slice().reverse().map(function(x){
     const c2=a.count[x.id]||0;
@@ -20817,6 +20925,16 @@ function panelGear(){
   return h;
 }
 /* ---------------- 패널 : 스킬 ---------------- */
+function buildSubHTML(){   /* v16.19.3 : 꾹 누르는 동안에도 똑같은 글자를 쓰도록 떼어 냈다 (내용은 그대로) */
+  const st=buildState(), bd=buildDef(st.id);
+  return ((function(){
+        const bb=buildBonus();
+        if(st.id==='storm') return '보스 추가 피해 <b>+'+((bb.boss*100)||0).toFixed(1).replace(/\.0$/,'')+'%</b> · 보스를 몰아붙이는 세팅';
+        if(st.id==='ruin') return '치명타 <b>+'+bb.crit.toFixed(1)+'%</b> · 치명피해 <b>+'+(bb.critMul*100).toFixed(0)+'%</b>';
+        return '스킬 피해 <b>+'+Math.round(bb.skill*100)+'%</b> · 쿨감 <b>+'+(bb.cdr*100).toFixed(1)+'%</b>';
+      })())+' · '+bd.sub;
+}
+function skillCdLine(s, lv){ return '쿨타임 '+s.cd+'초 · '+skillEffectLine(s, lv); }
 function panelSkill(){
   const st=buildState(), bd=buildDef(st.id), syn=elemSyn();
   let h='';
@@ -20827,12 +20945,7 @@ function panelSkill(){
       return '<button class="bbBtn'+(on?' on':'')+'" style="--bc:'+b.c+'" data-act="build" data-id="'+b.id+'">'+
         '<i>'+b.mark+'</i><span>'+b.name+'</span><b>Lv.'+(on?st.lv:1)+'</b></button>';
     }).join('')+'</div>'+
-    '<div class="bbSub">'+((function(){
-        const bb=buildBonus();
-        if(st.id==='storm') return '보스 추가 피해 <b>+'+((bb.boss*100)||0).toFixed(1).replace(/\.0$/,'')+'%</b> · 보스를 몰아붙이는 세팅';
-        if(st.id==='ruin') return '치명타 <b>+'+bb.crit.toFixed(1)+'%</b> · 치명피해 <b>+'+(bb.critMul*100).toFixed(0)+'%</b>';
-        return '스킬 피해 <b>+'+Math.round(bb.skill*100)+'%</b> · 쿨감 <b>+'+(bb.cdr*100).toFixed(1)+'%</b>';
-      })())+' · '+bd.sub+'</div>'+
+    '<div class="bbSub">'+buildSubHTML()+'</div>'+
     '<div class="bbLv"><span>세팅 Lv.<b>'+st.lv+'</b>/'+BUILD_MAX+'</span><div class="bar"><i style="width:'+((st.lv-1)/(BUILD_MAX-1)*100).toFixed(0)+'%"></i></div>'+
       (st.lv<BUILD_MAX?'<button class="'+(BN.gte(S.coins,buildCost())?'':'no')+'" data-act="buylv">강화 🦴 '+fmt(buildCost())+'</button>':'<button class="no" disabled>MAX</button>')+
     '</div>'+
@@ -20850,7 +20963,7 @@ function panelSkill(){
     else h+='<button class="slot" data-act="gotab" data-v="skill"><span class="slotAdd">＋</span><span>빈 슬롯</span></button>';
   }
   h+='</div>';
-  h+='<div class="hint">장착 <b>'+S.skill.eq.length+'/'+SKILL_SLOTS+'</b> · 배틀 화면 버튼을 직접 눌러도 발동해요 · 14종 스킬 중 <b>4개</b>를 골라 장착해요.</div>';
+  h+='<div class="hint">장착 <b>'+S.skill.eq.length+'/'+SKILL_SLOTS+'</b> · 배틀 화면 버튼을 직접 눌러도 발동해요 · 14종 스킬 중 <b>4개</b>를 골라 장착해요. 강화 버튼은 <b>꾹 누르면</b> 이어서 강화돼요.</div>';
   /* v16.13.7 : 스킬 목록 정렬 — 낮은 등급(일반→고급→희귀→영웅→전설→신화→태초) → 같은 등급은 높은 레벨 → ID 순 */
   const skillOrder=SKILLS.map(function(s,idx){ return {s:s, idx:idx}; });
   skillOrder.sort(function(A,B){
@@ -20865,7 +20978,7 @@ function panelSkill(){
     const s=skillOrder[i].s;
     const owned=!!S.skill.owned[s.id];
     const lv=owned?skillLv(s.id):1;
-    const cost=owned? Math.floor(s.cost*.9*Math.pow(1.6,lv-1)) : s.cost;
+    const cost=owned? skillUpCost(s,lv) : s.cost;
     const outEq=S.skill.eq.indexOf(s.id)>=0;
     const gr=skillGradeOf(s);
     const maxed=owned && lv>=SKILL_LV_MAX;
@@ -20874,7 +20987,7 @@ function panelSkill(){
       '<div class="sm"><div class="sn">'+s.name+' <span class="lv">'+(owned?'Lv.'+lv:'미해금')+'</span>'+
         '<span class="gradeTag">'+gr.n+'</span></div>'+
         '<div class="sd">'+s.sub+'</div>'+
-        '<div class="sd">쿨타임 '+s.cd+'초 · '+skillEffectLine(s, owned?lv:1)+'</div></div>'+
+        '<div class="sd">'+skillCdLine(s, owned?lv:1)+'</div></div>'+
       '<div class="sb">'+
         (owned
           ? '<button class="tinyBtn '+(outEq?'eq':'')+'" data-act="sequip" data-id="'+s.id+'">'+(outEq?'장착중':'장착')+'</button>'+
@@ -21311,9 +21424,9 @@ function panelContent(){
   } else if(sub==='promo'){
     const _p2=promo2Active(), t=promoCurTier();
     h+=contentCard({emo:'⚔️',name:(_p2?('승급전 2 · '+t+'단계'):('승급전 '+t+'단계')),mode:'promo',badge:(_p2?'초고난도':'영구 버프'),can:true,
-      desc:(_p2?'<b>승급전 2</b> — 일반 승급전 1,000단계를 돌파한 자만 도전! 단계가 오를 때마다 보스가 확실히 단단해집니다. 승리하면 승급전 2 단계와 <b>영구 공격력 +4%</b>가 오릅니다.':'승급 보스와 1:1로 대결합니다. 승리하면 승급 단계와 <b>영구 공격력</b>이 상승합니다. <b>1,000단계 돌파 시 승급전 2</b>가 개방됩니다.'),
-      rec:(_p2?('승급전 2 · '+t+'단계 · 누적 영구 공격력 +'+promoTotalAtkPct().toFixed(1)+'% (승급전 2 클리어당 +4%)'):('승급 단계 '+t+' · 영구 공격력 +'+((S.promo.atk||0)*2).toFixed(1)+'%'))});
-    h+='<div class="hint">승급전은 열쇠를 사용하지 않습니다. 단계가 높을수록 보상이 커집니다.</div>';
+      desc:(_p2?'<b>승급전 2</b> — 일반 승급전 1,000단계를 돌파한 자만 도전! 단계가 오를 때마다 보스가 확실히 단단해집니다. 승리하면 승급전 2 단계와 <b>영구 공격력 +4%</b>, <b>승급 배율</b>이 오릅니다.':'승급 보스와 1:1로 대결합니다. 승리하면 승급 단계와 <b>영구 공격력</b>, <b>승급 배율</b>이 상승합니다. <b>1,000단계 돌파 시 승급전 2</b>가 개방됩니다.'),
+      rec:(_p2?('누적 영구 공격력 +'+promoTotalAtkPct().toFixed(1)+'% · 승급 배율 '+promoMulTxt()):('영구 공격력 +'+((S.promo.atk||0)*2).toFixed(1)+'% · 승급 배율 '+promoMulTxt()))});
+    h+='<div class="hint">승급전은 열쇠를 사용하지 않습니다. <b>승급 배율</b>은 최종 공격력에 따로 곱해져서, 승급할 때마다 전투력이 바로 오릅니다.</div>';
   } else if(sub==='dps'){
     h+=contentCard({emo:'🎯',name:'DPS 측정',mode:'dps',badge:'15초',can:true,
       desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 최고 DPS 기록이 갱신됩니다.',
@@ -21343,6 +21456,7 @@ function buildPanel(){
   else if(tab==='summon') p.innerHTML=panelSummon();
   else if(tab==='content') p.innerHTML=panelContent();
   else p.innerHTML=panelUp();
+  holdArm(p);   /* v16.19.3 */
   updateAfford();
   if(_qFocus && tab==='summon'){
     try{
@@ -21369,7 +21483,7 @@ function updateAfford(){
     const c=BN.c(b.getAttribute('data-cost')||0);
     const act=b.getAttribute('data-act');
     let ok=false;
-    if(act==='stat'||act==='enh'||act==='turret'||act==='camp'||act==='holdbuy') ok=BN.gte(S.coins,c);
+    if(act==='stat'||act==='enh'||act==='accenh'||act==='turret'||act==='camp'||act==='holdbuy') ok=BN.gte(S.coins,c);   /* v16.19.3 : 장신구 강화 버튼이 늘 어둡던 것 */
     else if(act==='acc') ok=S.gems>=c;
     else if(act==='skill') ok=S.gems>=c;
     if(ok) b.classList.remove('no'); else b.classList.add('no');
@@ -21414,6 +21528,7 @@ function openSheet(title, html, keepScroll){
   const prev=(keepScroll||sameOpen)? (body.scrollTop||0) : 0;
   if(ttl) ttl.textContent=title||'';
   body.innerHTML=html;
+  holdArm(body);   /* v16.19.3 : 문명 연구 +1P 버튼 */
   wrap.hidden=false;
   sheetOpen=true;
   try{ body.scrollTop=prev; }catch(e){}
@@ -23161,7 +23276,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.19.2';
+const APP_VER='v16.19.3';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -23767,7 +23882,7 @@ const DUNINFO={
     desc:'동굴 벽을 30초간 공격합니다. 입힌 피해에 비례해 💎 다이아를 획득합니다.'},
   tower:{emo:'🗼',name:'시련의 탑',time:'30초',reward:'💎 다이아 + 영구 공격력',key:0,
     desc:'층마다 보스가 기다립니다. 클리어하면 💎 다이아와 영구 공격력이 상승하고 다음 층이 열립니다. 열쇠 없이 도전할 수 있습니다.'},
-  promo:{emo:'⚔️',name:'승급전',time:'45초',reward:'영구 공격력 + 승급 단계',key:0,
+  promo:{emo:'⚔️',name:'승급전',time:'45초',reward:'영구 공격력 + 승급 배율',key:0,
     desc:'승급 보스와 1:1로 대결합니다. 체력 65%·30%에서 🛡️ 방어막이 펼쳐지는 3페이즈 전투이며, 방어막을 파괴해야 피해가 들어갑니다. 보스가 <b>⚠️ 강타 · 방어막</b> 패턴을 예고하면 스킬·탭으로 끊어 막을 수 있습니다. 승리하면 승급 단계와 영구 공격력이 상승하고 기념 우편이 도착합니다.<br>⚔️ <b>1,000단계 돌파 시 승급전 2</b> 개방 — 단계마다 확실히 단단해지는 초고난도 승급전입니다.'},
   dps:{emo:'🎯',name:'DPS 측정',time:'15초',reward:'최고 DPS 기록',key:0,
     desc:'허수아비를 15초간 공격해 DPS를 측정합니다. 최고 DPS 기록이 갱신됩니다.'},
@@ -23807,7 +23922,7 @@ function renderDungeonInfo(mode){
   if(mode==='mammoth') rec='최고 피해 <b>'+fmt(S.dun.best||0)+'</b>';
   else if(mode==='meat') rec='최고 기록 <b>'+fmt(S.dun.meatBest||0)+'</b>';
   else if(mode==='tower') rec='현재 <b>'+(S.tower.floor||1)+'층</b> · 영구 +'+((S.tower.atk||0)*1.5).toFixed(1)+'%';
-  else if(mode==='promo') rec=promo2Active()?('승급전 2 · <b>'+(S.promo2.stage||1)+'단계</b> · 누적 영구 공격력 <b>+'+promoTotalAtkPct().toFixed(1)+'%</b> (클리어당 +4%)'):('승급 <b>'+(S.promo.tier||1)+'단계</b> · 영구 +'+((S.promo.atk||0)*2).toFixed(1)+'%');
+  else if(mode==='promo') rec=promo2Active()?('승급전 2 · <b>'+(S.promo2.stage||1)+'단계</b> · 누적 영구 공격력 <b>+'+promoTotalAtkPct().toFixed(1)+'%</b> · 승급 배율 <b>'+promoMulTxt()+'</b>'):('승급 <b>'+(S.promo.tier||1)+'단계</b> · 영구 +'+((S.promo.atk||0)*2).toFixed(1)+'% · 승급 배율 <b>'+promoMulTxt()+'</b>');
   else if(mode==='dps') rec=(BN.gt(S.dpsBest||0,0)?('최고 DPS <b>'+fmt(S.dpsBest)+'</b>'):'DPS <b>기록 없음</b>');
   else if(mode==='world') rec='최고 누적 피해 <b>'+fmt(S.world.best||0)+'</b>';
   else if(mode==='trial'){
@@ -24135,6 +24250,7 @@ function bind(){
     if(!b) return;
     const act=b.getAttribute('data-act');
     e.__act=act;
+    if(window.__lpStray && window.__lpStray()) return;   /* v16.19.3 : 꾹 누르기를 끝내며 손을 뗄 때 따라오는 클릭 */
     if(act==='mult'){
       const v=b.getAttribute('data-m');
       ui().mult=(v==='max')?'max':(parseInt(v,10)||1);
@@ -24185,11 +24301,8 @@ function bind(){
     else if(act==='auto'){ S.auto=!S.auto; save(); buildPanel(); buildSkills(); }
     else if(act==='build'){ buildState().id=b.getAttribute('data-id'); recalc(); save(); buildPanel(); sfx('tap'); toast(buildDef(buildState().id).mark+' '+buildDef(buildState().id).name+' 세팅!'); }
     else if(act==='buylv'){
-      const st2=buildState();
-      if(st2.lv>=BUILD_MAX){ toast('세팅이 최대 레벨이에요'); return; }
-      const c=buildCost();
-      if(BN.lt(S.coins,c)){ toast('🦴 코인이 부족하다!'); return; }
-      S.coins=BN.sub(S.coins,c); st2.lv++; recalc(); save(); buildPanel(); pulseChip('chipCoin'); sfx('level');
+      if(buildState().lv>=BUILD_MAX){ toast('세팅이 최대 레벨이에요'); return; }
+      if(!buyBuildLv()) toast('🦴 코인이 부족하다!');
     }
     else if(act==='sequip'){ toggleSkill(b.getAttribute('data-id')); buildPanel(); buildSkills(); }
     else if(act==='sslot'){ toggleSkill(b.getAttribute('data-id')); buildPanel(); buildSkills(); }
@@ -24635,20 +24748,28 @@ function bind(){
       save();
     }
   });
-  /* v16.4.6 : 꾹 누르면 연속 강화 — 시설(포탑·캠프) + 스탯 강화 버튼 공통.
+  /* v16.4.6 : 꾹 누르면 연속 강화 — 시설(포탑·캠프) + 스탯 + (v16.19.3) 무기 · 장신구 · 스킬 · 세팅 강화 버튼 공통.
      · 살짝 누르면 1회만
      · 0.25초 이상 누르고 있으면 연속 시작 → 누를수록 빨라진다 (80 → 55 → 38 → 27 → 22ms)
      · 연속 중에는 buildPanel() 로 #panel 을 갈아엎지 않는다 (버튼이 DOM 에서 떨어져 멈추던 원인).
-       대신 그 줄의 레벨·수치·비용 글자만 가볍게 갱신한다. */
-  let _lpDelay=null, _lpTimer=null, _lpEl=null, _lpAcc=0, _lpSwallow=0, _lpIv=80, _lpKey='';
+       대신 그 줄의 레벨·수치·비용 글자만 가볍게 갱신한다.
+     · v16.19.3 : 느린 폰에서도 같은 속도 (밀린 만큼 몰아서) · 손가락이 조금 밀려도 안 끊김 · 화면이 다시 그려져도 같은 버튼을 찾아 이어 감 */
+  let _lpDelay=null, _lpTimer=null, _lpEl=null, _lpAcc=0, _lpSwallow=0, _lpIv=80, _lpKey='', _lpAny=0, _lpDue=0, _lpGot=0, _lpHeld=false;
+  const _lpClock=function(){ return (window.performance&&performance.now)?performance.now():Date.now(); };
+  /* [꾹으로 보는 시간, 처음 간격, 가장 빠른 간격] (ms) — 다이아를 쓰는 스킬은 잘못 누르지 않게 천천히 */
+  const _lpPace=function(b){
+    const a=b.getAttribute('data-act');
+    return a==='skill'?[450,300,240]:(a==='buylv'?[250,150,90]:((a==='enh'||a==='accenh')?[250,110,45]:[250,80,22]));
+  };
   const _lpStop=function(silent){
     if(_lpDelay){ clearTimeout(_lpDelay); _lpDelay=null; }
     if(_lpTimer){ clearTimeout(_lpTimer); _lpTimer=null; }
-    _lpEl=null; _lpIv=80;
+    const _sk=_lpKey.indexOf('skill|')===0;
+    _lpEl=null; _lpIv=80; HOLD.run=false;
     if(HOLD.on){
       HOLD.on=false;
       try{ save(); }catch(e){}
-      if(!silent) try{ buildPanel(); }catch(e){}
+      if(!silent){ try{ buildPanel(); }catch(e){} if(_sk) try{ buildSkills(); }catch(e){} }
     } else { try{ save(); }catch(e){} }   /* 꾹 누르기 종료 시 항상 저장 */
   };
   const _lpBuy=function(el){
@@ -24668,48 +24789,88 @@ function bind(){
       legHoldRefresh(el);
       _lpAcc++;
       return ok;
-    }
+    } else if(act==='enh'){ ok=upgradeWeapon(el.getAttribute('data-id')); }
+    else if(act==='accenh'){ const id=el.getAttribute('data-id'); ok=upgradeAcc(id.indexOf('ring')===0?'ring':'neck', id); }
+    else if(act==='skill'){ const id=el.getAttribute('data-id'); ok=!!S.skill.owned[id] && unlockSkill(id); }
+    else if(act==='buylv'){ ok=buyBuildLv(); }
     _lpAcc++;
     return ok;
   };
+  /* 한 번도 못 샀을 때만 이유를 알려 준다 */
+  const _lpWhy=function(key){
+    const a=key.split('|')[0];
+    if(a==='skill'){ const id=key.split('|')[1]; if(skillLv(id)<SKILL_LV_MAX) toast('💎 다이아가 부족하다!'); }
+    else if(a==='legbuy') toast(legacyPts()>0?'이미 최대치예요':'연구 포인트가 부족해요');
+    else if(a==='enh'||a==='accenh') toast('🦴 코인이 부족하거나 최대 강화예요');
+    else if(a==='buylv') toast(buildState().lv>=BUILD_MAX?'세팅이 최대 레벨이에요':'🦴 코인이 부족하다!');
+    else if(a==='stat' && statCapped(key.split('|')[1])) return;
+    else toast('🦴 코인이 부족하다!');
+  };
+  const _lpFind=function(key){
+    const q=document.querySelectorAll(HOLD_SEL);
+    for(let i=0;i<q.length;i++) if(!q[i].disabled && _lpKeyOf(q[i])===key) return q[i];
+    return null;
+  };
   document.addEventListener('pointerdown', function(e){
-    const b=e.target && e.target.closest ? e.target.closest('[data-hold],[data-act="stat"],[data-act="legbuy"]') : null;
-    if(!b) return;
+    _lpAny=0; _lpSwallow=0; _lpHeld=false;       /* 새로 눌렀으면 '따라오는 클릭 무시'는 끝 */
+    if(e.button>0) return;                       /* 마우스 오른쪽 단추 */
+    const b=e.target && e.target.closest ? e.target.closest(HOLD_SEL) : null;
+    if(!b || b.disabled) return;
+    if(b.getAttribute('data-act')==='skill' && !S.skill.owned[b.getAttribute('data-id')]) return;   /* 스킬 '해금'은 한 번 눌러서만 */
     _lpStop(true);
-    _lpEl=b; _lpAcc=0; _lpIv=80; _lpKey=_lpKeyOf(b);
+    const _pace=_lpPace(b);
+    _lpEl=b; _lpAcc=0; _lpGot=0; _lpIv=_pace[1]; _lpKey=_lpKeyOf(b);
     if(b.getAttribute('data-hold')){
       _lpSwallow=Date.now()+600;
       /* v16.4.6 : 즉시 1회 구매 때 buildPanel() 로 버튼이 사라지면 꾹 누르기가 거기서 끝난다.
          누르는 순간부터 HOLD 모드로 두고 그 줄만 갱신한다. */
-      HOLD.on=true; HOLD.el=b; HOLD.n=0;
-      _lpBuy(b); holdRefreshRow();
+      HOLD.on=true; HOLD.el=b; HOLD.n=0; _lpHeld=true;
+      if(_lpBuy(b)) _lpGot++; else { _lpHeld=false; _lpSwallow=0; }   /* 못 샀으면 뒤따르는 클릭이 이유를 알려 준다 */
+      holdRefreshRow();
     }
     _lpDelay=setTimeout(function(){
       _lpDelay=null;
       _lpSwallow=Date.now()+900;                 /* 손을 뗀 뒤 따라오는 click 은 무시 */
-      HOLD.on=true; HOLD.el=b; HOLD.n=0;
+      HOLD.on=true; HOLD.run=true; HOLD.el=b; HOLD.n=0; _lpHeld=true;
+      _lpDue=_lpClock();
+      const _most=_pace[2]>=200?1:6;             /* 느린 폰에서 한 번에 몰아 살 수 있는 최대 횟수 (다이아 강화는 늘 1번씩) */
       const tick=function(){
-        if(!_lpEl || !_lpEl.isConnected){ _lpStop(); return; }
-        const ok=_lpBuy(_lpEl);
-        if(!ok){ _lpStop(); return; }
+        _lpTimer=null;
+        let n=0;
+        do{
+          if(_lpEl && !_lpEl.isConnected) _lpEl=_lpFind(_lpKey);
+          if(!_lpEl){ _lpStop(); return; }
+          if(!_lpBuy(_lpEl)){ const _k=_lpKey, _none=!_lpGot; holdRefreshRow(); _lpStop(); if(_none) try{ _lpWhy(_k); }catch(e2){} return; }
+          _lpGot++;
+          /* 누르고 있는 시간에 따라 가속 */
+          _lpIv=Math.max(_pace[2], Math.round(_lpIv*0.86));
+          _lpDue+=_lpIv;
+        } while(++n<_most && _lpDue<=_lpClock());
         holdRefreshRow();          /* v16.4.7 : 꾹 누르는 동안 그 줄 숫자가 바로바로 바뀐다 */
-        /* 누르고 있는 시간에 따라 가속 */
-        _lpIv=Math.max(22, Math.round(_lpIv*0.86));
-        _lpTimer=setTimeout(tick, _lpIv);
+        const _now=_lpClock();
+        if(_lpDue<_now) _lpDue=_now;
+        _lpTimer=setTimeout(tick, _lpDue-_now);
       };
       _lpTimer=setTimeout(tick, 0);
-    }, 250);
+    }, _pace[0]);
     try{ b.setPointerCapture(e.pointerId); }catch(err){}
   }, true);
   ['pointerup','pointercancel'].forEach(function(ev){
-    document.addEventListener(ev, function(){ _lpStop(); }, true);
+    document.addEventListener(ev, function(){
+      const held=_lpHeld; _lpHeld=false;
+      _lpStop();
+      if(held) _lpAny=Date.now()+450;            /* v16.19.3 : 꾹 누르기 뒤 손을 뗄 때 따라오는 클릭이 다른 버튼을 누르지 않게 */
+    }, true);
   });
   window.addEventListener('blur', function(){ _lpStop(); });
   document.addEventListener('visibilitychange', function(){ if(document.hidden) _lpStop(true); });
   window.addEventListener('pagehide', function(){ try{ if(HOLD.on){ HOLD.on=false; save(); } }catch(e){} });   /* HOLD 중 페이지 이탈 시 즉시 저장 */
   window.addEventListener('beforeunload', function(){ try{ if(HOLD.on){ HOLD.on=false; save(); } }catch(e){} });
   const _lpKeyOf=function(b){ return b&&b.getAttribute ? (b.getAttribute('data-act')||'')+'|'+(b.getAttribute('data-hold')||b.getAttribute('data-id')||'') : ''; };
-  window.__lpSwallow=function(b){ if(Date.now()<_lpSwallow && _lpKeyOf(b)===_lpKey){ _lpSwallow=0; return true; } return false; };
+  window.__lpStray=function(){ if(Date.now()<_lpAny){ _lpAny=0; return true; } return false; };
+  window.__lpSwallow=function(b){ if(window.__lpStray()) return true; if(Date.now()<_lpSwallow && _lpKeyOf(b)===_lpKey){ _lpSwallow=0; return true; } return false; };
+  /* v16.19.3 : 길게 누르면 뜨는 휴대폰 메뉴가 꾹 누르기를 끊지 않게 */
+  document.addEventListener('contextmenu', function(e){ if(e.target && e.target.closest && e.target.closest(HOLD_SEL)) e.preventDefault(); }, true);
   const bar=$('skillBar');
   if(bar) bar.addEventListener('pointerdown', function(e){
     e.stopPropagation();
@@ -24947,7 +25108,7 @@ function stepBattle(dt, skipDraw){
   try{ v127PetTick(dt); }catch(e){}   /* v16.12.8 : 드래곤 펫 날갯짓·호버링·스킬 쿨다운 틱 (누락되어 프레임이 멈춰 있었음) */
   /* v16 : 전투 중에는 항상 경험치가 자동으로 쌓인다 */
   R.expAuto=(R.expAuto||0)+dt;
-  if(R.expAuto>=1){ const _n=Math.floor(R.expAuto); R.expAuto-=_n; addExp(expAuto(_n)); }
+  if(R.expAuto>=1){ const _n=Math.floor(R.expAuto); R.expAuto-=_n; addExp(onfExp(S.stage, .12*_n)); }   /* 초당 12% (expAuto) + 켜 두기 보장 */
   if(PS.on){ uiAcc+=dt; return; }
   if(!skipDraw){ drawBattle(); }
   hudAcc+=dt;
@@ -24979,10 +25140,12 @@ function frame(ts){
     PS.acc+=dt;
     if(PS.acc<.05){ if(window.requestAnimationFrame) window.requestAnimationFrame(frame); return; }
     const pdt=PS.acc; PS.acc=0;
+    onfClock(pdt);
     stepBattle(pdt*(S.speed||1)*PACE);
     psTick(false);
   } else {
     const gdt=dt*(S.speed||1)*PACE;
+    onfClock(dt);   /* v16.19.3 : 켜 두기 보장 */
     /* v16.4.6 : 렌더 FPS 와 무관하게 같은 속도 — 고정 스텝 누적 (그리기는 프레임당 1회) */
     stepAcc+=gdt;
     let _steps=0;
@@ -30801,6 +30964,7 @@ function upgradeAcc(type,id){
   S.coins=BN.sub(S.coins,cost);
   if(!a.lv || typeof a.lv!=='object') a.lv={};
   a.lv[id]=Math.min(ACC_MAXLV, lv+1);
+  if(HOLD.on){ recalc(); return holdStep('chipCoin','level'); }   /* v16.19.3 */
   recalc(); save(); buildPanel(); pulseChip('chipCoin'); sfx('level');
   return true;
 }
