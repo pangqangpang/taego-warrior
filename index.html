@@ -3908,7 +3908,7 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 @media (prefers-reduced-motion:reduce){#panel .skCard::after,#panel .skCard.maxed .gradeTag{animation:none}}
 body.perf-lite #panel .skCard::after{animation:none;display:none}
 </style>
-<link rel="stylesheet" href="xmas_live.css?v=161902">
+<link rel="stylesheet" href="xmas_live.css?v=162000">
 <style id="v161216-clean">
 /* v16.12.16 : 전투 화면을 가리는 배너·토스트·레벨업 팝업을 컴팩트·반투명·짧게 정리 */
 #arena #toast{top:15.5%;font:700 13px Pretendard,sans-serif;opacity:.94;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 12px rgba(255,150,60,.35)}
@@ -11371,7 +11371,7 @@ function buyCamp(n){
 }
 /* ---------------- 뽑기 ---------------- */
 /* ---------------- 오프라인 ---------------- */
-/* v16.14.12 : 수집 이벤트(성탄제 ❄️ 눈꽃 / 신년제 🧧 복주머니 / 오로라 정령 구슬) 진행 중이면 오프라인 보상에도 소소하게 이벤트 재화 지급 (상한 포함) */
+/* v16.14.12 : 수집 이벤트(성탄제 ❄️ 눈꽃 / 신년제 🧧 복주머니 / 오로라 정령 구슬 / 설날 떡국떡) 진행 중이면 오프라인 보상에도 소소하게 이벤트 재화 지급 (상한 포함) */
 function offlineEv(sec){
   let ev=null;
   try{
@@ -21522,7 +21522,7 @@ function openSheet(title, html, keepScroll){
   try{ if(V127_PS && V127_PS.on) v127ClosePetSheet(); }catch(e){}   /* v16.16.0 : 펫 창이 위에 남아 새 창의 버튼을 가리지 않게 */
   try{ const bsEl=$('bs'); if(bsEl) bsEl.classList.remove('grMode'); }catch(e){}   /* v16.13.8 : 다른 시트는 기본 레이아웃으로 */
   try{ if(window.__XMAS && window.__XMAS.evPopReset) window.__XMAS.evPopReset(); }catch(e){}   /* v16.13.8 : 이벤트 토스트가 다른 시트 위에 남지 않게 */
-  try{ wrap.classList.remove('xmSheetEv','xmSheetRune','xmSheetNy','xmSheetAu'); }catch(e){}
+  try{ wrap.classList.remove('xmSheetEv','xmSheetRune','xmSheetNy','xmSheetAu','xmSheetSl'); }catch(e){}
   /* 같은 시트를 다시 그릴 때(보상 수령·새로고침)는 스크롤 위치를 그대로 유지한다 */
   const sameOpen=!!(sheetOpen && !wrap.hidden && ttl && String(ttl.textContent||'')===(title||''));
   const prev=(keepScroll||sameOpen)? (body.scrollTop||0) : 0;
@@ -23276,7 +23276,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.19.3';
+const APP_VER='v16.20.0';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -31421,6 +31421,6 @@ body.yt-on>#toast{display:none}
 @keyframes yutBob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-8px) rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){#yutWait i{animation:none}}
 </style>
-<script src="xmas_live.js?v=161902"></script>
+<script src="xmas_live.js?v=162000"></script>
 </body>
 </html>
