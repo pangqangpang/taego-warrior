@@ -227,11 +227,16 @@
     if (st.active > 0) return { txt: '⏳ 파견 중', cls: '' };
     return { txt: 'Lv.' + st.lv + ' · ' + st.pct.toFixed(1) + '%', cls: '' };
   }
+  /* v16.22.0 : 나침반 그림 (이모지 대신 직접 그린 것) */
+  var EXPD_IC = '<svg viewBox="0 0 48 48" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M20.5 7.5 21 4.2l6-.3.7 3.4" stroke="#2A170A" stroke-width="2.4" fill="#C98E3C"/>' +
+    '<path d="M24.3 7.2c10 0 17.300 7.200 17.200 17.200-.1 9.800-7.400 17.100-17.300 17.100-10.100 0-17.500-7.200-17.400-17.200.1-9.900 7.500-17.200 17.500-17.100z" fill="#D9A14A" stroke="#2A170A" stroke-width="2.4"/>' +
+    '<path d="M24.200 12c7.200 0 12.500 5.300 12.400 12.400 0 7-5.300 12.300-12.500 12.300-7.300 0-12.600-5.200-12.500-12.300 0-7.200 5.300-12.500 12.600-12.400z" fill="#F3E2BC" stroke="#6B4218" stroke-width="1.8"/>' +
+    '<path d="M24 14.200v2.600M34.300 24.300h-2.500M24.200 34.500v-2.600M13.900 24.500h2.500" stroke="#8A6234" stroke-width="1.8"/><path d="M31.200 17.200 26.600 26.500 21.700 22z" fill="#C8432B" stroke="#3A160C" stroke-width="1.500"/><path d="M17.200 31.600 21.700 22l4.900 4.500z" fill="#54606C" stroke="#20262C" stroke-width="1.500"/><circle cx="24.200" cy="24.300" r="1.700" fill="#F3E2BC" stroke="#3A160C" stroke-width="1.100"/></svg>';
   function bannerHTML() {
     var st = statusInfo(); if (!st) return '';
     var bs = bannerStatus(st);
     return '<button type="button" class="expdBan" data-expd="open" aria-label="태고 원정대 열기">' +
-      '<span class="expdBanIc">🧭</span>' +
+      '<span class="expdBanIc" aria-hidden="true">' + EXPD_IC + '</span>' +
       '<span class="expdBanTx"><b>태고 원정대</b><em>파편을 모아 <b>스테이지 추가 점프</b></em></span>' +
       '<span class="expdBanSt ' + bs.cls + '">' + bs.txt + '</span>' +
       '</button>';
@@ -3275,8 +3280,8 @@
   function rtActive() { var x = xmasState(), y = nyState(); return auTurretActive() || slTurretActive() || !!((x && x.own && x.own.rudolph && x.eq && x.eq.turret) || (y && y.own && y.own.nyturret && y.eq && y.eq.turret)); }   /* 🦌 루돌프 또는 🏮 등롱 포탑 */
   X.turretOverride = function () { return rtActive(); };   /* 루돌프 포탑 장착 시 기존 문명 포탑(렌더·발사)을 숨기고 자리를 단독 점유 */
   function rtPos(V) {
-    /* v16.13.18 : 🏮 등롱 포탑은 기와집과 겹치지 않게 오른쪽으로 10px(≈17 게임 단위) 미세 조정 · 루돌프는 그대로 */
-    return { x: Math.max(58, V.PX - ((nyTurretActive() || auTurretActive() || slTurretActive()) ? 81 : 98) * V.S), y: V.GY - 1 * V.S };
+    /* v16.13.18 : 🏮 등롱 포탑은 기와집과 겹치지 않게 오른쪽으로 10px(≈17 게임 단위) 미세 조정 · v16.22.0 : 루돌프도 같은 자리 */
+    return { x: Math.max(58, V.PX - 81 * V.S), y: V.GY - 1 * V.S };
   }
   function rtTick(dt, t) {
     if (!rtActive()) { RTU.shots.length = 0; return; }
@@ -3542,13 +3547,16 @@
     else if (ftCampActive()) { try { slDrawCamp(ctx, V, t, ftImg(FT[ftWear('camp')].p + '_camp')); } catch (e) {} }
     else if (slCampActive()) { try { slDrawCamp(ctx, V, t); } catch (e) {} }
   };
-  /* v16.21.0 : 캠프 크기와 자리. 포탑 왼쪽 틈에 욱여넣지 않고 포탑 뒤쪽 땅에 세운다. 전사 몸을 가리지 않는 크기까지만 키운다.
-     창을 열어 하늘이 좁은데 하늘 스킨까지 있으면 서로 겹치지 않을 만큼만 키운다 */
+  /* v16.22.0 : 캠프 크기와 자리. 지금 서 있는 포탑의 왼쪽 끝을 재서, 그 사이에 틈을 두고 남는 자리에만 세운다 (절대 맞닿지 않는다) */
+  function turretLeft(V) {
+    var sc = V.S || 1, c = C(), g = c && c.G;
+    if (rtActive()) { var R = slTurretActive() ? RT_SPR_SL : (auTurretActive() ? RT_SPR_AU : (nyTurretActive() ? RT_SPR_NY : RT_SPR_RUD)); return rtPos(V).x - (R.baseCx * R.hU * R.w / R.h + 3) * sc; }
+    if (g && !(g.turretLv > 0)) return V.PX - 52 * sc;       /* 포탑이 아직 없으면 전사 앞까지 */
+    return Math.max(58, V.PX - 81 * sc) - 28 * sc;
+  }
   function campBox(V, asp) {
-    var sc = V.S || 1, low = V.GY - 150 * sc - ((V.BT || 0) + 3) < 46, sky = false;
-    try { sky = low && (sdActive() || skyDragonActive() || auSkyActive() || slSkyActive() || !!ftWear('sky')); } catch (e) {}
-    var w = Math.max(40 * sc, Math.min((sky ? 84 : 112) * sc, (V.PX - 30 * sc - 3) * .77));
-    return { w: w, h: w * asp, cx: Math.max(w * .5 + 2, V.PX - 158 * sc), by: V.GY - 9 * sc };
+    var sc = V.S || 1, r = turretLeft(V) - Math.max(5, 7 * sc), w = Math.max(30 * sc, Math.min(84 * sc, r - 1));
+    return { w: w, h: w * asp, cx: Math.min(r - w * .5, Math.max(w * .5 + 2, V.PX - 150 * sc)), by: V.GY - 9 * sc };
   }
   X.campBox = campBox;
   function xmDrawCamp(ctx, V, t) {
@@ -4459,6 +4467,7 @@
   function evMode() {
     if (window.__TAGO_TEST__ && window.__NY_PREVIEW) return window.__NY_PREVIEW;
     var n = evNow();
+    if (!evPast(NY_START)) return 'xmas';                              /* v16.22.0 : 진짜 시각으로 새해가 된 것을 확인하기 전에는 신년제도 열지 않는다 (인터넷을 끄고 휴대폰 날짜를 앞당겨도 그대로) */
     if (n < NY_END) return n < NY_START ? 'xmas' : 'newyear';
     if (n < AU_END) return evPast(NY_END) ? 'aurora' : 'none';         /* 진짜 시각으로 1월 15일이 된 것을 확인하기 전에는 오로라를 열지 않는다 */
     if (n >= SL_START && n < SL_END) return evPast(SL_START) ? 'seol' : 'none';   /* 설날 잔치도 같다 */

@@ -6105,7 +6105,7 @@ function yutSync(cb){
     x.send();
   }catch(e){ miss(); }
 }
-function yutOn(){ if(window.__TAGO_TEST__) return !/^(boreum|fishing)$/.test(window.__NY_PREVIEW||''); const t=yutNow()||Date.now(); return t>=YUT.open && t<=YUT.end; }
+function yutOn(){ if(window.__TAGO_TEST__) return !/^(boreum|fishing)$/.test(window.__NY_PREVIEW||''); const t=yutNow(); return t>0 ? (t>=YUT.open && t<=YUT.end) : (rclkPast(YUT.open) && rclkEv()<=YUT.end); }   /* v16.22.0 : 진짜 시각을 모르면 휴대폰 날짜만 보고 열지 않는다 */
 /* 저장 칸 : 값이 이상하면 그 부분만 안전한 값으로 고친다. 신년제 전에는 만들지 않는다 */
 let _yutRef=null;
 function yutSt(){
@@ -16664,7 +16664,7 @@ function drawFacilityArt(name,x,y,h,alpha){
   return true;
 }
 /* v16.4 : 포탑 위치·조준·총구 좌표 (그리기와 발사가 같은 값을 쓴다) */
-function turretPos(){ return {x:Math.max(56, V.PX-98*V.S), y:V.GY-1*V.S}; }
+function turretPos(){ return {x:Math.max(58, V.PX-81*V.S), y:V.GY-1*V.S}; }   /* v16.22.0 : 98 → 81 — 캠프와 떨어지게 전사 쪽으로 조금 */
 function turretMuzzle(){
   const p=turretPos();
   const m=frontMost();
@@ -16804,8 +16804,9 @@ function drawCamp(t){
   const lv=S.camp.lv||1;
   const aura=(CIV[Math.min(e,CIV.length-1)]||{}).aura||'#FFC46A';
   /* v16.2 : 전사 뒤에 가려 보이지 않던 부족 캠프를 왼쪽 배경으로 옮기고 크게 그린다 */
-  /* v16.21.0 : 캠프를 1.3배로 키우고 포탑 뒤쪽 땅에 세운다 */
-  const big=1.3, x=Math.max(32, 37*V.S+3, V.PX-150*V.S), y=V.GY-9*V.S;
+  /* v16.22.0 : 포탑에 닿지 않는 자리와 크기 (캠프 스킨과 같은 계산) */
+  const _cb=(window.__XMAS&&__XMAS.campBox)?__XMAS.campBox(V,220/196):{w:46*V.S,cx:Math.max(32,V.PX-150*V.S),by:V.GY-9*V.S};
+  const big=Math.min(1.15,_cb.w/(52*.95*V.S)), x=Math.min(_cb.cx+_cb.w*.5-26*.95*V.S*big, Math.max(27*V.S*big+2, V.PX-150*V.S)), y=V.GY-9*V.S;
   const f=Math.abs(Math.sin(t*6))*3;
   ctx.save(); ctx.translate(x,y); ctx.scale(V.S*.95*big,V.S*.95*big);
   el(0,2,17,4.8,0,'rgba(0,0,0,.28)');
@@ -19961,7 +19962,7 @@ function ui(){
   if(!S.ui || typeof S.ui!=='object') S.ui={mult:1,selW:'',selC:'',selR:'',sub:'weapon',csub:'dun'};
   if(!S.ui.mult) S.ui.mult=1;
   if(!S.ui.sub || ['weapon','neck','ring','relic'].indexOf(S.ui.sub)<0) S.ui.sub='weapon';
-  if(!S.ui.csub || ['dun','end','promo','dps','raid'].indexOf(S.ui.csub)<0) S.ui.csub='dun';
+  if(!S.ui.csub || ['dun','end','promo','dps','raid','more'].indexOf(S.ui.csub)<0) S.ui.csub='dun';
   if(S.ui.farm===undefined) S.ui.farm=false;
   if(!S.ui.cxtab || ['all','wp','neck','ring','rl'].indexOf(S.ui.cxtab)<0) S.ui.cxtab='all';
   if(!S.ui.selA || typeof S.ui.selA!=='object') S.ui.selA={neck:'',ring:''};
@@ -20112,7 +20113,13 @@ function updateTabDots(){
   set('gear', (mergeReadyCount()+accMergeReady('neck')+accMergeReady('ring'))>0);
   /* v16.6.0 : 컨텐츠 탭 알림 점 — 실제로 받을 보상이 있을 때만 켠다 (열쇠 보유는 알림이 아니다) */
   /* v16.14.12 : 🥚 알 부화 완료(수령 가능)도 컨텐츠 탭 빨간 점 대상 */
-  set('content', supplyReady() || petHatchReady() || digDot() || yutDot() || !!(window.__FEST__ && __FEST__.dot()));
+  set('content', supplyReady() || petHatchReady() || moreDot());
+  /* v16.22.0 : 컨텐츠 안쪽 칸(던전 · 추가컨텐츠)의 빨간 점도 같이 맞춘다 */
+  ['dun','more'].forEach(function(k){
+    const b=document.querySelector('#panel .csTabs [data-v="'+k+'"]'); if(!b) return;
+    const on=csubDot(k), d=b.querySelector('.sdot');
+    if(on && !d) b.insertAdjacentHTML('beforeend','<i class="sdot"></i>'); else if(!on && d) d.remove();
+  });
   set('summon', false);
   set('up', false);
 }
@@ -21371,21 +21378,28 @@ function keyStatusHTML(){
     '</div>'+
     (pend>0?'<div class="hint" style="text-align:center;margin:-1px 0 7px">📬 우편함에 🗝️ <b>'+pend+'개</b>가 도착해 있어요 — 받으면 바로 늘어나요.</div>':'');
 }
+/* v16.22.0 : 추가컨텐츠 칸 — 아직 공개일 전인 것은 이름도 보이지 않는다 (각 배너가 스스로 빈 글자를 돌려준다) */
+function expdReady(){ try{ const s=window.__EXPD__ && __EXPD__.statusInfo(); return !!(s && s.done>0); }catch(e){ return false; } }
+function moreDot(){ return digDot() || yutDot() || expdReady() || !!(window.__FEST__ && __FEST__.dot()); }
+function csubDot(k){ try{ return k==='dun' ? supplyReady() : (k==='more' ? moreDot() : false); }catch(e){ return false; } }
+function moreContentHTML(){
+  const L=[ function(){ return window.__EXPD__ ? window.__EXPD__.bannerHTML() : ''; },      /* 🧭 태고 원정대 (파견) */
+            digBannerHTML,                                                                  /* ⛏️ 태고 발굴장 */
+            function(){ return window.__FEST__ ? window.__FEST__.bannerHTML() : ''; },      /* 🔨 태고 대장간 */
+            yutBannerHTML ];                                                                /* 🎍 태고 윷놀이 (신년제 동안만) */
+  let h='<div class="moreList">';
+  for(let i=0;i<L.length;i++){ try{ h+=L[i]()||''; }catch(e){} }
+  return h+'</div>';
+}
 function panelContent(){
   const sub=ui().csub||'dun';
-  let h='<div class="subTabs">'+
-    '<button data-act="csub" data-v="dun" class="'+(sub==='dun'?'on':'')+'">던전</button>'+
-    '<button data-act="csub" data-v="end" class="'+(sub==='end'?'on':'')+'">시련</button>'+
-    '<button data-act="csub" data-v="promo" class="'+(sub==='promo'?'on':'')+'">승급</button>'+
-    '<button data-act="csub" data-v="dps" class="'+(sub==='dps'?'on':'')+'">DPS</button>'+
-    '<button data-act="csub" data-v="raid" class="'+(sub==='raid'?'on':'')+'">토벌</button>'+
-    '</div>';
-  /* v16.5.5 : 정의만 있고 화면에 그려지지 않던 '일일 무료 보급' 배너를 컨텐츠 탭 상단에 복구 */
-  h+=supplyBannerHTML();
-  try{ h+=yutBannerHTML(); }catch(e){}   /* 🎍 태고 윷놀이 (신년제 동안만) */
-  try{ h+=digBannerHTML(); }catch(e){}   /* ⛏️ v16.19.0 : 태고 발굴장 */
-  try{ if(window.__FEST__) h+=window.__FEST__.bannerHTML(); }catch(e){}   /* 🔨 v16.21.0 : 태고 대장간 */
-  try{ if(window.__EXPD__) h+=window.__EXPD__.bannerHTML(); }catch(e){}   /* 🧭 태고 원정대 () */
+  /* v16.22.0 : 파견대 · 발굴장 · 대장간은 '추가컨텐츠' 칸으로 모으고, 첫 화면에는 던전 3개가 바로 보이게 한다 */
+  const _cs=[['dun','던전'],['end','시련'],['promo','승급'],['dps','DPS'],['raid','토벌'],['more','추가컨텐츠']];
+  let h='<div class="subTabs csTabs">';
+  for(let i=0;i<_cs.length;i++) h+='<button data-act="csub" data-v="'+_cs[i][0]+'" class="'+(sub===_cs[i][0]?'on':'')+'">'+_cs[i][1]+(csubDot(_cs[i][0])?'<i class="sdot"></i>':'')+'</button>';
+  h+='</div>';
+  if(sub==='more') return h+moreContentHTML();
+  if(sub==='dun' && supplyReady()) h+=supplyBannerHTML();   /* 오늘 보급을 받으면 배너는 접는다 (받을 것이 있을 때만 보인다) */
   const k=keyCount();
   const dIdx=dayNextIdx();
   /* v15.1 : 7일 출석은 우측 퀵 독(📅 출석)으로 일원화 → 컨텐츠 안의 중복 배너 제거 */
@@ -21394,23 +21408,22 @@ function panelContent(){
     const gBest=clamp(Math.floor(Number(S.gd.best)||0),0,GOLD_TIER_MAX);
     const xBest=clamp(Math.floor(Number(S.xd.best)||0),0,EXP_TIER_MAX);
     const cBest=clamp(Math.floor(Number(cdState().best)||0),0,CRY_TIER_MAX);
-    h+='<div class="tkRow">'+tickChipHTML('g')+tickChipHTML('x')+(crystalOpen()?tickChipHTML('c'):'')+'</div>';
-    h+=contentCard({emo:'🪙',name:'골드 던전',mode:'gold',badge:'🪙 '+tickCount('g'),badgeCls:'tkGold',can:tickCount('g')>0,cls:'hot',
-      desc:'🪙 <b>황금 갑주 맘모스</b>를 28초간 공략해 🦴 코인을 획득합니다. 다음 '+(gBest+1)+'단계 = <b>사냥 '+comma(dunTierKills('gold',gBest+1))+'마리분!</b> 🪙 <b>황금 고블린</b>을 탭하면 코인 보너스!',
+    h+=contentCard({emo:'🪙',name:'골드 던전',mode:'gold',badge:'🪙 '+tickCount('g')+'장',badgeCls:'tkGold',can:tickCount('g')>0,cls:'hot mini',
+      desc:'황금 맘모스를 잡고 <b>코인</b>을 얻어요',
       rec:'최고 '+(gBest?(gBest+'단계'):'미클리어')+(gBest>=GOLD_TIER_MAX?' 달성':' · 다음 '+(gBest+1)+'단계 도전 가능')});
-    h+=contentCard({emo:'📘',name:'경험치 던전',mode:'exp',badge:'📘 '+tickCount('x'),badgeCls:'tkExp',can:tickCount('x')>0,cls:'hot2',
-      desc:'📘 <b>지혜의 토템 거신</b>을 25초간 공략해 전사 EXP를 획득합니다. 다음 '+(xBest+1)+'단계 = <b>사냥 '+comma(dunTierKills('exp',xBest+1))+'마리분!</b> 📘 <b>경험치 수정</b>을 탭하면 EXP·공속 버프!',
+    h+=contentCard({emo:'📘',name:'경험치 던전',mode:'exp',badge:'📘 '+tickCount('x')+'장',badgeCls:'tkExp',can:tickCount('x')>0,cls:'hot2 mini',
+      desc:'토템 거신을 잡고 <b>전사 경험치</b>를 얻어요',
       rec:'최고 '+(xBest?(xBest+'단계'):'미클리어')+(xBest>=EXP_TIER_MAX?' 달성':'')+' · 지금 Lv.'+lvState().n});
     /* v16.4.5 : 시련의 탑은 '시련' 탭으로 이동 (던전 탭에서는 뺐다) */
     /* v16.4.4 : 🧿 고대 결정 던전 (스테이지 4000 개방) · v16.11.0 단계제 */
     if(crystalOpen()){
       const _tc=tickCount('c');
-      h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:tickIcon('c')+' '+_tc+'장',badgeCls:'tkCry',can:_tc>0,cls:'hot2',
-        desc:'🧿 <b>수정 결정 골렘</b>을 30초간 공략해 <b>단계 고정 🧿 고대 결정</b>을 획득합니다. 🧿 <b>맥동 방어막</b>을 깨면 과부하 폭발!<br>'+tickIcon('c')+' <b>하루 3장 충전</b> · 입장/소탕 '+tickIcon('c')+' 1장',
+      h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:tickIcon('c')+' '+_tc+'장',badgeCls:'tkCry',can:_tc>0,cls:'hot2 mini',
+        desc:'수정 골렘을 잡고 <b>고대 결정</b>을 얻어요',
         rec:'최고 '+(cBest?(cBest+'단계'):'미클리어')+(cBest>=CRY_TIER_MAX?' 달성':' · 다음 '+Math.min(CRY_TIER_MAX,cBest+1)+'단계')+' · 보유 🧿 '+fmtS(crystalCount())});
     } else {
-      h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🔒 스테이지 '+CRYSTAL_STAGE,can:false,cls:'lock',
-        desc:'🧿 <b>수정 결정 골렘</b>을 30초간 공략해 <b>단계 고정 🧿 고대 결정</b>을 획득합니다. '+tickIcon('c')+' <b>하루 3장 충전</b> · 입장/소탕 '+tickIcon('c')+' 1장',
+      h+=contentCard({emo:'🧿',name:'고대 결정 던전',mode:'crystal',badge:'🔒 스테이지 '+CRYSTAL_STAGE,can:false,cls:'lock mini',
+        desc:'수정 골렘을 잡고 <b>고대 결정</b>을 얻어요',
         rec:'스테이지 <b>'+CRYSTAL_STAGE+'</b> 달성 시 개방 · 현재 <b>'+(S.bestStage||1)+'</b>'});
     }
     h+='<div class="hint">🪙 골드 · 📘 경험치 티켓은 <b>매일 6장</b>, '+tickIcon('c')+' 고대 결정 던전 티켓은 <b>매일 3장</b>씩 충전됩니다. 🗝️ 열쇠는 20분마다 1개 충전됩니다 (최대 '+KEYMAX+'개).</div>';
@@ -22860,6 +22873,86 @@ function rankHeadHTML(achMode){
               '<small>'+(total?'전체 '+comma(total)+'명':'실시간')+'</small></div>'))+
     '</div>';
 }
+/* ── v16.22.0 : 1 · 2 · 3등 단상 ──
+   전사 그림은 게임 안의 문명별 전사를 그대로 쓴다 (순위표에 있는 스테이지로 문명을 정한다). 나는 지금 입은 스킨 모습으로 선다. */
+let rkTierOpen=false, _rkAuto=0, _rkPodT=0;
+const RK_POD=[{r:2,x:.18,h:89},{r:1,x:.5,h:104},{r:3,x:.82,h:80}];
+function rankAuto(){ if(!isRankOpen()) return; if(document.hidden){ _rkAuto=setTimeout(rankAuto,60000); return; } netSubmit(true); netRefresh(true); }
+function rankPodiumHTML(board){
+  const key=rankKey();
+  let h='<div class="rkPod"><canvas aria-hidden="true"></canvas>';
+  for(let i=0;i<3;i++){
+    const q=RK_POD[i], p=board[q.r-1];
+    h+='<div class="rkP r'+q.r+(p&&p.me?' me':'')+'" style="left:'+(q.x*100)+'%;height:'+q.h+'px">';
+    if(p){
+      let tt=String(p.title||''); try{ if(p.me) tt=myTitle(); }catch(e){}
+      if(!tt){ const sp=stgSpecialNow(p.stage); if(sp && sp.s>=1000) tt=sp.mark+' '+sp.t; }
+      const at=Number(p.at)||Number(p.updatedAt)||0, on=!!p.alwaysOn || (at>0 && Date.now()-at<=180000);
+      const v=key==='stage'?comma(p.stage||1)+'단계':(key==='dps'?(p.dps?fmtS(p.dps):'–'):rankPowerTxt(p));
+      h+='<b class="n">'+esc(p.name)+'</b><span class="v">'+v+'</span><span class="c">'+(on?'<i class="rkOn" title="최근 3분 이내 활동" aria-label="활동 중"></i>':'')+(p.me?'나 · ':'')+civNoByStage(p.stage)+'문명</span>'+
+        (tt?'<div class="t">'+shinyTitleHTML(tt,'span','rkTitle')+'</div>':'');
+    } else h+='<b class="n no">빈자리</b>';
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+/* 돌 하나 : 윗면 · 앞면 · 그늘 세 가지 색만 쓰고, 모서리를 조금씩 비뚤게 */
+function rkStone(g,x,y,w,h,c,j){
+  const P=function(a,f){ g.beginPath(); for(let i=0;i<a.length;i++) g[i?'lineTo':'moveTo'](a[i][0],a[i][1]); g.closePath(); g.fillStyle=f; g.fill(); };
+  const l=x-w/2, r=x+w/2, d=9;
+  P([[l-2,y+d],[l+7,y-1+j],[r-8,y-1.500],[r+2,y+d-1],[r+1,y+h],[l-1,y+h]],c[3]);            /* 어두운 밑바탕 = 테두리 */
+  P([[l+.5,y+d-.5],[l+8.500,y+1+j],[r-9,y+.5],[r-.5,y+d-1.500]],c[0]);
+  P([[l+.5,y+d+1.500],[r-.5,y+d+.5],[r-1,y+h],[l+1,y+h]],c[1]);
+  P([[r-13,y+d+1],[r-.5,y+d+.5],[r-1,y+h],[r-9,y+h]],c[2]);
+  P([[l+.5,y+d+1.500],[r-.5,y+d+.5],[r-1,y+d+4],[l+1,y+d+4.500]],c[2]);
+  g.strokeStyle=c[2]; g.lineWidth=1.600; g.lineCap='round'; g.lineJoin='round';
+  g.beginPath(); g.moveTo(l+3,y+h*.62); g.lineTo(l+11,y+h*.66); g.lineTo(l+14,y+h*.78); g.moveTo(r-22,y+h); g.lineTo(r-18,y+h*.86); g.lineTo(r-24,y+h*.80); g.stroke();
+}
+function rkHero(g,p,x,y,H,pose){
+  try{
+    const sk=p.me && window.__XMAS && __XMAS.heroCut ? __XMAS.heroCut(pose) : null;
+    if(sk){ if(!(sk.im&&sk.im.complete&&sk.im.naturalWidth)) return false; const k=H/sk.h*1.06; g.drawImage(sk.im, x-sk.w*k/2, y-sk.h*k+sk.dy*k, sk.w*k, sk.h*k); return true; }
+    const c=clamp(p.me?(S.reborn.n||0):civNoByStage(p.stage)-1,0,119), im=swStrip(c); if(!im) return false;
+    const tw=(im.naturalWidth||im.width||(SW_TW*4))/4, th=im.naturalHeight||im.height||SW_TH, k=H/SW_FOOT*(SW_S[c]||.6)/.62*1.12, off=(SW_OFFC[c]&&SW_OFFC[c][pose])||0;
+    g.drawImage(im, pose*tw,0,tw,th, x-SW_FW*k/2+off*k, y-SW_FOOT*k, SW_FW*k, SW_FH*k); return true;
+  }catch(e){ return true; }
+}
+function rankPodiumDraw(n){
+  clearTimeout(_rkPodT);
+  const cv0=document.querySelector('#bsBody .rkPod canvas'); if(!cv0 || !isRankOpen()) return;
+  const W=cv0.clientWidth, H=cv0.clientHeight, dp=Math.min(3,window.devicePixelRatio||1); if(!(W>0)) return;
+  cv0.width=Math.round(W*dp); cv0.height=Math.round(H*dp);
+  const g=cv0.getContext('2d'); g.setTransform(dp,0,0,dp,0,0); g.imageSmoothingQuality='high';
+  const poly=function(a,f){ g.beginPath(); for(let i=0;i<a.length;i++) g[i?'lineTo':'moveTo'](a[i][0]*W,a[i][1]); g.closePath(); g.fillStyle=f; g.fill(); };
+  /* 뒤 : 해 질 녘 하늘 · 산 · 땅 (평평한 색면) */
+  g.fillStyle='#4A2C2B'; g.fillRect(0,0,W,H);
+  g.fillStyle='#63382E'; g.fillRect(0,H*.30,W,H); g.fillStyle='#7E4A30'; g.fillRect(0,H*.47,W,H);
+  g.fillStyle='#D98A45'; g.beginPath(); g.arc(W*.5,H*.46,W*.17,0,6.2832); g.fill();
+  g.fillStyle='#EFB061'; g.beginPath(); g.arc(W*.5,H*.46,W*.135,0,6.2832); g.fill();
+  poly([[0,H*.52],[.09,H*.40],[.15,H*.45],[.25,H*.33],[.37,H*.53],[.46,H*.57],[.60,H*.50],[.74,H*.36],[.81,H*.44],[.90,H*.37],[1,H*.50],[1,H],[0,H]],'#4B2C28');
+  poly([[0,H*.66],[.12,H*.60],[.30,H*.65],[.52,H*.62],[.73,H*.66],[.88,H*.60],[1,H*.64],[1,H],[0,H]],'#35201D');
+  poly([[0,H-15],[.2,H-18],[.55,H-15],[.8,H-18],[1,H-14],[1,H],[0,H]],'#241613');
+  /* 깃발 두 개 */
+  [[.035,1],[.965,-1]].forEach(function(q){
+    const x=q[0]*W, d=q[1]; g.fillStyle='#1E110D'; g.fillRect(x-2,H*.20,4,H*.8-12);
+    g.beginPath(); g.moveTo(x+2*d,H*.22); g.lineTo(x+24*d,H*.24); g.lineTo(x+19*d,H*.31); g.lineTo(x+25*d,H*.39); g.lineTo(x+2*d,H*.42); g.closePath(); g.fillStyle='#A53A28'; g.fill();
+    g.beginPath(); g.moveTo(x+2*d,H*.36); g.lineTo(x+22*d,H*.35); g.lineTo(x+25*d,H*.39); g.lineTo(x+2*d,H*.42); g.closePath(); g.fillStyle='#7E2A20'; g.fill();
+  });
+  const bd=rankSorted(rankKey()), bw=Math.min(128,W*.305), COL={1:['#F2CD7C','#C8923F','#A06F2B','#3A220D'],2:['#D3D8DB','#98A0A6','#747C84','#23262B'],3:['#DBA077','#AC6D47','#875034','#331A10']};
+  let miss=0;
+  [0,2,1].forEach(function(i){
+    const q=RK_POD[i], p=bd[q.r-1], x=q.x*W, y=H-q.h-6;
+    rkStone(g,x,y,bw,q.h,COL[q.r],q.r===2?1.500:0);
+    if(p){
+      g.fillStyle='rgba(30,14,6,.38)'; g.beginPath(); g.ellipse(x,y+5,28,4,0,0,6.2832); g.fill();
+      if(!rkHero(g,p,x,y+6,q.r===1?136:122,q.r===1?1:3)) miss++;
+    }
+    g.fillStyle=COL[q.r][3]; g.beginPath(); g.arc(x,y+18,10.500,0,6.2832); g.fill();
+    g.fillStyle=COL[q.r][0]; g.beginPath(); g.arc(x-.4,y+17.500,8.600,0,6.2832); g.fill();
+    g.fillStyle=COL[q.r][3]; g.font='800 12.5px Pretendard,sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(q.r),x-.3,y+18.300);
+  });
+  if(miss && (n||0)<40) _rkPodT=setTimeout(function(){ rankPodiumDraw((n||0)+1); }, 250);
+}
 /* ── 탭 1 : 실시간 순위 ── */
 /* v16.4 : 랭킹 서버가 늦거나 실패해도 '기록 없음'으로 보이지 않게 로컬 기록을 보여 준다 */
 function netSafeRow(){
@@ -22873,24 +22966,16 @@ function rankLiveHTML(){
   const meRow=rankMe(key);
   const myRank=meRow?meRow.rank:0;
   const wk=fbWeek();
-  let h=rankHeadHTML(false);
-  h+='<div class="myRank'+(meRow?' on':'')+'">'+
-     '<div class="mrTop"><span>🎯 내 실시간 순위</span><em>'+
-       (NET.busy&&!NET.at?'연결 중…':(NET.ok?(NET.busy?'갱신 중…':'방금 갱신'):(NET.err?'연결 실패':'연결 중…')))+'</em>'+
+  /* v16.22.0 : 큰 닉네임 칸과 새로고침 버튼을 없애고 1 · 2 · 3등을 단상 위에 세운다. 순위는 창이 열려 있는 동안 저절로 새로워진다 */
+  let h=board.length?rankPodiumHTML(board):'';
+  const kTxt=!meRow?'':(key==='stage'?'스테이지 '+comma(meRow.stage):(key==='dps'?'DPS '+(meRow.dps?fmtS(meRow.dps):'–'):'전투력 '+rankPowerTxt(meRow)));
+  h+='<div class="rkMe">'+
+     (meRow?('<span>내 순위</span><b>'+comma(myRank)+'위</b><em>'+kTxt+'</em>')
+       :(!S.nameLocked?('<span>이름을 정하면 순위에 올라가요</span><button class="btnRef" data-act="rkname">이름 정하기</button>')
+         :('<span>'+(NET.ok?'기록을 남기면 순위에 올라가요':(NET.err?'순위 서버에 연결하지 못했어요':'순위를 불러오는 중이에요'))+'</span>')))+
      '</div>'+
-     '<div class="mrBig">'+(meRow?('<b>'+comma(myRank)+'위</b><span>/ 전체 '+comma(total)+'명</span>')
-        :(netSafeRow().has?('<b>나 · '+comma(netSafeRow().stage)+'단계</b><span>연결되면 순위가 매겨져요</span>')
-          :('<b>기록 없음</b><span>'+(NET.ok?'기록을 남기면 바로 등록':'연결 중…')+'</span>')))+'</div>'+
-     (S.nameLocked ? ('<div class="mrName"><i>🔒</i><b>'+esc(S.rankName||'전사')+'</b><em>등록된 이름 · 변경 불가</em>')
-       : ('<div class="mrName"><i>✏️</i><b>이름 없음</b><button class="btnRef" data-act="rkname">이름 정하기</button>'))+
-       '<button class="btnRef" data-act="rkrefresh">🔄 새로고침</button></div>'+
-     (meRow?('<div class="mrSub">'+(meRow.era?esc(meRow.era)+' ('+civNoByStage(meRow.stage)+'문명) · ':'')+
-          '스테이지 '+comma(meRow.stage)+' · 전투력 '+rankPowerTxt(meRow)+'</div>')
-        :(netSafeRow().has?('<div class="mrSub">내 기록 · 스테이지 '+netSafeRow().stage+' · 전투력 '+fmtS(G.cp||0)+'</div>'):''))+
-     ((!NET.ok)?'<div class="hint" style="margin:6px 0 0">'+(NET.err?'⚠️ 순위 서버에 연결하지 못했어요 — 아래 <b>다시 연결</b>을 눌러 주세요':'🔄 순위 동기화 중…')+'</div>':'')+
-     (NET.stale?'<div class="hint" style="margin:4px 0 0">📴 오프라인 · 마지막으로 받은 순위를 보여 주고 있어요</div>':'')+
-     ((!NET.ok)?'<button class="bigBtn small" data-act="rkrefresh" style="margin-top:6px">🔄 다시 연결</button>':'')+
-     '</div>';
+     (NET.stale?'<div class="hint" style="margin:0 0 7px">인터넷이 끊겨서 마지막으로 받은 순위를 보여 주고 있어요</div>':'')+
+     ((!NET.ok && NET.err)?'<button class="bigBtn small" data-act="rkrefresh" style="margin:0 0 8px">다시 연결</button>':'');
   const claimed=!!(S.wkClaim && S.wkClaim.key===wk.key);
   const claimable=!!(NET.ok && meRow && !claimed);
   const wGems=meRow?weeklyRewardOf(myRank):0;
@@ -22899,17 +22984,18 @@ function rankLiveHTML(){
      '<div class="wrTop">🏆 주간 순위 보상 <em>~'+wk.end+' 24:00</em></div>'+
      '<div class="wrRank">이번 주 순위 <b>'+(meRow?comma(myRank)+'위':'–')+'</b>'+
        (meRow?('<span class="wrGems">💎'+comma(wGems)+(wTk?(' · 🪙'+wTk+' · 📘'+wTk):'')+'</span>'):'')+'</div>'+
-     weeklyTierHTML(meRow?myRank:0)+
+     '<details class="wrMore"'+(rkTierOpen?' open':'')+'><summary>등수별 보상 보기</summary>'+weeklyTierHTML(meRow?myRank:0)+'</details>'+
      (claimed?('<button class="no" disabled>✓ 이번 주 보상 수령 완료'+((S.wkClaim&&S.wkClaim.rank)?(' · '+comma(S.wkClaim.rank)+'위'):'')+'</button>')
        :(claimable?('<button data-act="wclaim">주간 보상 받기 · 💎'+comma(wGems)+(wTk?(' · 🪙'+wTk+' · 📘'+wTk):'')+'</button>')
          :('<button class="no" disabled>'+(NET.ok?'기록을 남기면 받을 수 있어요':(NET.busy?'순위 연결 중…':'순위 연결 실패'))+'</button>')))+
      '<div class="wrNote">보상은 <b>📬 우편함</b>으로 배달돼요.</div>'+
      '</div>';
-  h+='<div class="secRow"><span class="secTitle">🌐 실시간 유저 순위</span><em>'+(total?('전체 '+comma(total)+'명'):'실시간')+'</em></div>';
+  if(board.length!==0 && board.length<=3) return h;
+  h+='<div class="secRow"><span class="secTitle">'+(board.length?'4위부터':'실시간 순위')+'</span><em>'+(total?('전체 '+comma(total)+'명'):'실시간')+'</em></div>';
   if(board.length){
     const n=Math.min(FB_ROWS,board.length);
-    for(let i=0;i<n;i++) h+=userRowHTML(board[i]);
-    if(board.length>n) h+='<div class="hint">상위 '+n+'명까지 표시 · 새로고침하면 최신 순위로 갱신돼요</div>';
+    for(let i=3;i<n;i++) h+=userRowHTML(board[i]);   /* 1 · 2 · 3등은 단상에 있다 */
+    if(board.length>n) h+='<div class="hint">'+n+'위까지 보여요</div>';
   } else {
     h+='<div class="hint">'+(NET.ok?'아직 참가자가 없어요. 첫 기록의 주인공이 되어 보세요!'
         :(NET.err?'⚠️ 순위 서버에 연결하지 못했어요 · <b>다시 연결</b>로 재시도':'순위를 불러오는 중…'))+'</div>';
@@ -22990,6 +23076,9 @@ function renderRank(keep){
   h+='</div>';
   h+=rankLiveHTML();
   openSheet('🏆 랭킹', h, prevScroll);
+  rankPodiumDraw();
+  const dt=document.querySelector('#bsBody .wrMore'); if(dt) dt.addEventListener('toggle', function(){ rkTierOpen=dt.open; });
+  clearTimeout(_rkAuto); _rkAuto=setTimeout(rankAuto, 60000);
 }
 function openRank(){
   renderRank();
@@ -23281,7 +23370,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.21.0';
+const APP_VER='v16.22.0';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -31428,6 +31517,43 @@ body.yt-on>#toast{display:none}
 @keyframes yutBob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-8px) rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){#yutWait i{animation:none}}
 </style>
-<script src="xmas_live.js?v=162105"></script>
+<style id="v16220">
+/* v16.22.0 : 추가컨텐츠 칸 · 간단한 던전 카드 · 랭킹 단상 */
+html body .csTabs button{ padding-left:0 !important; padding-right:0 !important; letter-spacing:-.3px; }
+html body .csTabs button[data-v="more"]{ flex:1.75 1 0; }
+.cCard.mini{ padding:5px 10px; margin-bottom:5px; }
+.cCard.mini .enterBtn{ min-height:40px !important; padding-top:0 !important; padding-bottom:0 !important; }
+.csTabs+.supBanner{ padding:4px 10px; margin-bottom:5px; min-height:0 !important; }
+.cCard.mini .ci{ width:44px; height:44px; }
+.cCard.mini .cn{ font-size:13.5px; white-space:nowrap; }
+.cCard.mini .cn em{ font-size:10.5px; padding:2px 6px; }
+.cCard.mini .cd2{ font-size:11px; line-height:1.3; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cCard.mini .recLine{ font-size:10.5px; line-height:1.3; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.moreList{ display:flex; flex-direction:column; gap:7px; }
+.moreList>button{ margin:0; padding:9px 12px; gap:12px; border-radius:15px; min-height:74px; }
+.moreList .expdBanIc,.moreList .digBanIc,.moreList .fgBanIc,.moreList .yutBanIc{ width:56px; height:56px; border-radius:13px; }
+.expdBanIc svg{ width:82%; height:82%; display:block; }
+.moreList .expdBanTx>b,.moreList .digBanTx>b,.moreList .fgBanTx>b,.moreList .yutBanTx>b{ font-size:16px; }
+.moreList .expdBanTx,.moreList .digBanTx,.moreList .fgBanTx,.moreList .yutBanTx{ gap:5px; }
+.moreList .expdBanTx em,.moreList .digBanTx em,.moreList .fgBanTx em,.moreList .yutBanTx em{ font-size:12px; }
+.moreList .expdBanTx em b,.moreList .digBanTx em b,.moreList .fgBanTx em b{ font-size:12px; }
+.moreList .expdBanSt,.moreList .digBanSt,.moreList .fgBanSt,.moreList .yutBanSt{ font:800 12.5px/1.2 Pretendard,sans-serif; padding:7px 10px; }
+.rkPod{ position:relative; height:238px; margin:0 0 8px; border-radius:14px; overflow:hidden; border:1px solid #6B4A2A; background:#4A2C2B; }
+.rkPod canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.rkP{ position:absolute; bottom:6px; width:30%; transform:translateX(-50%); padding:30px 4px 0; text-align:center; color:#2A1608; display:flex; flex-direction:column; align-items:center; gap:1px; box-sizing:border-box; }
+.rkP .n{ max-width:100%; font:800 13px/1.2 Pretendard,sans-serif; letter-spacing:-.4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rkP .n.no{ opacity:.55; }
+.rkP .v{ font:800 13px/1.2 Pretendard,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.rkP .c{ font:700 10.5px/1.2 Pretendard,sans-serif; white-space:nowrap; opacity:.85; }
+.rkP.r1{ padding-top:32px; gap:3px; } .rkP.r1 .n,.rkP.r1 .v{ font-size:14.5px; } .rkP.r1 .t{ margin-bottom:101px; }
+.rkP .rkOn{ display:inline-block; width:7px; height:7px; border-radius:50%; background:#1F9E46; margin-right:4px; vertical-align:0; }
+.rkP .t{ position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin-bottom:89px; max-width:118px; }
+.rkP .t .rkTitle{ display:block; margin:0; max-width:118px; box-sizing:border-box; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rkMe{ display:flex; align-items:center; gap:8px; min-height:40px; padding:6px 12px; margin:0 0 8px; border-radius:11px; box-sizing:border-box; background:linear-gradient(180deg,#33281C,#241B13); border:1px solid #6B4F2C; }
+.rkMe span{ font:700 12px Pretendard,sans-serif; color:#CDB48E; } .rkMe b{ font:800 17px Pretendard,sans-serif; color:#FFDf94; } .rkMe em{ margin-left:auto; font:700 12.5px Pretendard,sans-serif; font-style:normal; color:#F0E0C4; }
+.wrMore{ margin-top:6px; } .wrMore summary{ list-style:none; cursor:pointer; padding:7px 0 5px; font:700 11.5px Pretendard,sans-serif; color:#D9B87E; } .wrMore summary::-webkit-details-marker{ display:none; }
+.wrMore summary::after{ content:' ▾'; } .wrMore[open] summary::after{ content:' ▴'; }
+</style>
+<script src="xmas_live.js?v=162200"></script>
 </body>
 </html>
