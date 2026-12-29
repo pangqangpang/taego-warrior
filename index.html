@@ -3908,7 +3908,7 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 @media (prefers-reduced-motion:reduce){#panel .skCard::after,#panel .skCard.maxed .gradeTag{animation:none}}
 body.perf-lite #panel .skCard::after{animation:none;display:none}
 </style>
-<link rel="stylesheet" href="xmas_live.css?v=162000">
+<link rel="stylesheet" href="xmas_live.css?v=162105">
 <style id="v161216-clean">
 /* v16.12.16 : 전투 화면을 가리는 배너·토스트·레벨업 팝업을 컴팩트·반투명·짧게 정리 */
 #arena #toast{top:15.5%;font:700 13px Pretendard,sans-serif;opacity:.94;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 12px rgba(255,150,60,.35)}
@@ -6105,7 +6105,7 @@ function yutSync(cb){
     x.send();
   }catch(e){ miss(); }
 }
-function yutOn(){ if(window.__TAGO_TEST__) return true; const t=yutNow()||Date.now(); return t>=YUT.open && t<=YUT.end; }
+function yutOn(){ if(window.__TAGO_TEST__) return !/^(boreum|fishing)$/.test(window.__NY_PREVIEW||''); const t=yutNow()||Date.now(); return t>=YUT.open && t<=YUT.end; }
 /* 저장 칸 : 값이 이상하면 그 부분만 안전한 값으로 고친다. 신년제 전에는 만들지 않는다 */
 let _yutRef=null;
 function yutSt(){
@@ -8062,7 +8062,7 @@ function recalc(){
   G.critRaw=rawCrit;
   G.critOver=Math.max(0, rawCrit-95);
   G.critOverDmg=G.critOver*3;
-  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100+(_xm.critDmgPct||0)/100+G.digCdmg;   /* v16.12.13 : 유물·장신구 치명타 피해 */
+  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100+(_xm.critDmgPct||0)/100+G.digCdmg; G.fgCrit=Math.max(0,Math.min(25,Number(_xm.fgCrit)||0)); G.critMul*=1+G.fgCrit/100;   /* v16.21.0 : 대장간은 곱해서 붙인다 (치명타 스탯이 높아도 값어치가 같다) */ /* v16.12.13 : 유물·장신구 치명타 피해 */
   G.buildSpd=bb.spd; G.buildCrit=bb.crit; G.buildSkill=1+bb.skill; G.buildCdr=bb.cdr; G.buildBoss=bb.boss||0;
   /* 룬 보너스 스탯 */
   G.runeAtk=_xm.atkPct||0; G.runeCritDmg=_xm.critDmgPct||0; G.runeBoss=_xm.bossPct||0; G.runeGold=_xm.goldPct||0; G.runeSkill=_xm.skillPct||0; G.runeExp=_xm.expPct||0;
@@ -8083,7 +8083,7 @@ function recalc(){
   G.sumG=1+.02*(S.tower.atk||0)+.03*(S.raid.relics||0)+(b.coin||0)+(ab.coin||0)/100+(G.legCoin-1)+(G.statCoin-1)+(G.runeGold||0)/100+(G.petPassiveGold-1)+G.digCoin;
   G.coinMul=civCoinMul(S.reborn.n||0)*Math.max(.01,G.sumG);
   G.meatMul=1;   /* v16.12.13 : 다이아 획득 % 곱연산 전면 제거 (보상 meat 는 고정 환산만) */
-  const _cbMul=(1+((G.runeCritDmg||0)+G.digCdmg*100)*0.0045+((G.runeBoss||0)+G.digBoss*100)*0.0038+((G.runeGold||0)+G.digCoin*100)*0.0025+(G.runeSkill||0)*0.004+((G.runeExp||0)+G.digExp*100)*0.0025);
+  const _cbMul=(1+((G.runeCritDmg||0)+(G.fgCrit||0)+G.digCdmg*100)*0.0045+((G.runeBoss||0)+G.digBoss*100)*0.0038+((G.runeGold||0)+G.digCoin*100)*0.0025+(G.runeSkill||0)*0.004+((G.runeExp||0)+G.digExp*100)*0.0025);
   if((G.aE||0)===0 && (G.hE||0)===0 && G.atkLog<Math.log10(1e300) && G.maxHpLog<Math.log10(1e300)){
     G.cb=(G.atk*2.4+G.maxHp*.32+G.spdTotal*90+G.crit*18+G.turretDps*1.1)*_cbMul;
   } else {
@@ -16804,9 +16804,10 @@ function drawCamp(t){
   const lv=S.camp.lv||1;
   const aura=(CIV[Math.min(e,CIV.length-1)]||{}).aura||'#FFC46A';
   /* v16.2 : 전사 뒤에 가려 보이지 않던 부족 캠프를 왼쪽 배경으로 옮기고 크게 그린다 */
-  const x=Math.max(22, V.PX-155*V.S), y=V.GY-1*V.S;
+  /* v16.21.0 : 캠프를 1.3배로 키우고 포탑 뒤쪽 땅에 세운다 */
+  const big=1.3, x=Math.max(32, 37*V.S+3, V.PX-150*V.S), y=V.GY-9*V.S;
   const f=Math.abs(Math.sin(t*6))*3;
-  ctx.save(); ctx.translate(x,y); ctx.scale(V.S*.95,V.S*.95);
+  ctx.save(); ctx.translate(x,y); ctx.scale(V.S*.95*big,V.S*.95*big);
   el(0,2,17,4.8,0,'rgba(0,0,0,.28)');
   if(drawFacilityArt('camp',0,0,58)){ ctx.restore(); return; }
   if(e<2){
@@ -20111,7 +20112,7 @@ function updateTabDots(){
   set('gear', (mergeReadyCount()+accMergeReady('neck')+accMergeReady('ring'))>0);
   /* v16.6.0 : 컨텐츠 탭 알림 점 — 실제로 받을 보상이 있을 때만 켠다 (열쇠 보유는 알림이 아니다) */
   /* v16.14.12 : 🥚 알 부화 완료(수령 가능)도 컨텐츠 탭 빨간 점 대상 */
-  set('content', supplyReady() || petHatchReady() || digDot() || yutDot());
+  set('content', supplyReady() || petHatchReady() || digDot() || yutDot() || !!(window.__FEST__ && __FEST__.dot()));
   set('summon', false);
   set('up', false);
 }
@@ -20300,6 +20301,7 @@ function statDetailHTML(){
     if((ib.cdmg||0)>0) r+=_sdRow('유물 치명타 피해', '+'+_sd1(ib.cdmg*100)+'%');
     if((ab.cdmg||0)>0) r+=_sdRow('장신구 치명타 피해 옵션', '+'+_sd1(ab.cdmg)+'%');
     if((G.runeCritDmg||0)!==0) r+=_sdRow('치명의 룬', '+'+_sd1(G.runeCritDmg)+'%');
+    if((G.fgCrit||0)!==0) r+=_sdRow('태고 대장간', '×'+(1+G.fgCrit/100).toFixed(3).replace(/0+$/,''));
     if(G.digCdmg>0) r+=_sdRow('공룡 박물관', '+'+_sd1(G.digCdmg*100)+'%');
     r+=_sdRow('2배 치명타 확률', (G.superCrit||0).toFixed(0)+'%');
     const ctot='<div class="sdTot2"><span>확률 <b>'+pct(G.crit)+'</b></span><span>피해 <b>'+Math.round((G.critMul||2.2)*100)+'%</b></span><span>2배 <b>'+(G.superCrit||0).toFixed(0)+'%</b></span></div>';
@@ -21382,6 +21384,7 @@ function panelContent(){
   h+=supplyBannerHTML();
   try{ h+=yutBannerHTML(); }catch(e){}   /* 🎍 태고 윷놀이 (신년제 동안만) */
   try{ h+=digBannerHTML(); }catch(e){}   /* ⛏️ v16.19.0 : 태고 발굴장 */
+  try{ if(window.__FEST__) h+=window.__FEST__.bannerHTML(); }catch(e){}   /* 🔨 v16.21.0 : 태고 대장간 */
   try{ if(window.__EXPD__) h+=window.__EXPD__.bannerHTML(); }catch(e){}   /* 🧭 태고 원정대 () */
   const k=keyCount();
   const dIdx=dayNextIdx();
@@ -21518,11 +21521,12 @@ function openSheet(title, html, keepScroll){
   const wrap=$('bsWrap'), body=$('bsBody'), ttl=$('bsTitle');
   if(!wrap||!body) return;
   digClose();   /* v16.19.0 : 다른 창이 뜨면 발굴장을 접는다 (창이 뒤에 숨지 않게) */
+  try{ if(window.__FEST__) window.__FEST__.close(); }catch(e){}   /* v16.21.0 : 부럼 깨기 · 낚시 · 대장간도 접는다 */
   yutClose();   /* 🎍 다른 창이 뜨면 윷놀이를 접는다 (창이 뒤에 숨지 않게) */
   try{ if(V127_PS && V127_PS.on) v127ClosePetSheet(); }catch(e){}   /* v16.16.0 : 펫 창이 위에 남아 새 창의 버튼을 가리지 않게 */
   try{ const bsEl=$('bs'); if(bsEl) bsEl.classList.remove('grMode'); }catch(e){}   /* v16.13.8 : 다른 시트는 기본 레이아웃으로 */
   try{ if(window.__XMAS && window.__XMAS.evPopReset) window.__XMAS.evPopReset(); }catch(e){}   /* v16.13.8 : 이벤트 토스트가 다른 시트 위에 남지 않게 */
-  try{ wrap.classList.remove('xmSheetEv','xmSheetRune','xmSheetNy','xmSheetAu','xmSheetSl'); }catch(e){}
+  try{ wrap.classList.remove('xmSheetEv','xmSheetRune','xmSheetNy','xmSheetAu','xmSheetSl','xmSheetFt','xmSheetBr','xmSheetFs'); }catch(e){}
   /* 같은 시트를 다시 그릴 때(보상 수령·새로고침)는 스크롤 위치를 그대로 유지한다 */
   const sameOpen=!!(sheetOpen && !wrap.hidden && ttl && String(ttl.textContent||'')===(title||''));
   const prev=(keepScroll||sameOpen)? (body.scrollTop||0) : 0;
@@ -23024,6 +23028,7 @@ function tutEl(){
   return w;
 }
 function tutStart(){
+  if(window.__FEST__ && __FEST__.busy()) return;   /* v16.21.0 : 부럼 깨기 · 낚시 · 대장간도 같다 */
   if(yutBusy()) return;   /* 🎍 윷놀이를 보는 중에는 안내 창을 겹쳐 띄우지 않는다 (다음에 다시 뜬다) */
   if(document.getElementById('digWait') || (window.__DIGV__ && window.__DIGV__.shown)) return;   /* v16.19.0 : 발굴장을 보는 중에는 안내 창을 겹쳐 띄우지 않는다 (다음에 다시 뜬다) */
   tutIdx=0;
@@ -23276,7 +23281,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.20.0';
+const APP_VER='v16.21.0';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -25154,7 +25159,7 @@ function frame(ts){
       stepAcc-=STEP_DT; _steps++;
     }
     if(_steps>=STEP_MAX) stepAcc=0;
-    const _cov=digCovered()||yutCovered();   /* v16.19.0 : 발굴장이 화면을 다 가리면 전투는 계산만 한다 (기기 부담 줄이기) */
+    const _cov=digCovered()||yutCovered()||!!(window.__FEST__&&__FEST__.covered());   /* v16.19.0 : 발굴장이 화면을 다 가리면 전투는 계산만 한다 (기기 부담 줄이기) */
     if(!_cov) try{ sharpTick(dt); }catch(e){}
     if(!_cov) try{ drawBattle(); }catch(_de){ while(R.zaps&&R.zaps.length) R.zaps.pop(); while(R.bolts&&R.bolts.length) R.bolts.pop(); try{ fxWatchdog(); }catch(e){} }
   }
@@ -28971,6 +28976,7 @@ if(typeof window!=='undefined'){
     wcardHTML:wcardHTML, tickChipHTML:tickChipHTML, curHeroSplit:curHeroSplit, holdRefreshRow:holdRefreshRow, HOLD:HOLD,
     armXf:armXf, HERO_ARM:HERO_ARM, WGRIP:WGRIP, tickIcon:tickIcon, tickLabel:tickLabel, sweepDungeon:sweepDungeon, closeDungeon:closeDungeon, tickState:tickState, tickUse:tickUse,
     /* v16.5.6 : 검증용 — 티켓 한도 폐지 확인 */ tickAdd:tickAdd, tickCount:tickCount, claimSupply:claimSupply, renderDungeonInfo:renderDungeonInfo,
+    /* v16.21.0 : 대장간 화면에서 내 전사가 망치를 든다 (읽기 전용) */ heroCuts:function(){ const c=S.reborn.n||0, im=swStrip(c); return im?{im:im, s:SW_S[c]||.6, off:(SW_OFFC[c]&&SW_OFFC[c][0])||0, p:SW_POSE[c], fw:SW_FW, fh:SW_FH, foot:SW_FOOT}:null; },
     swingDur:swingDur, eSpd:eSpd, eAtk:eAtk, bossMul:bossMul, buildState:buildState, buildBonus:buildBonus, BUILDS:BUILDS, ACC_EFF:ACC_EFF, heroPose:heroPose,
     weaponCP:weaponCP, weaponOwnBonus:weaponOwnBonus, weaponMulOf:weaponMulOf, weaponOf:weaponOf, tierOf:tierOf,
     pullWeapon:pullWeapon, pullAcc:pullAcc, pullRelic:pullRelic, summonWeapons:summonWeapons, summonAcc:summonAcc, summonRelics:summonRelics,
@@ -31158,6 +31164,7 @@ window.TAGO_APP={
   },
   back:function(){
     try{ if(PS.on){ psExit(); return true; } }catch(e){}
+    try{ if(window.__FEST__ && __FEST__.back()) return true; }catch(e){}   /* v16.21.0 */
     try{ if(document.getElementById('digWait')){ digWait(false); return true; } if(window.__DIGV__ && window.__DIGV__.shown){ window.__DIGV__.back(); return true; } }catch(e){}   /* v16.19.0 */
     try{ if(yutBack()) return true; }catch(e){}   /* 🎍 */
     try{ if(D.on){ closeDungeon(); return true; } }catch(e){}
@@ -31421,6 +31428,6 @@ body.yt-on>#toast{display:none}
 @keyframes yutBob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-8px) rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){#yutWait i{animation:none}}
 </style>
-<script src="xmas_live.js?v=162000"></script>
+<script src="xmas_live.js?v=162105"></script>
 </body>
 </html>

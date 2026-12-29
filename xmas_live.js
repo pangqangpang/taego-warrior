@@ -398,7 +398,7 @@
     var wrap = document.getElementById('bsWrap');
     try { C.openSheet('🧭 태고 원정대', '<div id="expdRoot"></div>'); } catch (e) { if (wrap) wrap.hidden = false; }
     if (wrap) {
-      wrap.classList.remove('xmSheetEv', 'xmSheetRune', 'xmSheetNy', 'xmSheetSl');
+      wrap.classList.remove('xmSheetEv', 'xmSheetRune', 'xmSheetNy', 'xmSheetSl', 'xmSheetFt', 'xmSheetBr', 'xmSheetFs');
       wrap.classList.add('xmSheetExpd');
     }
     var ti = document.getElementById('bsTitle');
@@ -1765,23 +1765,27 @@
     var x = xmasState();
     if (x.eq && x.eq.aura) { try { drawBlizzardBack(ctx, V, t); } catch (e) {} }
     if (isAu()) { try { auDrawWisps(ctx, V, t, false); } catch (e) {} }
+    if (ftOn('fishing')) { try { ftDrawPetals(ctx, V, t, false); } catch (e) {} }   /* 🌸 흩날리는 벚꽃잎 */
     if (isSl()) { try { slDrawKites(ctx, V, t); } catch (e) {} }   /* 🍚 하늘에 떠 있는 방패연 */
     if (evMode() === 'xmas') drawSnowLayer(ctx, V, t, false);   /* 눈은 성탄제 때만 (산 오라는 언제나 보인다) */
   };
   X.drawFront = function (ctx, V, t) {
     try { auDrawPicks(ctx, V); } catch (e) {}   /* 정령 구슬 +1 표시는 이펙트를 꺼도 보인다 */
+    try { ftDrawPicks(ctx, V); } catch (e) {}   /* 호두 · 벚꽃잎 +1 */
     try { slDrawPicks(ctx, V); } catch (e) {}   /* 떡국떡 +1 표시도 같다 */
     if (!fxOn()) return;   /* v16.14.2 : ✨ 전투 이펙트 OFF → 성탄 눈·눈보라 오라 등 화면 이펙트도 끔 */
     var x = xmasState();
     if (x.eq && x.eq.aura) { try { drawBlizzardFront(ctx, V, t); } catch (e) {} }
     if (isAu()) { try { auDrawWisps(ctx, V, t, true); } catch (e) {} }
+    if (ftOn('fishing')) { try { ftDrawPetals(ctx, V, t, true); } catch (e) {} }
     if (evMode() === 'xmas') drawSnowLayer(ctx, V, t, true);
   };
   X.drawAfterHero = function (ctx, V, t) {
-    if (nyHeroActive() || auHeroActive() || slHeroActive()) { try { drawHanbokHero(ctx, V, t); } catch (e) {} }   /* 🧧 한복 무사 · 🌌 오로라 전사 · 🍚 설빔 전사 — 기본 전사 대신 표시 */
+    if (nyHeroActive() || auHeroActive() || slHeroActive() || ftHeroOk()) { try { drawHanbokHero(ctx, V, t); } catch (e) {} }   /* 🧧 한복 무사 · 🌌 오로라 전사 · 🍚 설빔 전사 — 기본 전사 대신 표시 */
     var x = xmasState(); var eq = x.eq || {};
     if (eq.skin === 'santa') { try { drawSantaSleigh(ctx, V, t); } catch (e) {} }
     else if (auSkyActive()) { try { drawAuWhale(ctx, V, t); } catch (e) {} }   /* 🌌 오로라 고래 */
+    else if (ftWear('sky')) { try { drawSlSky(ctx, V, t, null, ftImg(FT[ftWear('sky')].p + '_sky')); } catch (e) {} }   /* 🌰🌸 보름달 하늘 · 구름 비단잉어 */
     else if (slSkyActive()) { try { drawSlSky(ctx, V, t); } catch (e) {} }   /* 🍚 연 타는 검치호 */
     else if (eq.skydragon) { try { drawSkyDragon(ctx, V, t); } catch (e) {} }   /* 🐉 황금 청룡 하늘 스킨 — 🎅 썰매 산타와 택1 */
     if (rtActive()) { try { drawRudolphTurret(ctx, V, t); } catch (e) {} }
@@ -1996,12 +2000,13 @@
     try { bo.scrollTop = st; } catch (e) {}
   }
   X.openEvent = function () {
+    if (ftLast()) { X.openFest(); return; }   /* 🌰 2월 20일부터는 정월 대보름, 3월 27일부터는 벚꽃 낚시터 */
     if (slPast()) { X.openSeol(); return; }   /* 🍚 2월 6일부터는 설날 잔치 창 */
     if (evMode() !== 'xmas') { X.openNewYearEvent(); return; }   /* 🧧 1월 1일부터는 신년제 교환소 */
     var c = C(); if (!c) return;
     var wrap = $('bsWrap'); if (!wrap) return;
     try { c.openSheet('🎄 태고의 성탄제', '<div id="xmEvRoot"></div>'); } catch (e) { wrap.hidden = false; }
-    wrap.classList.remove('xmSheetRune', 'xmSheetNy', 'xmSheetAu', 'xmSheetSl');
+    wrap.classList.remove('xmSheetRune', 'xmSheetNy', 'xmSheetAu', 'xmSheetSl', 'xmSheetFt', 'xmSheetBr', 'xmSheetFs');
     wrap.classList.add('xmSheetEv');
     var ti = $('bsTitle'); if (ti) ti.innerHTML = '<span class="xmEvTitle">🎄 태고의 성탄제</span>';
     var bo = $('bsBody'); if (bo) { bo.innerHTML = eventHTML(); try { bo.scrollTop = 0; } catch (e) {} }
@@ -2089,6 +2094,7 @@
   };
   function xmasEquipState(x, id) {
     if (isAuSkin(id)) return auEquipState(id);   /* 🌌 오로라 스킨은 S.aurora */
+    if (isFtSkin(id)) return ftEquipState(id);   /* 🌰🌸 S.boreum · S.fishing */
     if (isSlSkin(id)) return slEquipState(id);   /* 🍚 설날 스킨은 S.seol */
     if (id === 'nyhero' || id === 'nycamp' || id === 'nyturret' || id === 'nysheep' || id === 'hanbokpet') return nyEquipState(nyState(), id);   /* 🧧 신년 스킨·한복 펫 스킨은 S.newyear */
     if (id === 'skydragon') return !!x.eq.skydragon;   /* 🐉 황금 청룡 — 새 세이브 키 x.eq.skydragon */
@@ -2101,6 +2107,7 @@
   }
   function xmasApplyToggle(id) {
     if (isAuSkin(id)) return auApplyToggle(id);
+    if (isFtSkin(id)) return ftApplyToggle(id);
     if (isSlSkin(id)) return slApplyToggle(id);
     if (id === 'nyhero' || id === 'nycamp' || id === 'nyturret' || id === 'nysheep' || id === 'hanbokpet') return nyApplyToggle(id);   /* 🧧 신년 스킨·한복 펫 스킨은 S.newyear */
     var x = xmasState();
@@ -2148,10 +2155,14 @@
     { id: 'nyhero',      grpNm: '🎭 전사 스킨',                ic: '🧧', img: ART_NY_HERO, nm: '🧧 한복 무사', ds: '전사 본체 외형을 한복 무사로 변경 · 공격력 +8%' },
     { id: 'auhero',      grpNm: '🎭 전사 스킨',                ic: '🌌', img: ART_AU.hero[0], nm: '🌌 오로라 전사', ds: '전사 모습이 오로라 전사로 바뀌어요 · 공격력 +8%' },
     { id: 'slhero',      grpNm: '🎭 전사 스킨',                ic: '🍚', img: ART_SL.hero[0], nm: '🍚 설빔 전사', ds: '색동 소매에 복주머니를 찬 설빔 차림 · 공격력 +8%' },
+    { id: 'brhero',      grpNm: '🎭 전사 스킨',                ic: '🌕', art: 'br_hero_s0', nm: '보름달 전사', ds: '달무늬 망토를 두른 전사 · 공격력 +8%' },
+    { id: 'fshero',      grpNm: '🎭 전사 스킨',                ic: '🌸', art: 'fs_hero_s0', nm: '벚꽃 낚시꾼 전사', ds: '짚 망토에 벚꽃을 꽂은 낚시꾼 · 공격력 +8%' },
     { id: 'santa',       grpNm: '☁️ 하늘 스킨',                ic: '🎅', img: ART_SLEIGH, nm: '🎅 썰매 산타', ds: '하늘을 나는 산타 썰매 · 공격력 +8%' },
     { id: 'skydragon',   grpNm: '☁️ 하늘 스킨',                ic: '🐉', img: ART_NY_DRAGON, nm: '🐉 황금 청룡', ds: '하늘을 나는 황금 청룡 · 공격력 +8% · 썰매 산타와 택1' },
     { id: 'auspirit',    grpNm: '☁️ 하늘 스킨',                ic: '🐋', img: ART_AU.spirit, nm: '🌌 오로라 고래', ds: '하늘을 헤엄치는 오로라 고래 · 공격력 +8%' },
     { id: 'slsky',       grpNm: '☁️ 하늘 스킨',                ic: '🐯', img: ART_SL.sky, nm: '🍚 연 타는 검치호', ds: '방패연을 타고 나는 아기 검치호 · 공격력 +8%' },
+    { id: 'brsky',       grpNm: '☁️ 하늘 스킨',                ic: '🌕', art: 'br_sky', nm: '보름달 하늘', ds: '구름 위에 앉은 달토끼 · 공격력 +8%' },
+    { id: 'fssky',       grpNm: '☁️ 하늘 스킨',                ic: '🌸', art: 'fs_sky', nm: '구름 비단잉어', ds: '꽃구름 사이를 헤엄치는 분홍 비단잉어 · 공격력 +8%' },
     { id: 'aura',        grpNm: '🌨️ 오라',                  ic: '🌨️', img: '', nm: '눈보라 오라', ds: '전장에 눈보라가 휘몰아친다 · 공격력 +12%' },
     { id: 'rudolph',     grpNm: '🏹 포탑 스킨',                ic: '🦌', img: ART_RUDOLPH, nm: '🦌 루돌프 포탑', ds: '기존 포탑 자리를 대신해 자동 포격' },
     { id: 'nyturret',    grpNm: '🏹 포탑 스킨',                ic: '🏮', img: ART_NY_TURRET, nm: '🏮 황금 용머리 등롱 포탑', ds: '황금 용머리가 자동 포격 · 루돌프와 택1' },
@@ -2161,6 +2172,8 @@
     { id: 'nycamp',      grpNm: '🏠 캠프 스킨',                ic: '🏯', img: ART_NY_CAMP, nm: '🏯 해돋이 기와집', ds: '해돋이 기와집 캠프 스킨 · 산타 오두막과 택1' },
     { id: 'aucamp',      grpNm: '🏠 캠프 스킨',                ic: '⛺', img: ART_AU.camp, nm: '🌌 오로라 천막집', ds: '모닥불이 타오르는 털가죽 천막집' },
     { id: 'slcamp',      grpNm: '🏠 캠프 스킨',                ic: '🏡', img: ART_SL.camp, nm: '🍚 설날 초가집', ds: '지붕에 눈이 쌓이고 까치가 앉은 초가집' },
+    { id: 'brcamp',      grpNm: '🏠 캠프 스킨',                ic: '🏡', art: 'br_camp', nm: '달맞이 누각', ds: '등불을 내건 이층 기와 누각' },
+    { id: 'fscamp',      grpNm: '🏠 캠프 스킨',                ic: '🏡', art: 'fs_camp', nm: '벚꽃 낚시집', ds: '벚나무 옆 물가의 나무 낚시집' },
     { id: 'petdefault',  grpNm: '🐾 펫 스킨',                  ic: '🐉', img: '', nm: '기본', ds: '착용 펫(드래곤·천둥 불사조)의 기본 외형' },
     { id: 'santadragon', grpNm: '🐾 펫 스킨',                  ic: '🎅', img: 'art/santa_dragon_a.webp', nm: '🎅 산타 펫 스킨', ds: '드래곤·불사조 착용 펫에 맞춰 산타 외형 적용' },
     { id: 'hanbokpet',   grpNm: '🐾 펫 스킨',                  ic: '🧧', img: HB_DRAGON_ART[5].a, nm: '🧧 한복 펫 스킨', ds: '드래곤·불사조 착용 펫에 맞춰 한복 외형 적용' }
@@ -2168,82 +2181,54 @@
   ];
   /* v16.16.1 : 시작 전인 신년제 스킨은 숨긴다. 끝난 이벤트의 스킨은 상점 버튼 대신 '이벤트 종료' */
   function skinShown(it) {
+    if (isFtSkin(it.id)) return ftPast(ftOf(it.id)) || ftOwn(it.id);   /* 🌰🌸 시작 전에는 숨긴다 */
     if (isAuSkin(it.id)) return auPast() || !!auState().own[it.id];   /* 🌌 1월 15일 전에는 오로라 스킨을 숨긴다 */
     if (isSlSkin(it.id)) return slPast() || !!slState().own[it.id];   /* 🍚 2월 6일 전에는 설날 스킨을 숨긴다 */
     if (it.id === 'petdefault' || !findNyShop(it.id)) return true;
     return evMode() !== 'xmas' || !!nyState().own[it.id];
   }
+  /* v16.21.0 : 스킨 창 — 전사 · 하늘 · 포탑 · 캠프 · 펫 다섯 칸으로 나누고 작은 그림으로 보여 준다. 가진 것이 위, 없는 것이 아래 (저장과 착용 방법은 그대로) */
+  var SKIN_TABS = [['hero', '전사', '전사 스킨'], ['sky', '하늘', '하늘 스킨|오라'], ['turret', '포탑', '포탑 스킨'], ['camp', '캠프', '캠프 스킨'], ['pet', '펫', '펫 스킨']];
+  var _skTab = 'hero';
+  function skinTabOf(it) { for (var i = 0; i < 5; i++) if (SKIN_TABS[i][2].split('|').some(function (n) { return it.grpNm.indexOf(n) >= 0; })) return SKIN_TABS[i][0]; return 'hero'; }
+  function skinNm(nm) { return String(nm).replace(/^[^가-힣A-Za-z]+/, ''); }
+  function skinOwned(id) { return id === 'petdefault' || !!(xmasState().own[id] || nyState().own[id] || auState().own[id] || slState().own[id] || ftOwn(id)); }
+  function skinWhere(it) {   /* 아직 없는 스킨 : 지금 살 수 있으면 값, 아니면 어느 축제 것인지 */
+    var id = it.id, f = ftOf(id), q;
+    if (f) return ftOn(f) ? { buy: 1, t: FT[f].coin + ' ' + comma(ftItem(f, id).cost) } : { t: FT[f].title };
+    if (isSlSkin(id)) return isSl() ? { buy: 1, t: '떡국떡 ' + comma(findSlShop(id).cost) } : { t: '설날 잔치' };
+    if (isAuSkin(id)) return isAu() ? { buy: 1, t: '정령 구슬 ' + comma(findAuShop(id).cost) } : { t: '오로라 축제' };
+    q = findShopAny(id);
+    if (findNyShop(id)) return !nyEnded() ? { buy: 1, t: '복주머니 ' + comma(q ? q.cost : 0) } : { t: '신년제' };
+    return evMode() === 'xmas' && q ? { buy: 1, t: '눈꽃 ' + comma(q.cost) } : { t: '성탄제' };
+  }
+  var SK_SNOW = '<svg viewBox="0 0 64 64" width="60" height="60" fill="none" stroke="#CFEBFF" stroke-width="3.4" stroke-linecap="round"><g id="skf"><path d="M32 32V8M32 16l-6-6M32 16l6-6M32 24l-5-4M32 24l5-4"/></g>' + [60, 120, 180, 240, 300].map(function (d) { return '<use href="#skf" transform="rotate(' + d + ' 32 32)"/>'; }).join('') + '</svg>';
   function skinCellHTML(it) {
-    var x = xmasState(), y = nyState();
-    var isDef = (it.id === 'petdefault');
-    var isAuIt = isAuSkin(it.id);
-    var isSlIt = isSlSkin(it.id);
-    var own = isDef || (isAuIt ? !!auState().own[it.id] : (isSlIt ? !!slState().own[it.id] : (!!x.own[it.id] || !!y.own[it.id]))), eq = xmasEquipState(x, it.id);
-    var sImg = it.img, sIc = it.ic;
-    if (it.id === 'santadragon') sImg = (phxActive() && typeof PHXS_ART !== 'undefined') ? PHXS_ART[5].a : 'art/santa_dragon_a.webp';
-    else if (it.id === 'hanbokpet') sImg = phxActive() ? PHXH_ART[5].a : HB_DRAGON_ART[5].a;
-    else if (it.id === 'petdefault') sIc = phxActive() ? '⚡' : '🐉';
-    var ic = sImg ? ('<img src="' + sImg + '" alt="" draggable="false">') : ('<span class="skIcEmo">' + sIc + '</span>');
-    var shopIt = isDef ? null : findShopAny(it.id);
-    var isNyShop = !!findNyShop(it.id);
-    var shopLbl = isNyShop ? ('🧧 태고의 신년제 교환소에서 🧧 ' + comma(shopIt ? shopIt.cost : 0) + '으로 획득') : ('🎄 성탄제 교환소에서 ❄️ ' + comma(shopIt ? shopIt.cost : 0) + '으로 획득');
-    var h = '<div class="skCard' + (own ? '' : ' lock') + (eq ? ' on' : '') + '" data-skin-id="' + it.id + '">';
-    h += '<div class="skCardIc">' + ic + '</div>';
-    h += '<div class="skCardTx"><b>' + it.nm + (own ? '' : '<span class="skLockTag">🔒 잠금</span>') + '</b><em>' + it.ds + '</em>';
-    if (own) {
-      /* 🐾 펫 스킨 3택 : 기본 / 🎅 산타 펫 스킨 / 🧧 한복 펫 스킨 */
-      var subTxt = isDef ? (eq ? '✓ 착용 중' : '기본 외형') : (eq ? '✓ 착용 중' : '보유 중');
-      var btnTxt = isDef ? (eq ? '✓ 기본' : '착용') : (eq ? '해제' : '착용');
-      h += '<small>' + subTxt + '</small></div>';
-      h += '<button class="skEqBtn' + (eq ? ' on' : '') + '" data-xmact="skinToggle" data-id="' + it.id + '">' + btnTxt + '</button>';
-    } else if (isAuIt) {
-      if (isAu()) {
-        h += '<small>아직 없어요 · 정령 구슬 ' + comma(findAuShop(it.id).cost) + '개로 교환</small></div>';
-        h += '<button class="skGoShop" data-xmact="skinGoShop" data-id="' + it.id + '" aria-label="' + it.nm + ' 축제 교환소에서 보기">🛒 교환소</button>';
-      } else {
-        h += '<small>오로라 정령 축제가 끝나 지금은 얻을 수 없어요</small></div>';
-        h += '<span class="skLockBtn">🔒</span>';
-      }
-    } else if (isSlIt) {
-      if (isSl()) {
-        h += '<small>아직 없어요 · 떡국떡 ' + comma(findSlShop(it.id).cost) + '개로 교환</small></div>';
-        h += '<button class="skGoShop" data-xmact="skinGoShop" data-id="' + it.id + '" aria-label="' + it.nm + ' 잔치 교환소에서 보기">🛒 교환소</button>';
-      } else {
-        h += '<small>설날 잔치가 끝나 지금은 얻을 수 없어요</small></div>';
-        h += '<span class="skLockBtn">🔒</span>';
-      }
-    } else if (shopIt && (isNyShop ? nyEnded() : evMode() !== 'xmas')) {
-      h += '<small>미보유 · ' + (isNyShop ? '🧧 태고의 신년제' : '🎄 태고의 성탄제') + '가 끝나 지금은 얻을 수 없어요</small></div>';
-      h += '<span class="skLockBtn">🔒</span>';
-    } else if (shopIt) {
-      /* v16.13.7 : 미구매 잠금 스킨 — 구매 필요 안내 + 이벤트 교환소 바로가기 (v16.13.15 : 신년제 분기) */
-      h += '<small>미보유 · 구매 필요 — ' + shopLbl + '</small></div>';
-      h += '<button class="skGoShop" data-xmact="skinGoShop" data-id="' + it.id + '" aria-label="' + it.nm + ' 이벤트 상점에서 구매하기">' + (isNyShop ? '🛒 신년 상점' : '🛒 이벤트 상점') + '</button>';
-    } else {
-      h += '<small>미보유 · 🎄 성탄제 교환소에서 획득</small></div>';
-      h += '<span class="skLockBtn">🔒</span>';
-    }
-    h += '</div>';
-    return h;
+    var own = skinOwned(it.id), eq = xmasEquipState(xmasState(), it.id), img = it.img, w = own ? null : skinWhere(it), nm = skinNm(it.nm), ef = /(공격력) (\+\d+%)/.exec(it.ds);
+    if (it.art) img = ftReady() ? ftArt(it.art) : '';
+    else if (it.id === 'santadragon') img = (phxActive() && typeof PHXS_ART !== 'undefined') ? PHXS_ART[5].a : 'art/santa_dragon_a.webp';
+    else if (it.id === 'hanbokpet') img = phxActive() ? PHXH_ART[5].a : HB_DRAGON_ART[5].a;
+    else if (it.id === 'petdefault' && phxActive()) img = PHX_ART[clamp(phxStage() || 1, 1, 5)].a;
+    var pic = img ? '<img src="' + img + '" alt="" draggable="false">' : '<span>' + (it.id === 'aura' ? SK_SNOW : it.ic) + '</span>';
+    var act = own ? 'skinToggle' : (w.buy ? 'skinGoShop' : 'skinInfo');
+    return '<button type="button" class="sk2Cell' + (eq ? ' on' : '') + (own ? '' : ' lock' + (w.buy ? ' buy' : '')) + '" data-skin-id="' + it.id + '" data-xmact="' + act + '" data-id="' + it.id + '" aria-pressed="' + eq + '" aria-label="' + nm + (own ? (eq ? ', 착용 중' : ', 누르면 착용') : ', 아직 없음') + '">' +
+      '<span class="p">' + pic + '</span><b>' + nm + '</b><small>' + (own ? (ef ? ef[0] : (it.id === 'petdefault' ? '원래 모습' : '모습 바꾸기')) : w.t) + '</small></button>';
   }
   function skinSheetHTML() {
-    var x = xmasState(), y = nyState();
-    var ownN = 0, totN = 0; SKIN_ITEMS.forEach(function (it) { if (it.id === 'petdefault' || !skinShown(it)) return; totN++; if (x.own[it.id] || y.own[it.id] || auState().own[it.id] || slState().own[it.id]) ownN++; });
-    var h = '<div class="skSheet">';
-    h += '<div class="skHead"><div class="skHL"><span class="skHIc">🎭</span><div><b>스킨</b><em>보유 스킨 ' + ownN + ' / ' + totN + ' · 탭해서 착용·해제</em></div></div>' +
-      '<button class="skClose" data-xmact="skinClose" aria-label="닫기">✕</button></div>';
-    var lastGrp = '';
+    var have = 0, all = 0, L = { a: '', b: '' };
     SKIN_ITEMS.forEach(function (it) {
-      if (!skinShown(it)) return;
-      if (it.grpNm !== lastGrp) { lastGrp = it.grpNm; h += '<div class="skGrp">' + it.grpNm + '</div>'; }
-      h += skinCellHTML(it);
+      if (!skinShown(it)) return; var own = skinOwned(it.id);
+      if (it.id !== 'petdefault') { all++; if (own) have++; }
+      if (skinTabOf(it) === _skTab) L[own ? 'a' : 'b'] += skinCellHTML(it);
     });
-    if (auPast()) h += '<div class="skFoot">같은 칸의 스킨은 한 번에 하나만 착용할 수 있어요.<br>한정 스킨은 이벤트 기간에만 교환소에서 얻을 수 있어요.</div>';
-    else if (!SKIN_ITEMS.some(function (it) { return !!findNyShop(it.id) && skinShown(it); })) h += '<div class="skFoot">🎄 한정 스킨은 <b>태고의 성탄제</b> ❄️ 교환소에서 코인으로 얻을 수 있어요.<br>🐾 <b>기본</b> · 🎅 <b>산타 펫 스킨</b>은 서로 택1로 착용·해제돼요.<br>🛷 썰매 산타는 전사 외형이 아니라 하늘을 나는 연출이에요(☁️ 하늘 스킨 칸 · 공격력 +8%).</div>';
-    else h += '<div class="skFoot">🎄 한정 스킨은 <b>태고의 성탄제</b> ❄️ · 🧧 <b>태고의 신년제</b> 🧧 교환소에서 코인으로 얻을 수 있어요.<br>🏠 산타 오두막 ↔ 해돋이 기와집 · 🦌 루돌프 ↔ 🏮 등롱 포탑 · 🛷 <b>썰매 산타</b> ↔ 🐉 <b>황금 청룡</b>은 서로 택1로 착용·해제돼요.<br>🐾 <b>기본</b> · 🎅 <b>산타 펫 스킨</b> · 🧧 <b>한복 펫 스킨</b>은 서로 택1로 착용·해제돼요.<br>🛷 썰매 산타 · 🐉 황금 청룡은 전사 외형이 아니라 하늘을 나는 연출이에요(☁️ 하늘 스킨 칸 · 공격력 +8%).</div>';
-    h += '</div>';
-    return h;
+    var tab = SKIN_TABS.filter(function (q) { return q[0] === _skTab; })[0], bg = ftReady() ? ftArt('ui_skin_tabs') : '';
+    return '<div class="sk2Top"><div><b>스킨</b><span>' + have + ' / ' + all + '</span></div><button type="button" data-xmact="skinClose" aria-label="닫기">✕</button></div>' +
+      '<div class="sk2Tabs" role="tablist">' + SKIN_TABS.map(function (q, i) { return '<button type="button" role="tab" data-xmact="skinTab" data-id="' + q[0] + '" aria-selected="' + (q[0] === _skTab) + '"><i style="' + (bg ? 'background-image:url(' + bg + ');' : '') + 'background-position:' + i * 25 + '% 0"></i>' + q[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="sk2Body">' + (L.a ? '<div class="sk2Grid">' + L.a + '</div>' : '<div class="sk2None">아직 가진 ' + tab[1] + ' 스킨이 없어요</div>') + (L.b ? '<div class="sk2Sub">아직 없는 스킨</div><div class="sk2Grid">' + L.b + '</div>' : '') + '</div>';
   }
+  function skinDraw(top) { var sec = $('skinSheet'); if (!sec) return; var b = sec.querySelector('.sk2Body'), y = (b && !top) ? b.scrollTop : 0; sec.className = 'sk2'; sec.innerHTML = skinSheetHTML(); b = sec.querySelector('.sk2Body'); if (b) b.scrollTop = y; }
+  X.skinTab = function (id) { _skTab = id; skinDraw(true); auSfx('tap'); };
+  X.skinInfo = function (id) { var i; for (i = 0; i < SKIN_ITEMS.length; i++) if (SKIN_ITEMS[i].id === id) toast(skinNm(SKIN_ITEMS[i].nm) + ' : ' + skinWhere(SKIN_ITEMS[i]).t + ' 때만 얻을 수 있었어요'); };
   function skinEnsure() {
     if (!$('skinSheetWrap')) {
       var w = document.createElement('div');
@@ -2277,7 +2262,7 @@
   X.openSkinSheet = function () {
     skinEnsure();
     var w = $('skinSheetWrap'), sec = $('skinSheet'); if (!w || !sec) return;
-    sec.innerHTML = skinSheetHTML();
+    skinDraw(true); if (!ftReady()) ftNeed();
     w.style.display = 'flex'; w.setAttribute('aria-hidden', 'false'); w.classList.add('on');
   };
   X.closeSkinSheet = function () {
@@ -2287,11 +2272,11 @@
   /* v16.13.7 : 스킨 시트의 미보유 스킨 → [🛒 이벤트 상점] 바로가기 — 시트를 닫고 성탄제 교환소를 연다 */
   X.skinGoShop = function (id) {
     X.closeSkinSheet();
-    if (isSlSkin(id)) X.openSeol(); else if (findAuShop(id) && isAuSkin(id)) X.openAurora(); else if (findNyShop(id)) X.openNewYearEvent(); else X.openEvent();
+    if (isFtSkin(id)) X.openFest(ftOf(id)); else if (isSlSkin(id)) X.openSeol(); else if (findAuShop(id) && isAuSkin(id)) X.openAurora(); else if (findNyShop(id)) X.openNewYearEvent(); else X.openEvent();
     try { C().sfx('tap'); } catch (e) {}
     try {
       var bo = $('bsBody');
-      var card = bo ? bo.querySelector('.xmEvCard[data-id="' + id + '"], .auCard[data-id="' + id + '"], .slCard[data-id="' + id + '"]') : null;
+      var card = bo ? bo.querySelector('.xmEvCard[data-id="' + id + '"], .auCard[data-id="' + id + '"], .slCard[data-id="' + id + '"], .ftCard[data-id="' + id + '"]') : null;
       if (bo && card) {
         card.classList.add('xmEvFocus');
         var br = bo.getBoundingClientRect(), cr = card.getBoundingClientRect();
@@ -2307,21 +2292,21 @@
       var x0 = xmasState();
       var already = !x0.eq.santapet && !x0.eq.hanbokpet;
       if (!already) xmasApplyToggle(id);
-      if (sec) sec.innerHTML = skinSheetHTML();
-      toast(already ? '🐾 이미 기본 펫 스킨이에요' : '↩️ 기본 펫 스킨으로 복귀');
+      if (sec) skinDraw();
+      toast(already ? '이미 원래 모습이에요' : '펫이 원래 모습으로 돌아왔어요');
       return true;
     }
     var nowOn = xmasApplyToggle(id); if (nowOn === null) return false;
-    if (sec) sec.innerHTML = skinSheetHTML();
+    if (sec) skinDraw();
     var nm = findShop(id) ? findShop(id).n : id;
     for (var _si = 0; _si < SKIN_ITEMS.length; _si++) if (SKIN_ITEMS[_si].id === id) { nm = SKIN_ITEMS[_si].nm; break; }
-    if (id === 'santadragon') { nm = santaPetLabel(); toast((nowOn ? '✨ ' : '↩️ ') + nm + (nowOn ? ' 장착!' : ' 장착 해제 · 기본 상태로 복귀')); return true; }
-    if (id === 'hanbokpet') { nm = hanbokPetLabel(); toast((nowOn ? '✨ ' : '↩️ ') + nm + (nowOn ? ' 장착!' : ' 장착 해제 · 기본 상태로 복귀')); return true; }
-    toast((nowOn ? '✨ ' : '↩️ ') + nm + (nowOn ? ' 착용!' : ' 착용 해제 · 기본 상태로 복귀'));
+    if (id === 'santadragon') { nm = santaPetLabel(); toast(skinNm(nm) + (nowOn ? ' 착용' : ' 벗음')); return true; }
+    if (id === 'hanbokpet') { nm = hanbokPetLabel(); toast(skinNm(nm) + (nowOn ? ' 착용' : ' 벗음')); return true; }
+    toast(skinNm(nm) + (nowOn ? ' 착용' : ' 벗음'));
     return true;
   };
   X.skinEnsure = skinEnsure;
-  X._skinItems = function () { return SKIN_ITEMS.map(function (it) { var x = xmasState(), y = nyState(); return { id: it.id, own: (it.id === 'petdefault') || !!(x.own[it.id] || y.own[it.id] || auState().own[it.id] || slState().own[it.id]), eq: xmasEquipState(x, it.id) }; }); };
+  X._skinItems = function () { return SKIN_ITEMS.map(function (it) { var x = xmasState(), y = nyState(); return { id: it.id, own: skinOwned(it.id), eq: xmasEquipState(x, it.id) }; }); };
 
   /* ══════════════════════════════════════════════════════════════════
      ②-b 눈꽃 코인 드랍 — 일반 사냥 10% +1 · 스테이지 보스 10% +10
@@ -2349,6 +2334,7 @@
     if (sec <= 0) return null;
     if (isAu()) return auOfflineBonus(sec);
     if (isSl()) return slOfflineBonus(sec);
+    if (ftNow()) return ftOffline(sec);
     if (eventEnded()) return null;
     var amt = Math.min(XMAS_OFF_CAP, Math.floor(sec / 3600 * XMAS_OFF_PER_HOUR));
     if (!(amt > 0)) return null;
@@ -2356,6 +2342,7 @@
   };
   X.grantOfflineEvent = function (b) {
     if (!b || !(b.amt > 0)) return 0;
+    if (b.kind.indexOf('ft-') === 0) { var _f = b.kind.slice(3); if (!ftOn(_f)) return 0; ftAdd(_f, Math.floor(b.amt)); return Math.floor(b.amt); }
     if (b.kind === 'tteok') { if (!isSl()) return 0; addTt(Math.floor(b.amt)); return Math.floor(b.amt); }
     if (b.kind === 'orb') { if (!isAu()) return 0; addOrb(Math.floor(b.amt)); return Math.floor(b.amt); }
     if (b.kind === 'snow') { if (eventEnded()) return 0; addSnow(Math.floor(b.amt)); return Math.floor(b.amt); }
@@ -2365,6 +2352,7 @@
   X.onMonsterKill = function (m) {
     var s = S(); if (!s) return;
     if (isAu()) { auKill(m, false); return; }   /* 🌌 오로라 정령 축제 : 정령 구슬 */
+    if (ftNow()) { ftKill(m, false); return; }   /* 🌰 호두 · 🌸 벚꽃잎 */
     if (isSl()) { slKill(m, false); return; }   /* 🍚 설날 잔치 : 떡국떡 */
     if (isNy()) {   /* 🧧 신년제 모드 : 복주머니 드랍 (EVENT_END 이후 중지) */
       if (nyEnded()) return;
@@ -2381,6 +2369,7 @@
   X.onBossKill = function (m) {
     var s = S(); if (!s) return;
     if (isAu()) { auKill(m, true); return; }
+    if (ftNow()) { ftKill(m, true); return; }
     if (isSl()) { slKill(m, true); return; }
     if (isNy()) {
       if (nyEnded()) return;
@@ -2823,14 +2812,15 @@
   }
   X._sleighLayout = function (V, opt) { return slLayout(V, opt || {}); };
   X._skyDragonLayout = function (V, opt) { return slLayout(V, opt || {}, DRAGON_ASP); };
-  X.heroHidden = function () { return nyHeroActive() || auHeroActive() || slHeroActive(); };   /* 🧧 한복 무사 스킨 장착 시 기본 전사 숨김 */
+  X.heroHidden = function () { return nyHeroActive() || auHeroActive() || slHeroActive() || ftHeroOk(); };   /* 🧧 한복 무사 스킨 장착 시 기본 전사 숨김 */
   X.drawDungeonSkin = function (ctx, V, t) {
     /* ⚔️ v16.14.10 : 던전에서도 한복 무사 v2 4컷 스윙 표시 — drawDungeonHero 가 R.swingT=D.swing · V.PX/GY/S 를 던전 값으로 맞춘 뒤 호출하므로
        일반 전투와 같은 drawHanbokHero(ctx,V,t) 로 컷·각도·무기 합성이 그대로 이어진다(썰매 산타/황금 청룡 하늘 스킨과 공존) */
-    if (nyHeroActive() || auHeroActive() || slHeroActive()) { try { drawHanbokHero(ctx, V, t); } catch (e) {} }
+    if (nyHeroActive() || auHeroActive() || slHeroActive() || ftHeroOk()) { try { drawHanbokHero(ctx, V, t); } catch (e) {} }
     var x = xmasState();
     if (x && x.eq && x.eq.skin === 'santa') { try { drawSantaSleigh(ctx, V, t, { top: 58, noChip: true }); } catch (e) {} }
     else if (auSkyActive()) { try { drawAuWhale(ctx, V, t, { top: 58, noChip: true }); } catch (e) {} }
+    else if (ftWear('sky')) { try { drawSlSky(ctx, V, t, { top: 58, noChip: true }, ftImg(FT[ftWear('sky')].p + '_sky')); } catch (e) {} }
     else if (slSkyActive()) { try { drawSlSky(ctx, V, t, { top: 58, noChip: true }); } catch (e) {} }
     else if (x && x.eq && x.eq.skydragon) { try { drawSkyDragon(ctx, V, t, { top: 58, noChip: true }); } catch (e) {} }
   };
@@ -3542,22 +3532,30 @@
      ══════════════════════════════════════════════════════════════════ */
   X.campOverride = function () {
     /* v16.13.15 : 🏠 산타 오두막 또는 🏯 해돋이 기와집이 부족 캠프 자리를 단독 점유 */
-    return xmCampActive() || nyCampActive() || auCampActive() || slCampActive();
+    return xmCampActive() || nyCampActive() || auCampActive() || slCampActive() || (ftCampActive() && ftPicOk(FT[ftWear('camp')].p + '_camp'));
   };
   X.drawCampHook = function (ctx, V, t) {
     /* v16.13.16 : 캠프 스킨 분기(산타 오두막 / 해돋이 기와집). 아기 붉은 양은 🥚 애완동물(미니펫)로 이관 */
     if (xmCampActive()) { try { xmDrawCamp(ctx, V, t); } catch (e) {} }
     else if (nyCampActive()) { try { nyDrawCamp(ctx, V, t); } catch (e) {} }
     else if (auCampActive()) { try { auDrawCamp(ctx, V, t); } catch (e) {} }
+    else if (ftCampActive()) { try { slDrawCamp(ctx, V, t, ftImg(FT[ftWear('camp')].p + '_camp')); } catch (e) {} }
     else if (slCampActive()) { try { slDrawCamp(ctx, V, t); } catch (e) {} }
   };
+  /* v16.21.0 : 캠프 크기와 자리. 포탑 왼쪽 틈에 욱여넣지 않고 포탑 뒤쪽 땅에 세운다. 전사 몸을 가리지 않는 크기까지만 키운다.
+     창을 열어 하늘이 좁은데 하늘 스킨까지 있으면 서로 겹치지 않을 만큼만 키운다 */
+  function campBox(V, asp) {
+    var sc = V.S || 1, low = V.GY - 150 * sc - ((V.BT || 0) + 3) < 46, sky = false;
+    try { sky = low && (sdActive() || skyDragonActive() || auSkyActive() || slSkyActive() || !!ftWear('sky')); } catch (e) {}
+    var w = Math.max(40 * sc, Math.min((sky ? 84 : 112) * sc, (V.PX - 30 * sc - 3) * .77));
+    return { w: w, h: w * asp, cx: Math.max(w * .5 + 2, V.PX - 158 * sc), by: V.GY - 9 * sc };
+  }
+  X.campBox = campBox;
   function xmDrawCamp(ctx, V, t) {
     var im = artImg('camp', ART_CAMP);
     if (!(im && im.complete && (im.naturalWidth || im.width))) return;
     var sc = V.S || 1;
-    var wPx = 72 * sc, hPx = wPx * 375 / 420;
-    var cx = Math.max(wPx * 0.5 + 2, V.PX - 158 * sc);
-    var by = V.GY + 1 * sc;                       /* 오두막 바닥(눈 더미) */
+    var B = campBox(V, 375 / 420), wPx = B.w, hPx = B.h, cx = B.cx, by = B.by;   /* 오두막 바닥(눈 더미) */
     ctx.save();
     /* 바닥 그림자 */
     ctx.fillStyle = 'rgba(0,0,0,.30)';
@@ -3850,7 +3848,7 @@
     var title = RU.screen === 'result' ? '🔮 룬 소환 결과' : (RU.screen === 'equip' ? '🔮 룬 장착' : '🔮 룬 소환');
     if (RU.screen === 'equip') { try { RU.cpBase = Number(c.G.cp) || 0; } catch (e) { RU.cpBase = 0; } }
     try { c.openSheet(title, '<div id="xmRuneRoot"></div>'); } catch (e) { wrap.hidden = false; }
-    wrap.classList.remove('xmSheetEv');
+    wrap.classList.remove('xmSheetEv', 'xmSheetFt', 'xmSheetBr', 'xmSheetFs');
     wrap.classList.add('xmSheetRune');
     var ti = $('bsTitle'); if (ti) ti.innerHTML = '<span class="xmRTitle">' + title + '</span>';
     renderRuneSheet();
@@ -3886,7 +3884,7 @@
     try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {}
     refreshMainPanelIfNeeded();
     RU.screen = 'result'; RU.isOpen = true;
-    var wrap = $('bsWrap'); if (wrap) { wrap.classList.remove('xmSheetEv'); wrap.classList.add('xmSheetRune'); }
+    var wrap = $('bsWrap'); if (wrap) { wrap.classList.remove('xmSheetEv', 'xmSheetFt', 'xmSheetBr', 'xmSheetFs'); wrap.classList.add('xmSheetRune'); }
     var ti = $('bsTitle'); if (ti) ti.innerHTML = '<span class="xmRTitle">🔮 룬 소환 결과</span>';
     renderRuneSheet();
     try { var bo = $('bsBody'); if (bo) bo.scrollTop = 0; } catch (e) {}
@@ -4041,17 +4039,18 @@
       if (x.eq.skin === 'santa') out.atkPct += 8;
       /* 🐉 v16.13.20 : 황금 청룡 하늘 스킨 — 착용 시 공격력 +8% (썰매 산타와 동일 · 둘 중 하나만 활성) */
       else if (x.eq.skydragon === true && s.newyear && s.newyear.own && s.newyear.own.skydragon === true) out.atkPct += 8;
-      else if (auSkyActive() || slSkyActive()) out.atkPct += 8;   /* 🌌 오로라 고래 · 🍚 연 타는 검치호 */
+      else if (auSkyActive() || slSkyActive() || ftWear('sky')) out.atkPct += 8;   /* 🌌 오로라 고래 · 🍚 연 타는 검치호 */
       if (x.eq.aura) out.atkPct += 12;
     }
     /* 🧧 v16.13.15 : 한복 무사 전사 스킨 — 착용 시 공격력 +8% (산타 스킨과 같은 수치) */
-    try { var _nyc = nyState(); if (_nyc && _nyc.own && _nyc.own.nyhero && _nyc.eq && _nyc.eq.hero) out.atkPct += 8; else if (auHeroActive() || slHeroActive()) out.atkPct += 8; } catch (e) {}   /* 🌌 오로라 전사 · 🍚 설빔 전사도 같은 +8% */
+    try { var _nyc = nyState(); if (_nyc && _nyc.own && _nyc.own.nyhero && _nyc.eq && _nyc.eq.hero) out.atkPct += 8; else if (auHeroActive() || slHeroActive() || ftWear('hero')) out.atkPct += 8; } catch (e) {}   /* 🌌 오로라 전사 · 🍚 설빔 전사도 같은 +8% */
     /* 🔥 드래곤(산타 드래곤 스킨 포함) 착용 패시브 · ⚡ 천둥 불사조 착용 패시브 */
     var _eqPet = (x && x.eq) ? x.eq.pet : '';
     var _rbn = Math.floor(Number(s.reborn && s.reborn.n) || 0);
     var _santaOn = !!(x && x.eq && x.eq.santapet && x.own && x.own.santadragon);
     if (_eqPet !== 'phoenix' && (_santaOn || _rbn >= 8)) out.petAtkPct = 5;
     if (_eqPet === 'phoenix' && phxOwned()) out.petGoldPct = 10;
+    try { fgBonus(out); } catch (e) {}   /* 🔨 태고 대장간 */
     var sums = runeSums();
     out.atkPct += sums.atk;
     out.critDmgPct += sums.critDmg;
@@ -4451,7 +4450,7 @@
   var SL_START = new Date('2027-02-06T00:00:00+09:00').getTime(), SL_END = new Date('2027-02-19T23:59:59+09:00').getTime();   /* 🍚 설날 잔치 : 설날(2월 7일) 하루 전부터 2주 */
   var NY_DROP_MON = 0.10, NY_DROP_BOSS = 0.10;
   var _nySCache = null, _nyYCache = null;
-  /* 📅 날짜로 저절로 바뀐다 : ~2026-12-31 성탄제 → 2027-01-01 00:00 신년제 → 01-15 00:00 오로라 정령 축제 → 02-01 00:00 평소 화면 → 02-06 00:00 설날 잔치 → 02-20 00:00 평소 화면
+  /* 📅 날짜로 저절로 바뀐다 : ~2026-12-31 성탄제 → 2027-01-01 00:00 신년제 → 01-15 00:00 오로라 정령 축제 → 02-01 00:00 평소 화면 → 02-06 00:00 설날 잔치 → 02-20 00:00 정월 대보름 → 03-06 00:00 평소 화면 → 03-27 00:00 벚꽃 낚시터 → 04-17 00:00 평소 화면
      · v16.19.2 : 휴대폰 시계가 아니라 진짜 시각(index.html 의 __TAGO_TIME__)으로 본다 → 휴대폰 날짜를 바꿔도 미리 열리지 않는다
      (테스트판에서만 window.__NY_PREVIEW 로 미리 볼 수 있다) */
   function evNow() { var c = window.__TAGO_TIME__; return c ? c.ev() : Date.now(); }
@@ -4462,7 +4461,9 @@
     var n = evNow();
     if (n < NY_END) return n < NY_START ? 'xmas' : 'newyear';
     if (n < AU_END) return evPast(NY_END) ? 'aurora' : 'none';         /* 진짜 시각으로 1월 15일이 된 것을 확인하기 전에는 오로라를 열지 않는다 */
-    return n >= SL_START && n < SL_END && evPast(SL_START) ? 'seol' : 'none';   /* 설날 잔치도 같다 */
+    if (n >= SL_START && n < SL_END) return evPast(SL_START) ? 'seol' : 'none';   /* 설날 잔치도 같다 */
+    for (var i = 0; i < FT_ORDER.length; i++) { var f = FT[FT_ORDER[i]]; if (n >= f.start && n < f.end) return evPast(f.start) ? f.key : 'none'; }   /* 🌰 정월 대보름 · 🌸 벚꽃 낚시터 */
+    return 'none';
   }
   function isNy() { return evMode() === 'newyear'; }
   function nyEnded() { return evMode() !== 'newyear'; }
@@ -4633,7 +4634,7 @@
   function applyEvTheme() {
     var ny = isNy();
     var md = evMode(); _evNow = md;
-    try { document.body.classList.toggle('ny-theme', ny); document.body.classList.toggle('ev-none', md === 'none'); document.body.classList.toggle('au-theme', md === 'aurora'); document.body.classList.toggle('sl-theme', md === 'seol'); } catch (e) {}
+    try { document.body.classList.toggle('ny-theme', ny); document.body.classList.toggle('ev-none', md === 'none'); document.body.classList.toggle('au-theme', md === 'aurora'); document.body.classList.toggle('sl-theme', md === 'seol'); document.body.classList.toggle('ft-theme', !!FT[md]); document.body.classList.toggle('br-theme', md === 'boreum'); document.body.classList.toggle('fs-theme', md === 'fishing'); } catch (e) {}
     if (md === 'aurora') { try { auArtCss(); ensureAuDecor(); } catch (e) {} }
     if (md === 'seol') { try { slArtCss(); ensureSlDecor(); } catch (e) {} }
     try { ensureNyDecor(); } catch (e) {}
@@ -4644,6 +4645,7 @@
         if (ny) { ev.setAttribute('aria-label', '태고의 신년제 이벤트'); ev.innerHTML = '🧧 이벤트<i class="dot" id="evtDot"></i>'; }
         else if (md === 'aurora') { ev.setAttribute('aria-label', '오로라 정령 축제 이벤트'); ev.innerHTML = '<i class="auOrb" aria-hidden="true"></i> 이벤트<i class="dot" id="evtDot"></i>'; auDot(); }
         else if (md === 'seol') { ev.setAttribute('aria-label', '설날 잔치 이벤트'); ev.innerHTML = '<i class="slTt" aria-hidden="true"></i> 이벤트<i class="dot" id="evtDot"></i>'; slDot(); }
+        else if (FT[md]) { ev.setAttribute('aria-label', FT[md].title + ' 이벤트'); ev.innerHTML = '<i class="ftC is-' + FT[md].p + '" aria-hidden="true"></i> 이벤트<i class="dot" id="evtDot"></i>'; auDot(); }
         else if (md === 'none') { ev.setAttribute('aria-label', '이벤트'); ev.innerHTML = '🎁 이벤트<i class="dot" id="evtDot"></i>'; }
         else { ev.setAttribute('aria-label', '태고의 성탄제 이벤트'); ev.innerHTML = '🎄 이벤트<i class="dot" id="evtDot"></i>'; }
       }
@@ -4672,6 +4674,15 @@
   /* 🍚 설빔 전사 : 같은 방법으로 잰 값 */
   var SLH_KEYS = ['slhero0', 'slhero1', 'slhero2', 'slhero3'];
   var SLH_CUT_GX = [-13.5, -38.3, 31.2, 15.9], SLH_CUT_GY = [-45.5, -102.1, -72.3, -57.8];
+  /* 🌰🌸 보름달 전사 · 벚꽃 낚시꾼 전사 : 주먹 자리가 설빔 전사와 같다 (그림에서 확인) · 그림이 준비되기 전에는 기본 전사를 그대로 보여 준다 */
+  function ftPicOk(k) { var im = ftImg(k); return !!(im && im.complete && im.naturalWidth); }
+  function ftHeroOk() { var f = ftWear('hero'); return !!f && ftPicOk(FT[f].p + '_hero_s0'); }
+  /* 🔨 대장간 화면용 : 지금 입은 전사 스킨의 컷 그림과 주먹 자리 (스킨이 없으면 null → 기본 전사) */
+  X.heroCut = function (n) {
+    var ft = ftHeroOk() ? ftWear('hero') : '', sl = !!ft || slHeroActive(), au = !sl && auHeroActive(); if (!sl && !au && !nyHeroActive()) return null;
+    var im = ft ? ftImg(FT[ft].p + '_hero_s' + n) : artImg((sl ? SLH_KEYS : au ? AUH_KEYS : NYH_ART_KEYS)[n], (sl ? ART_SL.hero : au ? ART_AU.hero : ART_NY_HERO_V2)[n]);
+    return { im: im, x: (sl ? SLH_CUT_GX : au ? AUH_CUT_GX : NYH_CUT_GX)[n], y: (sl ? SLH_CUT_GY : au ? AUH_CUT_GY : NYH_CUT_GY)[n], w: NYH_W, h: NYH_H, dy: (sl || au) ? 1.6 : 3.3 };
+  };
   var _nyhLast = null;                                  /* 검증용 : 마지막 drawHanbokHero 상태 */
   function nyhCutOf(sp) {
     if (sp < NYH_SW_CUT_T[1]) return 0;
@@ -4717,11 +4728,12 @@
     try { swinging = c.R.swingT < c.swingDur(); sp = swinging ? c.R.swingT / c.swingDur() : 0; } catch (e) {}
     var pose = swinging ? nyhPose(sp) : { cut: 0, ang: NYH_IDLE_ANG };
     var cut = pose.cut, ang = pose.ang;
-    var sl = slHeroActive(), au = !sl && auHeroActive(), KS = sl ? SLH_KEYS : (au ? AUH_KEYS : NYH_ART_KEYS), AR = sl ? ART_SL.hero : (au ? ART_AU.hero : ART_NY_HERO_V2);
-    var im = artImg(KS[cut], AR[cut]);
+    var ft = ftWear('hero'), sl = !!ft || slHeroActive(), au = !sl && auHeroActive(), KS = sl ? SLH_KEYS : (au ? AUH_KEYS : NYH_ART_KEYS), AR = sl ? ART_SL.hero : (au ? ART_AU.hero : ART_NY_HERO_V2);
+    var pic = function (n) { return ft ? ftImg(FT[ft].p + '_hero_s' + n) : artImg(KS[n], AR[n]); };
+    var im = pic(cut);
     if (!(im && im.complete && (im.naturalWidth || im.width))) {
       /* 해당 컷 로드 전에는 cut0_idle 로 대체(빈 화면 깜빡임 방지) */
-      im = artImg(KS[0], AR[0]);
+      im = pic(0);
       if (!(im && im.complete && (im.naturalWidth || im.width))) return;
       cut = pose.cut = 0; ang = pose.ang = NYH_IDLE_ANG;
     }
@@ -4782,22 +4794,12 @@
     var im = artImg('nycamp', ART_NY_CAMP);
     if (!(im && im.complete && (im.naturalWidth || im.width))) return;
     var sc = V.S || 1;
-    /* v16.13.18 : 104 → 84 — 등롱 포탑과 맑은 여백(8~11px) 확보.
-       화면이 넓어(태블릿) 왼쪽 공간이 좁으면 등롱 포탑 왼쪽에서 8px 띄운 폭으로 줄여 겹침을 막는다 */
-    var _th = RT_SPR_NY.hU * sc, _tw = _th * RT_SPR_NY.w / RT_SPR_NY.h;
-    var _nyTurL = rtPos(V).x - RT_SPR_NY.baseCx * _tw;
-    var wPx = Math.max(40 * sc, Math.min(84 * sc, _nyTurL - 8)), hPx = wPx * 341 / 420;
-    var cx = Math.max(wPx * 0.5, V.PX - 158 * sc);   /* v16.13.18 : 좌측 여백 2 → 0 (왼쪽으로 살짝 이동) */
-    var by = V.GY + 1 * sc;
+    var B = campBox(V, 341 / 420), wPx = B.w, hPx = B.h, cx = B.cx, by = B.by;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.30)';
     ctx.beginPath(); ctx.ellipse(cx, by - 2 * sc, wPx * 0.50, 5.4 * sc, 0, 0, 6.2832); ctx.fill();
-    /* 은은한 아침 햇살 후광 (반투명 원 1개 · 그라디언트 없음) */
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    var u = 0.55 + 0.45 * Math.sin(t * 1.6);
-    ctx.fillStyle = 'rgba(255,196,110,' + (0.09 + 0.05 * u).toFixed(3) + ')';
-    ctx.beginPath(); ctx.arc(cx, by - hPx * 0.72, wPx * 0.60, 0, 6.2832); ctx.fill();
-    ctx.restore();
+    /* 은은한 아침 햇살 후광 : 집이 커져도 테두리가 보이지 않게 부드럽게 번지는 빛으로 */
+    if (fxOn()) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawGlow(ctx, 'auFire', cx, by - hPx * 0.66, wPx * 0.62, wPx * 0.55, 0.16 + 0.05 * Math.sin(t * 1.6)); ctx.restore(); }
     ctx.drawImage(im, cx - wPx * 0.5, by - hPx, wPx, hPx);
     ctx.restore();
   }
@@ -4922,7 +4924,7 @@
     var c = C(); if (!c) return;
     var wrap = $('bsWrap'); if (!wrap) return;
     try { c.openSheet('🧧 태고의 신년제', '<div id="nyEvRoot"></div>'); } catch (e) { wrap.hidden = false; }
-    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy', 'xmSheetAu', 'xmSheetSl');
+    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy', 'xmSheetAu', 'xmSheetSl', 'xmSheetFt', 'xmSheetBr', 'xmSheetFs');
     wrap.classList.add('xmSheetEv', 'xmSheetNy');
     var ti = $('bsTitle'); if (ti) ti.innerHTML = '<span class="nyEvTitle">🧧 태고의 신년제</span>';
     var bo = $('bsBody'); if (bo) { bo.innerHTML = nyEventHTML(); try { bo.scrollTop = 0; } catch (e) {} }
@@ -5042,7 +5044,7 @@
   var AU_SLOTS = { hero: 1, sky: 1, turret: 1, camp: 1 };
   var _auSCache = null, _auACache = null;
   function isAu() { return evMode() === 'aurora'; }
-  function auPast() { var m = evMode(); return m === 'aurora' || m === 'seol' || (m === 'none' && ((window.__TAGO_TEST__ && !!window.__NY_PREVIEW) || evPast(NY_END))); }   /* 축제가 정말로 시작된 뒤인가 (끝난 뒤 포함) */
+  function auPast() { var m = evMode(); return m === 'aurora' || m === 'seol' || !!FT[m] || (m === 'none' && ((window.__TAGO_TEST__ && !!window.__NY_PREVIEW) || evPast(NY_END))); }   /* 축제가 정말로 시작된 뒤인가 (끝난 뒤 포함) */
   function auBlank() { return { coins: 0, own: {}, buy: {}, eq: { hero: false, sky: false, turret: false, camp: false }, seen: false }; }
   var _auEmpty = auBlank();
   function auState() {
@@ -5287,8 +5289,7 @@
   function auDrawCamp(ctx, V, t) {
     var im = artImg('aucamp', ART_AU.camp);
     if (!(im.complete && im.naturalWidth)) return;
-    var sc = V.S || 1, tw = RT_SPR_AU.hU * sc * RT_SPR_AU.w / RT_SPR_AU.h, tl = rtPos(V).x - RT_SPR_AU.baseCx * tw;
-    var w = Math.max(40 * sc, Math.min(84 * sc, tl - 8)), h = w * 341 / 420, cx = Math.max(w * .5, V.PX - 158 * sc), by = V.GY + 1 * sc;
+    var sc = V.S || 1, B = campBox(V, 341 / 420), w = B.w, h = B.h, cx = B.cx, by = B.by;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(cx, by - 2 * sc, w * .5, 5.4 * sc, 0, 0, 6.2832); ctx.fill();
     ctx.drawImage(im, cx - w * .5, by - h, w, h);
@@ -5359,7 +5360,7 @@
     var c = C(), wrap = $('bsWrap'); if (!c || !wrap) return;
     auArtCss();
     try { c.openSheet('오로라 정령 축제', auEventHTML()); } catch (e) { wrap.hidden = false; }
-    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy', 'xmSheetSl'); wrap.classList.add('xmSheetAu');
+    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy', 'xmSheetSl', 'xmSheetFt', 'xmSheetBr', 'xmSheetFs'); wrap.classList.add('xmSheetAu');
     try { $('bsBody').scrollTop = 0; } catch (e) {}
     XEV.open = true; RU.isOpen = false; evPopHide(); ensureEvPop();
     var a = auState(); if (a !== _auEmpty && !a.seen) { a.seen = true; auDot(); try { c.save(); } catch (e) {} }
@@ -5467,7 +5468,7 @@
   var SL_BOW = { days: 14, gift: [20000, 1000], big: { 5: [50000, 3000], 10: [100000, 5000] } };
   var _slSCache = null, _slCache = null;
   function isSl() { return evMode() === 'seol'; }
-  function slPast() { var m = evMode(); return m === 'seol' || (m === 'none' && ((window.__TAGO_TEST__ && window.__NY_PREVIEW) ? !!window.__SL_DONE : evPast(SL_START))); }   /* 잔치가 정말로 시작된 뒤인가 (끝난 뒤 포함) */
+  function slPast() { var m = evMode(); return m === 'seol' || !!FT[m] || (m === 'none' && ((window.__TAGO_TEST__ && window.__NY_PREVIEW) ? !!window.__SL_DONE : evPast(SL_START))); }   /* 잔치가 정말로 시작된 뒤인가 (끝난 뒤 포함) */
   function slBlank() { return { coins: 0, own: {}, buy: {}, eq: { hero: false, sky: false, turret: false, camp: false }, seen: false, day: '', n: 0 }; }
   var _slEmpty = slBlank();
   function slState() {
@@ -5496,7 +5497,7 @@
     _slSCache = s; _slCache = a;
     return a;
   }
-  function slOff(k) { var s = S(); if (s && s.seol && s.seol.eq) s.seol.eq[k] = false; }   /* 다른 이벤트 스킨을 입으면 설날 스킨은 벗는다 */
+  function slOff(k) { var s = S(); if (s && s.seol && s.seol.eq) s.seol.eq[k] = false; ftOff(k); }   /* 다른 이벤트 스킨을 입으면 설날 스킨은 벗는다 */
   function slTake(k) {                                                                     /* 설날 스킨을 입으면 같은 칸의 다른 스킨은 벗는다 */
     var x = xmasState(), y = nyState(), s = S();
     if (k === 'hero') y.eq.hero = false;
@@ -5504,6 +5505,7 @@
     else if (k === 'turret') { x.eq.turret = false; y.eq.turret = false; }
     else if (k === 'camp') { x.eq.camp = false; y.eq.camp = false; }
     if (s && s.aurora && s.aurora.eq) s.aurora.eq[k] = false;
+    ftOff(k);
   }
   function slHeroActive() { var a = slState(); return !!(a.own.slhero && a.eq.hero); }
   function slSkyActive() { var a = slState(); return !!(a.own.slsky && a.eq.sky); }
@@ -5631,19 +5633,18 @@
   }
 
   /* ── 하늘 스킨 : 연 타는 검치호 ── */
-  function drawSlSky(ctx, V, t, opt) {
-    var im = artImg('slsky', ART_SL.sky);
-    if (!(im.complete && im.naturalWidth)) return;
+  function drawSlSky(ctx, V, t, opt, pic) {
+    var im = pic === undefined ? artImg('slsky', ART_SL.sky) : pic;
+    if (!(im && im.complete && im.naturalWidth)) return;
     var L = slLayout(V, opt || {}, DRAGON_ASP), w = L.w, h = w * DRAGON_ASP;
     var x = L.x + Math.sin(t * .62) * 6.5 * L.sc, y = L.y + Math.sin(t * 1.3) * 4.6 * L.sc, tilt = Math.sin(t * 1.3 + 1.2) * .075;
     ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore();
   }
   /* ── 캠프 스킨 : 설날 초가집 (자리·크기는 해돋이 기와집과 같다) ── */
-  function slDrawCamp(ctx, V, t) {
-    var im = artImg('slcamp', ART_SL.camp);
-    if (!(im.complete && im.naturalWidth)) return;
-    var sc = V.S || 1, tw = RT_SPR_SL.hU * sc * RT_SPR_SL.w / RT_SPR_SL.h, tl = rtPos(V).x - RT_SPR_SL.baseCx * tw;
-    var w = Math.max(40 * sc, Math.min(84 * sc, tl - 8)), h = w * 341 / 420, cx = Math.max(w * .5, V.PX - 158 * sc), by = V.GY + 1 * sc;
+  function slDrawCamp(ctx, V, t, pic) {
+    var im = pic === undefined ? artImg('slcamp', ART_SL.camp) : pic;
+    if (!(im && im.complete && im.naturalWidth)) return;
+    var sc = V.S || 1, B = campBox(V, 341 / 420), w = B.w, h = B.h, cx = B.cx, by = B.by;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(cx, by - 2 * sc, w * .5, 5.4 * sc, 0, 0, 6.2832); ctx.fill();
     ctx.drawImage(im, cx - w * .5, by - h, w, h);
@@ -5790,7 +5791,7 @@
     var c = C(), wrap = $('bsWrap'); if (!c || !wrap) return;
     slArtCss();
     try { c.openSheet('설날 잔치', slEventHTML()); } catch (e) { wrap.hidden = false; }
-    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy', 'xmSheetAu'); wrap.classList.add('xmSheetSl');
+    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy', 'xmSheetAu', 'xmSheetFt', 'xmSheetBr', 'xmSheetFs'); wrap.classList.add('xmSheetSl');
     try { $('bsBody').scrollTop = 0; } catch (e) {}
     XEV.open = true; RU.isOpen = false; evPopHide(); ensureEvPop();
     var a = slState(); if (a !== _slEmpty && !a.seen) { a.seen = true; slDot(); try { c.save(); } catch (e) {} }
@@ -5849,6 +5850,479 @@
   };
 
   /* ══════════════════════════════════════════════════════════════════
+     🌰 v16.21.0 : 정월 대보름(부럼 깨기) · 벚꽃 낚시터 · 태고 대장간
+     · 부럼 깨기 2027-02-20 ~ 03-05 · 벚꽃 낚시터 03-27 ~ 04-16 · 대장간은 02-20 부터 계속
+     · 켜지고 꺼지는 것은 진짜 시각으로만 정한다. 시작 전에는 저장에 아무것도 만들지 않는다
+     · S.boreum  = { coins, own, buy, eq:{hero,sky,camp}, seen, day:마지막으로 깬 날, n:깬 횟수 }
+       S.fishing = { coins, own, buy, eq:{hero,sky,camp}, seen, day:마지막으로 낚시한 날, n:그날 던진 횟수, dex:{물고기:잡은 수} }
+       S.forge   = { day, ham:망치, mis:오늘 미션 표시, gem:대장간 보석, hit:두드린 횟수, pf:금색 횟수, n:제련 횟수, seen, ops:[{k,v}×3], cards:고르는 중인 카드 }
+     · 화면(호두 깨기 · 낚시 · 대장간)과 그림은 fest_live.js 를 필요할 때만 불러온다
+     ══════════════════════════════════════════════════════════════════ */
+  var FT_SRC = 'fest_live.js?v=162105';
+  var FT_ART = {}, FT_ORDER = ['boreum', 'fishing'];
+  function ftArt(k) { var m = window.__FESTART__; return (m && m[k]) || 'art/' + k + '.webp'; }   /* 미니앱에서는 그림이 fest_live.js 안에 들어 있다 */
+  var FT = {
+    boreum: {
+      key: 'boreum', p: 'br', start: Date.parse('2027-02-20T00:00:00+09:00'), end: Date.parse('2027-03-05T23:59:59+09:00'),
+      title: '정월 대보름', coin: '호두', coinJo: '가', offLabel: '🌰 호두', endTx: '3월 5일 밤 11시 59분까지예요. 축제가 끝나면 남은 호두는 쓸 수 없어요.', overTx: '정월 대보름 축제가 끝났어요. 가지고 있는 스킨은 계속 쓸 수 있어요.',
+      ban: '보름달 아래에서 달집을 태우고 부럼을 깨는 마을', dark: true, txt: '#FFE9B8', runebox: '보름달 룬 상자',
+      gift: { days: 14, tap: 8, day: [20000, 1000], big: { 7: [50000, 3000] } },
+      shop: [
+        { id: 'brhero', kind: 'hero', pic: 'hero', n: '보름달 전사', jo: '를', d: '전사 스킨 · 공격력 +8%', cost: 20000, lim: 1 },
+        { id: 'brsky', kind: 'sky', pic: 'sky', n: '보름달 하늘', jo: '을', d: '공격력 +8%', tag: '하늘 스킨', cost: 20000, lim: 1 },
+        { id: 'brcamp', kind: 'camp', pic: 'camp', n: '달맞이 누각', jo: '을', d: '캠프 모습이 바뀌어요', tag: '캠프 스킨', cost: 15000, lim: 1 }
+      ]
+    },
+    fishing: {
+      key: 'fishing', p: 'fs', start: Date.parse('2027-03-27T00:00:00+09:00'), end: Date.parse('2027-04-16T23:59:59+09:00'),
+      title: '벚꽃 낚시터', coin: '벚꽃잎', coinJo: '이', offLabel: '🌸 벚꽃잎', endTx: '4월 16일 밤 11시 59분까지예요. 축제가 끝나면 남은 벚꽃잎은 쓸 수 없어요.', overTx: '벚꽃 낚시터가 문을 닫았어요. 가지고 있는 스킨과 물고기 도감은 그대로예요.',
+      ban: '벚꽃이 핀 강가에서 낚시하는 전사', dark: false, txt: '#FFE3EA', runebox: '벚꽃 룬 상자',
+      casts: 10,
+      shop: [
+        { id: 'fshero', kind: 'hero', pic: 'hero', n: '벚꽃 낚시꾼 전사', jo: '를', d: '전사 스킨 · 공격력 +8%', cost: 20000, lim: 1 },
+        { id: 'fssky', kind: 'sky', pic: 'sky', n: '구름 비단잉어', jo: '를', d: '공격력 +8%', tag: '하늘 스킨', cost: 20000, lim: 1 },
+        { id: 'fscamp', kind: 'camp', pic: 'camp', n: '벚꽃 낚시집', jo: '을', d: '캠프 모습이 바뀌어요', tag: '캠프 스킨', cost: 15000, lim: 1 }
+      ]
+    }
+  };
+  var FT_DROP = 0.10, FT_BOSS = 10, FT_OFF_H = 60, FT_OFF_CAP = 720, FT_SLOTS = ['hero', 'sky', 'camp'];
+  /* 물고기 12가지 : r 별 개수 · w 나올 비율 (그림은 fs_fish 의 왼쪽 위부터 차례대로) */
+  var FISH = [
+    { id: 'crucian', n: '붕어', r: 1, w: 18 }, { id: 'minnow', n: '피라미', r: 1, w: 18 }, { id: 'petal', n: '벚꽃 송사리', r: 1, w: 14 }, { id: 'loach', n: '미꾸라지', r: 1, w: 13 },
+    { id: 'carp', n: '잉어', r: 2, w: 10 }, { id: 'catfish', n: '메기', r: 2, w: 8 }, { id: 'perch', n: '쏘가리', r: 2, w: 6 }, { id: 'trout', n: '송어', r: 2, w: 5 },
+    { id: 'koi', n: '비단잉어', r: 3, w: 4 }, { id: 'gold', n: '황금잉어', r: 3, w: 2 }, { id: 'blossom', n: '벚꽃잉어', r: 3, w: 1.5 },
+    { id: 'ancient', n: '태고의 괴어', r: 4, w: .6 }
+  ];
+  var FISH_PAY = { 1: 200, 2: 400, 3: 1000, 4: 5000 };
+  (function () {
+    FT_ORDER.forEach(function (f) {
+      AUSHOP.forEach(function (o) { if (o.pic) return; var c = {}, k; for (k in o) c[k] = o[k]; if (c.id === 'runebox') c.n = FT[f].runebox; FT[f].shop.push(c); });
+    });
+  })();
+  function ftOn(f) { return evMode() === f; }
+  function ftNow() { var m = evMode(); return FT[m] ? m : ''; }
+  function ftPast(f) {   /* 정말로 시작된 뒤인가 (끝난 뒤 포함) */
+    var m = evMode();
+    if (window.__TAGO_TEST__ && window.__NY_PREVIEW) return m === f || FT_ORDER.indexOf(m) > FT_ORDER.indexOf(f) || (m === 'none' && window.__FT_DONE === f);
+    return evPast(FT[f].start);
+  }
+  function ftLast() { for (var i = FT_ORDER.length - 1; i >= 0; i--) if (ftPast(FT_ORDER[i])) return FT_ORDER[i]; return ''; }   /* 이벤트 버튼이 여는 축제 : 가장 최근에 시작한 것 */
+  function ftBlank() { return { coins: 0, own: {}, buy: {}, eq: { hero: false, sky: false, camp: false }, seen: false, day: '', n: 0 }; }
+  var _ftEmpty = { boreum: ftBlank(), fishing: ftBlank() }, _ftC = { boreum: [null, null], fishing: [null, null] };
+  _ftEmpty.fishing.dex = {};
+  function cleanDay(d) { return (typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d)) ? d : ''; }
+  function nat(v) { v = Math.floor(Number(v)); return (isFinite(v) && v > 0) ? v : 0; }
+  function ftState(f) {
+    var s = S(), c = _ftC[f], a, k, i;
+    if (!s) return _ftEmpty[f];
+    a = s[f];
+    if (s === c[0] && a === c[1] && a) return a;
+    if (!a || typeof a !== 'object' || Array.isArray(a)) { if (!ftOn(f)) return _ftEmpty[f]; a = s[f] = ftBlank(); }
+    a.coins = nat(a.coins); a.n = nat(a.n); a.seen = !!a.seen; a.day = cleanDay(a.day);
+    ['own', 'buy', 'eq'].forEach(function (q) { if (!a[q] || typeof a[q] !== 'object') a[q] = {}; });
+    if (f === 'fishing') { if (!a.dex || typeof a.dex !== 'object') a.dex = {}; for (k in a.dex) a.dex[k] = nat(a.dex[k]); }
+    /* 옛 버전에서 다른 스킨을 나중에 입었으면 그쪽을 따른다 (한 칸에 하나만) */
+    var x = xmasState(), y = nyState(), au = auState(), sl = slState();
+    for (i = 0; i < 3; i++) {
+      k = FT_SLOTS[i]; a.eq[k] = !!a.eq[k] && !!a.own[FT[f].p + k];
+      if (au.eq[k] || sl.eq[k] || (k === 'hero' ? y.eq.hero : k === 'sky' ? (x.eq.skin === 'santa' || x.eq.skydragon) : (x.eq.camp || y.eq.camp))) a.eq[k] = false;
+    }
+    c[0] = s; c[1] = a; return a;
+  }
+  function ftOff(k, keep) { var s = S(); if (s) FT_ORDER.forEach(function (f) { if (f !== keep && s[f] && s[f].eq) s[f].eq[k] = false; }); }
+  function ftTake(f, k) {   /* 같은 칸의 다른 스킨은 모두 벗는다 */
+    var x = xmasState(), y = nyState(), s = S();
+    if (k === 'hero') y.eq.hero = false;
+    else if (k === 'sky') { x.eq.skin = ''; x.eq.skydragon = false; }
+    else if (k === 'camp') { x.eq.camp = false; y.eq.camp = false; }
+    if (s && s.aurora && s.aurora.eq) s.aurora.eq[k] = false;
+    if (s && s.seol && s.seol.eq) s.seol.eq[k] = false;
+    ftOff(k, f);
+  }
+  function ftWear(k) {   /* 지금 이 칸에 입고 있는 축제 스킨 ('' 이면 없음) */
+    var s = S(), i, f, a; if (!s) return '';
+    for (i = 0; i < 2; i++) { f = FT_ORDER[i]; if (!s[f]) continue; a = ftState(f); if (a.eq[k] && a.own[FT[f].p + k]) return f; }
+    return '';
+  }
+  function ftOf(id) { for (var i = 0; i < 2; i++) { var f = FT_ORDER[i], q = FT[f].p; if (id === q + 'hero' || id === q + 'sky' || id === q + 'camp') return f; } return ''; }
+  function isFtSkin(id) { return !!ftOf(id); }
+  function ftItem(f, id) { for (var i = 0; i < FT[f].shop.length; i++) if (FT[f].shop[i].id === id) return FT[f].shop[i]; return null; }
+  function ftOwn(id) { var f = ftOf(id); return !!f && !!ftState(f).own[id]; }
+  function ftEquipState(id) { var f = ftOf(id), it = f && ftItem(f, id); return !!(it && ftState(f).eq[it.kind]); }
+  function ftApplyToggle(id) {
+    var f = ftOf(id), it = f && ftItem(f, id), a = f && ftState(f); if (!it || !a.own[id]) return null;
+    a.eq[it.kind] = !a.eq[it.kind]; if (a.eq[it.kind]) ftTake(f, it.kind);
+    auSave(); return a.eq[it.kind];
+  }
+  function ftCampActive() { var s = S(); return !!(s && s.camp && (s.camp.lv || 0) > 0) && !!ftWear('camp'); }
+
+  /* ── 한국 날짜 : 휴대폰 시계가 아니라 진짜 시각으로 센다 (시험판은 __FT_OFF 일만큼 앞으로) ── */
+  function ftToday() {
+    var c = window.__TAGO_TIME__, t = c ? c.real() : 0;
+    if (window.__TAGO_TEST__) t = (t || Date.now()) + (Number(window.__FT_OFF) || 0) * 864e5;
+    return t > 0 ? slDayOf(t) : '';
+  }
+  function dayFix(a, d) { if (a.day > d && Date.parse(a.day) - Date.parse(d) > 1728e5) a.day = d; }   /* 저장된 날짜가 멀리 앞서 있으면 오늘로 바로잡는다 (선물은 주지 않는다) */
+
+  /* ── 화면 파일 불러오기 : 그림과 화면이 들어 있어 필요할 때 한 번만 받는다 ── */
+  var _ftLoad = 0, _ftGo = null;   /* 0 아직 · 1 받는 중 · 2 끝 */
+  function ftReady() { return _ftLoad === 2; }
+  function ftNeed(cb) {
+    if (cb) _ftGo = cb;
+    if (_ftLoad === 2) { cb = _ftGo; _ftGo = null; if (cb) cb(true); return; }
+    if (_ftLoad === 1) return;
+    _ftLoad = 1;
+    var e = document.createElement('script'); e.src = FT_SRC; e.async = true;
+    e.onload = function () { var ok = !!window.__FESTV__, go = _ftGo; _ftGo = null; _ftLoad = ok ? 2 : 0; if (ok) { ftWarm(); try { var sw = $('skinSheetWrap'); if (sw && sw.classList.contains('on')) skinDraw(); applyEvTheme(); if (XEV.open) ftRender(); } catch (x) {} } if (go) go(ok); };
+    e.onerror = function () { var go = _ftGo; _ftGo = null; _ftLoad = 0; e.remove(); if (go) go(false); };
+    document.body.appendChild(e);
+  }
+  function ftImg(k) { return ftReady() ? artImg('ft_' + k, ftArt(k)) : null; }
+  function ftWarm() {
+    FT_ORDER.forEach(function (f) {
+      var p = FT[f].p, on = ftOn(f), a = ftState(f), i;
+      if (on || a.own[p + 'hero']) for (i = 0; i < 4; i++) ftImg(p + '_hero_s' + i);
+      if (on || a.own[p + 'sky']) ftImg(p + '_sky');
+      if (on || a.own[p + 'camp']) ftImg(p + '_camp');
+      if (on) { ftImg(p + '_coin'); ftImg(p + '_banner'); }
+    });
+    ftArtCss();
+  }
+  function ftPreload() {
+    var need = !!ftNow() || FT_ORDER.some(function (f) { return Object.keys(ftState(f).own).length > 0; });
+    if (need) ftNeed();
+  }
+  function ftArtCss() {
+    if ($('ftArtCss') || !ftReady()) return;
+    var h = '', st = document.createElement('style'); st.id = 'ftArtCss';
+    FT_ORDER.forEach(function (f) {
+      var p = FT[f].p, r = '.ft-' + p, u = function (sel, k) { h += sel + '{background-image:url("' + ftArt(p + '_' + k) + '")}'; };
+      u(r + ' .ftC, .ftC.is-' + p, 'coin'); u(r + ' .ftBan', 'banner'); u(r + ' .ftP-hero', 'hero_s0'); u(r + ' .ftP-sky', 'sky'); u(r + ' .ftP-camp', 'camp'); u(r + ' .ftPlayIc', 'icon');
+    });
+    h += '.ftPch{background-image:url("' + ftArt('br_pouch') + '")}.fgBanIc{background-image:url("' + ftArt('forge_icon') + '")}';
+    st.textContent = h; document.head.appendChild(st);
+  }
+
+  /* ── 모으기 : 사냥 10% +1 · 보스 10% +10 · 자리 비움 1시간 60개(최대 12시간) ── */
+  function ftAdd(f, n) {
+    var a = ftState(f); if (a === _ftEmpty[f]) return 0;
+    a.coins = Math.max(0, Math.round(a.coins + n));
+    var el = $('ftCoin'); if (el && XEV.open) el.textContent = comma(a.coins);
+    return a.coins;
+  }
+  function ftOffline(sec) { var f = ftNow(), n = Math.min(FT_OFF_CAP, Math.floor((Number(sec) || 0) / 3600 * FT_OFF_H)); return (f && n > 0) ? { kind: 'ft-' + f, amt: n, label: FT[f].offLabel } : null; }
+  var FTP = [];
+  function ftKill(m, boss) {
+    var f = ftNow(); if (!f || Math.random() >= FT_DROP) return;
+    var n = boss ? FT_BOSS : 1; ftAdd(f, n);
+    try { var V = C().V; if (FTP.length >= 8) FTP.shift(); FTP.push({ f: f, x: boss ? V.W * .5 : m.x, y: V.GY - (boss ? 120 : 74 * (m.scale || 1)) * V.S, n: n, t: T() }); } catch (e) {}
+  }
+  function ftDrawPicks(ctx, V) {
+    if (!FTP.length) return;
+    var now = T(), i; ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '800 11px Pretendard, sans-serif';
+    for (i = FTP.length - 1; i >= 0; i--) {
+      var p = FTP[i], k = (now - p.t) / 1.15; if (k >= 1) { FTP.splice(i, 1); continue; }
+      var r = (p.n > 1 ? 11 : 8.5) * (k < .14 ? .6 + .5 * Math.sin(k / .14 * 1.57) : 1), x = clamp(p.x, 16, V.W - 34), y = p.y - 26 * easeOut(k), im = ftImg(FT[p.f].p + '_coin');
+      ctx.globalAlpha = Math.max(0, 1 - k * k * k);
+      if (im && im.complete && im.naturalWidth) ctx.drawImage(im, x - r, y - r, r * 2, r * 2);
+      ctx.fillStyle = 'rgba(26,16,30,.92)'; ctx.fillText('+' + p.n, x + r + 3, y + 1.4); ctx.fillText('+' + p.n, x + r + 2, y + .4);
+      ctx.fillStyle = FT[p.f].txt; ctx.fillText('+' + p.n, x + r + 2.4, y);
+    }
+    ctx.restore();
+  }
+
+  /* ── 전투 화면의 하늘 : 대보름은 달밤, 낚시터는 봄날. 배경에 한 번만 굽는다 ── */
+  (function () {
+    var key0 = X.nightKey, bake0 = X.nightBake;
+    X.nightKey = function () { var f = ftNow(); return (f && fxOn()) ? '|' + FT[f].p : key0(); };
+    X.nightBake = function (g, w, h, gyK) {
+      var f = ftNow(), lg, gy;
+      if (!f || !fxOn()) { bake0(g, w, h, gyK); return; }
+      if (!g || !(w > 0)) return;
+      gy = h * clamp(gyK || .84, .3, 1);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; g.globalAlpha = 1;
+      if (f === 'boreum') {
+        g.globalCompositeOperation = 'multiply';
+        lg = g.createLinearGradient(0, 0, 0, h); lg.addColorStop(0, '#39477F'); lg.addColorStop(gy / h * .6, '#6D79AE'); lg.addColorStop(gy / h, '#A9A6BE'); lg.addColorStop(1, '#B9B0BC');
+        g.fillStyle = lg; g.fillRect(0, 0, w, h);
+        g.globalCompositeOperation = 'source-over';
+        var i, sx, sy, q; for (i = 0; i < 34; i++) { sx = ((i * 137.5) % 100) / 100 * w; sy = ((i * 61.8) % 100) / 100 * gy * .46; q = (i % 4 ? .8 : 1.5) * w / 390; g.fillStyle = 'rgba(255,246,216,' + (.28 + (i % 5) * .1) + ')'; g.beginPath(); g.arc(sx, sy, q, 0, 6.2832); g.fill(); }
+        var mx = w * .60, my = gy * .42, mr = Math.min(w * .105, gy * .12);
+        g.globalCompositeOperation = 'lighter';
+        lg = g.createRadialGradient(mx, my, mr * .8, mx, my, mr * 5.2); lg.addColorStop(0, 'rgba(255,226,150,.42)'); lg.addColorStop(.3, 'rgba(240,200,130,.14)'); lg.addColorStop(1, 'rgba(200,180,140,0)'); g.fillStyle = lg; g.fillRect(0, 0, w, gy);
+        g.globalCompositeOperation = 'source-over';
+        lg = g.createRadialGradient(mx - mr * .3, my - mr * .3, mr * .1, mx, my, mr); lg.addColorStop(0, '#FFF9E2'); lg.addColorStop(.75, '#FBE9B4'); lg.addColorStop(1, '#EFCF86'); g.fillStyle = lg; g.beginPath(); g.arc(mx, my, mr, 0, 6.2832); g.fill();
+        g.fillStyle = 'rgba(206,174,110,.34)'; [[-.34, -.2, .24], [.12, -.42, .17], [.3, .08, .28], [-.16, .36, .2], [-.52, .22, .12], [.12, .62, .12]].forEach(function (c) { g.beginPath(); g.ellipse(mx + c[0] * mr, my + c[1] * mr, c[2] * mr * 1.15, c[2] * mr * .9, .4, 0, 6.2832); g.fill(); });
+      } else {
+        g.globalCompositeOperation = 'soft-light';
+        lg = g.createLinearGradient(0, 0, 0, h); lg.addColorStop(0, 'rgba(168,220,250,.62)'); lg.addColorStop(gy / h * .6, 'rgba(255,214,226,.70)'); lg.addColorStop(gy / h, 'rgba(255,232,214,.42)'); lg.addColorStop(1, 'rgba(255,226,220,.18)');
+        g.fillStyle = lg; g.fillRect(0, 0, w, h);
+        g.globalCompositeOperation = 'source-over';
+        lg = g.createLinearGradient(0, 0, 0, gy * .8); lg.addColorStop(0, 'rgba(140,200,238,.30)'); lg.addColorStop(.55, 'rgba(255,206,222,.26)'); lg.addColorStop(1, 'rgba(255,224,214,0)');
+        g.fillStyle = lg; g.fillRect(0, 0, w, gy * .8);
+      }
+      g.restore();
+    };
+  })();
+  /* 흩날리는 벚꽃잎 : 뒤 9장 · 앞 5장 (작은 그림 하나를 돌려 쓴다) */
+  var _ptS = null, FT_PT = [];
+  (function () { for (var i = 0; i < 14; i++) FT_PT.push({ x: (i * .381966) % 1, y: (i * .7548) % 1, s: .7 + (i * 7 % 5) * .13, v: .040 + (i * 3 % 4) * .009, ph: i * 1.7 }); })();
+  function petalSpr() {
+    if (_ptS) return _ptS;
+    var c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 40; c.height = 40; g.translate(20, 20);
+    g.beginPath(); g.moveTo(0, 15); g.bezierCurveTo(-13, 6, -13, -9, -5, -14); g.lineTo(0, -9); g.lineTo(5, -14); g.bezierCurveTo(13, -9, 13, 6, 0, 15); g.closePath();
+    var lg = g.createLinearGradient(0, -14, 0, 15); lg.addColorStop(0, '#FFE4EC'); lg.addColorStop(1, '#F59DB7'); g.fillStyle = lg; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#C96A89'; g.stroke();
+    _ptS = c; return c;
+  }
+  function ftDrawPetals(ctx, V, t, front) {
+    var low = false, im = petalSpr(), i, a = front ? 9 : 0, b = front ? 14 : 9; try { low = !!C().R.lowFx; } catch (e) {} if (low && front) return;
+    ctx.save();
+    for (i = a; i < b; i++) {
+      var p = FT_PT[i], y = ((p.y + t * p.v) % 1) * (V.GY + 20) - 10, x = ((p.x - t * p.v * .7 + 10) % 1) * (V.W + 40) - 20 + Math.sin(t * 1.1 + p.ph) * 14, z = (front ? 13 : 9) * p.s * clamp(V.S || 1, .7, 1.4), q = t * 1.3 + p.ph;
+      ctx.globalAlpha = (front ? .95 : .8) * clamp((V.GY + 10 - y) / 40, 0, 1);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(q); ctx.scale(1, .45 + .55 * Math.abs(Math.cos(q * .8))); ctx.drawImage(im, -z / 2, -z / 2, z, z); ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* ── 하루 한 번 부럼 깨기 ── */
+  function brGift(n) { var g = FT.boreum.gift; return g.big[n] || g.day; }
+  function brNut() {   /* 'no' 축제가 아님 · 'wait' 아직 날짜를 모름 · 'can' 깰 수 있음 · 'done' 오늘은 깼음 */
+    if (!ftOn('boreum')) return 'no';
+    var a = ftState('boreum'), d = ftToday(); if (!d) return 'wait'; dayFix(a, d);
+    return (a.day >= d || a.n >= FT.boreum.gift.days) ? 'done' : 'can';
+  }
+  function brCrack() {   /* 선물과 날짜를 한 번에 저장한 다음에 움직임을 보여 준다 → 중간에 꺼도 어긋나지 않는다 */
+    var s = S(); if (!s || brNut() !== 'can') return null;
+    var a = ftState('boreum'), n = a.n + 1, g = brGift(n);
+    a.day = ftToday(); a.n = n; a.seen = true; a.coins += g[1]; s.gems = (Number(s.gems) || 0) + g[0];
+    auSave(); auDot(); return { n: n, gem: g[0], coin: g[1], big: !!FT.boreum.gift.big[n] };
+  }
+  /* ── 낚시 : 하루 10번. 던지는 순간 횟수를 먼저 저장하고, 잡으면 바로 저장한다 ── */
+  function fsLeft() {
+    if (!ftOn('fishing')) return 0;
+    var a = ftState('fishing'), d = ftToday(); if (!d) return -1; dayFix(a, d);
+    return a.day >= d ? Math.max(0, FT.fishing.casts - a.n) : FT.fishing.casts;
+  }
+  var _fsNow = null;
+  function fsCast() {
+    if (!(fsLeft() > 0)) return null;
+    var a = ftState('fishing'), d = ftToday(), w = 0, i, q; if (a.day < d) { a.day = d; a.n = 0; }
+    a.n++; a.seen = true;
+    for (i = 0; i < FISH.length; i++) w += FISH[i].w;
+    q = Math.random() * w; for (i = 0; i < FISH.length - 1; i++) { q -= FISH[i].w; if (q < 0) break; }
+    _fsNow = FISH[i]; auSave(); auDot(); return { i: i, fish: FISH[i] };
+  }
+  function fsCatch() {
+    var f = _fsNow; _fsNow = null; if (!f || ftState('fishing') === _ftEmpty.fishing) return null;
+    var a = ftState('fishing'), isNew = !a.dex[f.id]; a.dex[f.id] = nat(a.dex[f.id]) + 1;
+    var pay = ftOn('fishing') ? FISH_PAY[f.r] : 0; a.coins += pay; auSave();
+    return { fish: f, pay: pay, isNew: isNew, n: a.dex[f.id] };
+  }
+
+  /* ── 태고 대장간 ── */
+  var FG = {
+    open: Date.parse('2027-02-20T00:00:00+09:00'), daily: 3, hits: 3, need: 2,   /* 금색 칸에 2번 이상 = 완벽 */
+    OP: {
+      atk: { n: '공격력', cap: 20, out: 'atkPct' }, skill: { n: '스킬 피해', cap: 20, out: 'skillPct' }, crit: { n: '치명타 피해', cap: 25, out: 'fgCrit' },
+      boss: { n: '보스 피해', cap: 20, out: 'bossPct' }, gold: { n: '골드', cap: 20, out: 'goldPct' }
+    },
+    first: ['atk', 'skill', 'crit'], sure: .5, big: 1.5, bigP: 50, bigPf: 60, swap: .35, swapKeep: .7, keepGem: 2, forgeGem: 3,
+    up: [[.25, 5, 90], [.5, 8, 70], [.75, 12, 50], [1.01, 16, 35]],              /* 채운 만큼 : 보석 · 성공 확률 */
+    MIS: [['forge', '첫 제련 끝내기'], ['gold', '금색 칸 맞히기'], ['op', '옵션 올리기']]
+  };
+  var _fgS = null, _fgA = null;
+  function half(v) { return Math.round(v * 2) / 2; }
+  function fgPast() { return !!(window.__TAGO_TEST__ && window.__FG_PREVIEW) || ftPast('boreum') || evPast(FG.open); }
+  function fgState() {
+    var s = S(), a, i; if (!s) return null; a = s.forge;
+    if (a && s === _fgS && a === _fgA) return a;
+    if (!a || typeof a !== 'object' || Array.isArray(a)) { if (!fgPast()) return null; a = s.forge = { day: '', ham: 0, mis: 0, gem: 0, hit: 0, pf: 0, n: 0, seen: false, ops: [], cards: '' }; }
+    a.day = cleanDay(a.day); a.ham = clamp(nat(a.ham), 0, 99); a.mis = nat(a.mis) & 7; a.gem = nat(a.gem); a.hit = clamp(nat(a.hit), 0, FG.hits - 1); a.pf = clamp(nat(a.pf), 0, FG.hits); a.n = nat(a.n); a.seen = !!a.seen;
+    if (typeof a.cards !== 'string') a.cards = '';
+    var old = (a.ops && typeof a.ops === 'object') ? a.ops : [], used = {}, ops = [];
+    for (i = 0; i < 3; i++) {
+      var o = old[i] || {}, k = (FG.OP[o.k] && !used[o.k]) ? o.k : ''; used[k] = 1;
+      ops.push({ k: k, v: k ? clamp(half(Number(o.v) || 0), 0, FG.OP[k].cap) : 0 });
+    }
+    ops.forEach(function (o) { if (!o.k) { o.k = Object.keys(FG.OP).filter(function (q) { return !ops.some(function (z) { return z.k === q; }); })[0]; } });
+    if (!old.length && !old[0]) FG.first.forEach(function (k, j) { ops[j].k = k; });
+    a.ops = ops; _fgS = s; _fgA = a; return a;
+  }
+  function fgBonus(out) { var a = fgState(), i; if (!a) return; for (i = 0; i < 3; i++) { var q = FG.OP[a.ops[i].k].out; out[q] = (Number(out[q]) || 0) + a.ops[i].v; } }
+  function fgRoll() {   /* 새 날이면 망치를 3개로 채우고 미션을 새로 연다 (모아 두기는 없다) */
+    if (!fgPast()) return false; var a = fgState(), d = ftToday(); if (!a || !d) return false; dayFix(a, d);
+    if (a.day >= d) return false;
+    a.day = d; a.ham = FG.daily; a.mis = 0; auSave(); fgBan(); return true;
+  }
+  function fgMis(a, i) { if (a.mis & (1 << i)) return 0; a.mis |= 1 << i; a.ham++; return 1; }
+  function fgCards(a, pf) {
+    var open = [0, 1, 2].filter(function (i) { return a.ops[i].v < FG.OP[a.ops[i].k].cap; }).sort(function () { return Math.random() - .5; }), c = [];
+    if (open.length) { c.push('s' + open[0]); c.push('b' + open[open.length > 1 ? 1 : 0]); }
+    if (!open.length || Math.random() < FG.swap) {
+      var i = Math.floor(Math.random() * 3), rest = Object.keys(FG.OP).filter(function (k) { return !a.ops.some(function (o) { return o.k === k; }); });
+      if (a.ops[i].v > 0) c.push('w' + i + rest[Math.floor(Math.random() * rest.length)]);
+    }
+    return (pf ? 'p' : 'n') + ',' + c.join(',');
+  }
+  function fgRead(a) {   /* 저장된 카드 글자 → 카드. 고르기 전에 껐다 켜도 같은 카드가 나온다 */
+    if (!a || !a.cards) return null; var q = a.cards.split(','), pf = q[0] === 'p', L = [];
+    q.slice(1).forEach(function (z) {
+      var i = Number(z[1]), o = a.ops[i], cap = o && FG.OP[o.k].cap, k = z.slice(2); if (!o) return;
+      if (z[0] === 's') L.push({ id: z, t: 'sure', i: i, k: o.k, from: o.v, to: Math.min(cap, o.v + FG.sure), p: 100 });
+      if (z[0] === 'b') L.push({ id: z, t: 'big', i: i, k: o.k, from: o.v, to: Math.min(cap, o.v + FG.big), p: pf ? FG.bigPf : FG.bigP });
+      if (z[0] === 'w' && FG.OP[k] && !a.ops.some(function (y) { return y.k === k; })) L.push({ id: z, t: 'swap', i: i, k: o.k, from: o.v, nk: k, to: Math.min(FG.OP[k].cap, half(o.v * FG.swapKeep)), p: 100 });
+    });
+    L.push({ id: 'keep', t: 'keep', gem: FG.keepGem, p: 100 });
+    return { pf: pf, list: L };
+  }
+  function fgHit(gold) {
+    var a = fgState(); if (!a || a.cards) return null; fgRoll(); if (a.ham < 1) return null;
+    a.ham--; a.hit++; a.seen = true; var r = { gold: !!gold, ham: 0, hit: a.hit, done: false, gem: 0, mis: [] };
+    if (gold) { a.pf++; a.gem++; r.gem = 1; if (fgMis(a, 1)) r.mis.push(1); }
+    if (a.hit >= FG.hits) {
+      r.done = true; r.pf = a.pf >= FG.need; a.hit = 0; a.pf = 0; a.n++; a.gem += FG.forgeGem; r.gem += FG.forgeGem; if (fgMis(a, 0)) r.mis.push(0);
+      a.cards = fgCards(a, r.pf);
+    }
+    r.ham = a.ham; auSave(); fgBan(); return r;
+  }
+  function fgPick(id) {
+    var a = fgState(), R = fgRead(a), c = R && R.list.filter(function (q) { return q.id === id; })[0]; if (!c) return null;
+    var r = { c: c, ok: Math.random() * 100 < c.p, mis: [] };
+    if (c.t === 'keep') a.gem += c.gem;
+    else if (c.t === 'swap') { a.ops[c.i] = { k: c.nk, v: c.to }; }
+    else if (r.ok) { a.ops[c.i].v = c.to; if (fgMis(a, 2)) r.mis.push(2); }
+    a.cards = ''; auSave(); fgBan(); return r;
+  }
+  function fgCost(o) { var q = o.v / FG.OP[o.k].cap, i; if (q >= 1) return null; for (i = 0; i < FG.up.length; i++) if (q < FG.up[i][0]) return { gem: FG.up[i][1], p: FG.up[i][2] }; return null; }
+  function fgUp(i) {
+    var a = fgState(), o = a && a.ops[i], c = o && fgCost(o); if (!c || a.cards || a.gem < c.gem) return null;
+    a.gem -= c.gem; var r = { ok: Math.random() * 100 < c.p, i: i, from: o.v, mis: [] };
+    if (r.ok) { o.v = Math.min(FG.OP[o.k].cap, o.v + .5); if (fgMis(a, 2)) r.mis.push(2); }
+    r.to = o.v; auSave(); fgBan(); return r;
+  }
+  function fgDot() { try { if (!fgPast()) return false; var a = fgState(); return !!a && (!a.seen || (a.day && a.ham >= FG.daily && !(a.mis & 1))); } catch (e) { return false; } }
+  function fgBanIn() {
+    var a = fgState(); if (!a) return '';
+    var tx = a.cards ? '<b>카드</b>를 고를 차례예요' : (a.seen ? a.ops.map(function (o) { return FG.OP[o.k].n.replace(' 피해', '') + ' <b>+' + o.v + '%</b>'; }).join(' ') : '망치로 두드려 <b>능력</b>을 올려요');
+    return '<span class="fgBanIc" aria-hidden="true"></span><span class="fgBanTx"><b>태고 대장간</b><em>' + tx + '</em></span><span class="fgBanSt' + (a.ham > 0 || a.cards ? ' rdy' : '') + '">' + (!a.seen ? 'NEW' : a.cards ? '고르기' : '망치 ' + a.ham) + '</span>';
+  }
+  function fgBan() { try { var b = document.querySelector('#panel .fgBan'); if (b) b.innerHTML = fgBanIn(); } catch (e) {} }
+  function fgBannerHTML() { if (!fgPast()) return ''; if (!ftReady()) ftNeed(); return '<button type="button" class="fgBan" data-xmact="fgOpen" aria-label="태고 대장간 열기">' + fgBanIn() + '</button>'; }
+
+  /* ── 큰 화면(호두 깨기 · 낚시 · 대장간) 열기 ── */
+  function ftWait(kind, bad) {
+    var w = $('ftWait'); if (!kind) { if (w) w.remove(); return; }
+    if (!w) {
+      w = document.createElement('div'); w.id = 'ftWait'; w.setAttribute('role', 'status'); w.innerHTML = '<div><b></b><button type="button">돌아가기</button></div>';
+      w.querySelector('button').addEventListener('click', function () { ftWait(''); }); document.body.appendChild(w);
+    }
+    w.className = 'is-' + kind; w.querySelector('b').textContent = bad ? '인터넷이 약해서 불러오지 못했어요' : (kind === 'nut' ? '호두를 고르는 중' : kind === 'fish' ? '낚싯대를 챙기는 중' : '화로에 불을 피우는 중');
+  }
+  X.festOpen = function (kind) {
+    var c = C(); if (!c || (c.D && c.D.on)) return false;
+    if (kind === 'forge' ? !fgPast() : kind === 'nut' ? !ftOn('boreum') : !ftPast('fishing')) return false;
+    auSfx('tap'); if (kind === 'forge') fgRoll();
+    var go = function () { XEV.open = false; try { c.closeSheet(); } catch (e) {} window.__FESTV__.open(kind); };
+    if (ftReady()) { go(); return true; }
+    ftWait(kind); ftNeed(function (ok) { if (!$('ftWait')) return; if (!ok) { ftWait(kind, true); return; } ftWait(''); go(); });
+    return true;
+  };
+
+  /* ── 축제 창 ── */
+  function ftLeftTxt(f) {
+    if (!ftOn(f)) return '축제 끝'; var n = evNow(), d = FT[f].end - n; if (d <= 0 || n < FT[f].start) return '미리보기';
+    var day = Math.floor(d / 864e5), hr = Math.floor(d % 864e5 / 36e5), mn = Math.max(1, Math.floor(d % 36e5 / 6e4)); return day > 0 ? day + '일 남음' : (hr > 0 ? hr + '시간 남음' : mn + '분 남음');
+  }
+  var FT_C = '<i class="ftC" aria-hidden="true"></i>';
+  function ftBtn(f, it, a, wide) {
+    var own = !!a.own[it.id], cnt = nat(a.buy[it.id]);
+    if (own) return '<button type="button" class="ftBtn is-alt' + (a.eq[it.kind] ? ' is-on' : '') + '" data-xmact="ftToggle" data-id="' + it.id + '" aria-label="' + it.n + (a.eq[it.kind] ? ' 벗기' : ' 착용하기') + '">' + (a.eq[it.kind] ? '벗기' : '착용하기') + '</button>';
+    if (it.lim > 0 && cnt >= it.lim) return '<span class="ftBtn is-end">교환 끝</span>';
+    if (!ftOn(f)) return '<span class="ftBtn is-end">축제 끝</span>';
+    return '<button type="button" class="ftBtn' + (a.coins < it.cost ? ' is-no' : '') + '" data-xmact="ftBuy" data-id="' + it.id + '" aria-label="' + it.n + ', ' + FT[f].coin + ' ' + comma(it.cost) + '개로 교환">' + FT_C + '<b>' + comma(it.cost) + '</b>' + (wide ? '<span>교환</span>' : '') + '</button>';
+  }
+  function ftCard(f, it, a, big) {
+    var own = !!a.own[it.id], on = own && a.eq[it.kind];
+    return '<div class="ftCard' + (big ? ' is-big' : '') + '" data-id="' + it.id + '"><div class="ftPic"><i class="ftP-' + it.pic + '"></i></div>' +
+      '<div class="ftTx"><em>' + (big ? '대표 스킨' : it.tag) + '</em><b>' + it.n + '</b><span>' + it.d + '</span>' + (big ? ftBtn(f, it, a, true) : '') + '</div>' + (big ? '' : ftBtn(f, it, a, true)) +
+      (own ? '<u class="ftState' + (on ? ' is-on' : '') + '">' + (on ? '착용 중' : '보유') + '</u>' : '') + '</div>';
+  }
+  function ftPlayHTML(f, a) {
+    var h = '', i;
+    if (f === 'boreum') {
+      var st = brNut(), G = FT.boreum.gift, n = a.n, g = brGift(Math.min(G.days, n + 1)), dots = '';
+      for (i = 1; i <= G.days; i++) dots += '<span class="ftSt' + (G.big[i] ? ' is-big' : '') + (i <= n ? ' is-done' : (i === n + 1 && st === 'can' ? ' is-now' : '')) + '">' + (G.big[i] ? '<i class="ftPch"></i>' : '<i class="ftC"></i>') + '<u>' + (i <= n ? '✓' : i) + '</u></span>';
+      h = '<div class="ftPlay"><div class="ftPlayT"><b>하루 한 번 부럼 깨기</b><em>' + (n ? '지금까지 ' + n + '번' : '7번째는 큰 선물') + '</em></div><div class="ftSts" role="img" aria-label="' + G.days + '번 중 ' + n + '번 깼어요">' + dots + '</div>';
+      if (st === 'can') h += '<button type="button" class="ftBtn is-main" data-xmact="ftNut">호두 깨러 가기</button><p class="ftGet">오늘 선물 <b>💎 ' + comma(g[0]) + '</b><b>' + FT_C + comma(g[1]) + '</b></p>';
+      else if (st === 'wait') h += '<span class="ftBtn is-main is-rest">날짜를 확인하는 중…</span><p class="ftGet">인터넷에 연결되면 깰 수 있어요</p>';
+      else h += '<span class="ftBtn is-main is-rest">' + (n >= G.days ? '부럼을 모두 깼어요' : '오늘은 깼어요') + '</span><p class="ftGet">' + (n >= G.days ? '한 해 동안 건강하세요!' : '내일 또 깰 수 있어요') + '</p>';
+      return h + '</div>';
+    }
+    var left = fsLeft(), got = FISH.filter(function (q) { return a.dex && a.dex[q.id]; }).length, on = ftOn(f);
+    return '<div class="ftPlay is-row"><i class="ftPlayIc"></i><div class="ftPlayTx"><b>' + (on ? (left > 0 ? '오늘 ' + left + '번 던질 수 있어요' : left < 0 ? '날짜를 확인하는 중…' : '오늘 낚시는 끝났어요') : '물고기 도감') + '</b><span>도감 ' + got + ' / ' + FISH.length + (on ? ' · 귀할수록 힘이 세요' : '') + '</span></div>' +
+      '<button type="button" class="ftBtn is-main' + (on && left > 0 ? '' : ' is-calm') + '" data-xmact="ftFish">' + (on && left > 0 ? '낚시하러 가기' : '도감 보기') + '</button></div>';
+  }
+  function ftHTML(f) {
+    var F = FT[f], a = ftState(f), on = ftOn(f), skins = '', goods = '';
+    F.shop.forEach(function (it, i) {
+      if (it.pic) { skins += ftCard(f, it, a, i === 0); return; }
+      var left = it.lim > 0 ? Math.max(0, it.lim - nat(a.buy[it.id])) : -1;
+      goods += '<div class="ftRow" data-id="' + it.id + '"><div class="ftRowIc">' + shopIconHTML(it) + '</div><div class="ftRowTx"><b>' + it.n + '</b><span>' + it.d + (left >= 0 ? ' · <em>' + left + '번 남음</em>' : '') + '</span></div>' + ftBtn(f, it, a, false) + '</div>';
+    });
+    return '<div class="ftEv ft-' + F.p + '" data-ft="' + f + '"><div class="ftBan" role="img" aria-label="' + F.ban + '"><span class="ftLeft">' + ftLeftTxt(f) + '</span></div>' +
+      (on ? '' : '<div class="ftEnd">' + F.overTx + '</div>') + (on || f === 'fishing' ? ftPlayHTML(f, a) : '') +
+      (on ? '<div class="ftWal"><div class="ftWalN">' + FT_C + '<div><em>내 ' + F.coin + '</em><b id="ftCoin">' + comma(a.coins) + '</b></div></div><div class="ftHow"><span>몬스터 사냥 <b>10% 확률로 1개</b></span><span>보스 처치 <b>10% 확률로 10개</b></span><span>자리 비움 <b>1시간에 60개</b></span></div></div>' : '') +
+      '<div class="ftSec"><b>한정 스킨</b>' + (on ? '<em>한 번씩만 교환할 수 있어요</em>' : '') + '</div><div class="ftGrid">' + skins + '</div>' +
+      (on ? '<div class="ftSec"><b>성장 재료</b></div><div class="ftList">' + goods + '</div><p class="ftNote">' + F.endTx + '</p>' : '') + '</div>';
+  }
+  function ftRender() { var bo = $('bsBody'), e = bo && bo.querySelector('.ftEv'); if (!e) return; var st = bo.scrollTop || 0; bo.innerHTML = ftHTML(e.getAttribute('data-ft')); try { bo.scrollTop = st; } catch (x) {} }
+  X.openFest = function (f) {
+    f = f || ftLast(); if (!FT[f] || !ftPast(f)) { X.openEvent(); return; }
+    var c = C(), wrap = $('bsWrap'); if (!c || !wrap) return; ftNeed();
+    try { c.openSheet(FT[f].title, ftHTML(f)); } catch (e) { wrap.hidden = false; }
+    wrap.classList.remove('xmSheetRune', 'xmSheetEv', 'xmSheetNy', 'xmSheetAu', 'xmSheetSl', 'xmSheetBr', 'xmSheetFs'); wrap.classList.add('xmSheetFt', f === 'boreum' ? 'xmSheetBr' : 'xmSheetFs');
+    try { $('bsBody').scrollTop = 0; } catch (e) {}
+    XEV.open = true; RU.isOpen = false; evPopHide(); ensureEvPop();
+    var a = ftState(f); if (a !== _ftEmpty[f] && !a.seen) { a.seen = true; auDot(); try { c.save(); } catch (e) {} }
+  };
+  X.ftBuy = function (id) {
+    var f = ftNow(), s = S(), it = f && ftItem(f, id); if (!it || !s) { if (!f) evPop('축제가 끝나 교환할 수 없어요', 1.8); return false; }
+    var a = ftState(f), cnt = nat(a.buy[id]), r = null;
+    if (a.own[id] || (it.lim > 0 && cnt >= it.lim)) { evPop('교환 횟수를 모두 썼어요', 1.6); return false; }
+    if (a.coins < it.cost) { evPop(FT[f].coin + FT[f].coinJo + ' <b>' + comma(it.cost - a.coins) + '개</b> 모자라요', 1.8); auSfx('tap'); return false; }
+    try {
+      if (it.pic) { a.own[id] = true; a.eq[it.kind] = true; ftTake(f, it.kind); r = { t: '<b>' + it.n + '</b>' + it.jo + ' 얻고 바로 착용했어요!' + auCampHint(it), d: auCampHint(it) ? 3 : 1.8 }; }
+      else r = auGrant(it, a, s);
+    } catch (e) { r = null; }
+    if (!r || r.no) { evPop(r && r.no ? r.no : '잠시 뒤에 다시 해 주세요. ' + FT[f].coin + '은 그대로예요.'.replace('은', f === 'boreum' ? '는' : '은'), 2); return false; }
+    a.coins -= it.cost; a.buy[id] = cnt + 1; auSave(); ftRender(); auSfx('coin'); evPop(r.t, r.d || 1.8); return true;
+  };
+  X.ftToggle = function (id) {
+    var on = ftApplyToggle(id); if (on === null) return false; var it = ftItem(ftOf(id), id);
+    ftRender(); auSfx('tap'); evPop('<b>' + it.n + '</b>' + it.jo + (on ? ' 착용했어요' + auCampHint(it) : ' 벗었어요'), on && auCampHint(it) ? 2.8 : 1.4); return true;
+  };
+  /* 빨간 점 : 축제를 아직 안 열어 봤거나, 오늘 부럼 · 낚시가 그대로 남아 있을 때 */
+  (function () { var r0 = X.eventReadyN; X.eventReadyN = function () { var f = ftNow(); if (!f) return r0(); return (!ftState(f).seen || (f === 'boreum' ? brNut() === 'can' : fsLeft() === FT.fishing.casts)) ? 1 : 0; }; })();
+  var _ftDaySeen = '';
+  function ftDayTick() {   /* 자정이 지나거나 진짜 시각을 막 확인했을 때 */
+    var d = ftToday() + ftNow(); if (d === _ftDaySeen) return; _ftDaySeen = d;
+    if (ftNow()) { auDot(); if (XEV.open) ftRender(); }
+    if (fgRoll()) { try { C().buildPanel(); } catch (e) {} }
+    var v = window.__FESTV__; if (v && v.shown) try { v.on('day'); } catch (e) {}
+  }
+  window.__FEST__ = {
+    FT: FT, FISH: FISH, PAY: FISH_PAY, FG: FG, art: ftArt, state: ftState, isOn: ftOn, past: ftPast, now: ftNow, today: ftToday, add: ftAdd,
+    nut: { state: brNut, gift: brGift, crack: brCrack }, fish: { left: fsLeft, cast: fsCast, get: fsCatch },
+    forge: { past: fgPast, state: fgState, roll: fgRoll, hit: fgHit, read: fgRead, pick: fgPick, cost: fgCost, up: fgUp },
+    open: X.festOpen, sheet: X.openFest, wear: ftWear, dot: fgDot, bannerHTML: fgBannerHTML, need: ftNeed,
+    busy: function () { return !!($('ftWait') || (window.__FESTV__ && window.__FESTV__.shown)); },
+    covered: function () { return !!(window.__FESTV__ && window.__FESTV__.cover); },
+    close: function () { var v = window.__FESTV__; if (v && v.shown) v.close(); },
+    back: function () { if ($('ftWait')) { ftWait(''); return true; } var v = window.__FESTV__; if (v && v.shown) { v.back(); return true; } return false; }
+  };
+
+  /* ══════════════════════════════════════════════════════════════════
      클릭 위임 · rAF 루프 · 초기화
      ══════════════════════════════════════════════════════════════════ */
   function onDocClick(e) {
@@ -5867,6 +6341,11 @@
     else if (act === 'slBow') { X.slBow(); }
     else if (act === 'slBuy') { X.slBuy(el.getAttribute('data-id')); }
     else if (act === 'slToggle') { X.slToggle(el.getAttribute('data-id')); }
+    else if (act === 'ftBuy') { X.ftBuy(el.getAttribute('data-id')); }
+    else if (act === 'ftToggle') { X.ftToggle(el.getAttribute('data-id')); }
+    else if (act === 'ftNut') { X.festOpen('nut'); }
+    else if (act === 'ftFish') { X.festOpen('fish'); }
+    else if (act === 'fgOpen') { X.festOpen('forge'); }
     else if (act === 'slPet') { auSfx('tap'); try { window.__MINIPET__.open(); } catch (e) {} }
     else if (act === 'auPet') { auSfx('tap'); try { window.__MINIPET__.open(); } catch (e) {} }
     else if (act === 'openRune') { X.openRuneSheet('gacha'); }
@@ -5878,6 +6357,8 @@
     else if (act === 'runeClose') { RU.isOpen = false; try { C().closeSheet(); } catch (e) {} }
     else if (act === 'skinToggle') { X.skinToggle(el.getAttribute('data-id')); }
     else if (act === 'skinGoShop') { X.skinGoShop(el.getAttribute('data-id')); }
+    else if (act === 'skinTab') { X.skinTab(el.getAttribute('data-id')); }
+    else if (act === 'skinInfo') { X.skinInfo(el.getAttribute('data-id')); }
     else if (act === 'skinClose') { X.closeSkinSheet(); }
     else if (act === 'equipId') { X.equipRune(el.getAttribute('data-id')); }
     else if (act === 'unequipId') { X.unequipRune(el.getAttribute('data-id')); }
@@ -5889,7 +6370,7 @@
     var t = T();
     /* 📅 자정이 지나면 켜 둔 화면에서도 이벤트가 저절로 바뀐다 (1초에 한 번만 확인) */
     var _en = window.__TAGO_TIME__ ? window.__TAGO_TIME__.n() : 0;   /* 진짜 시각을 막 확인했으면 기다리지 않고 바로 본다 */
-    if (t - _evChkT > 1 || _en !== _evN) { _evChkT = t; _evN = _en; if (_evNow && evMode() !== _evNow) { try { applyEvTheme(); nyPreload(); auPreload(); slPreload(); C().recalc(); if (XEV.open) { X.openEvent(); } } catch (e) {} } slDayTick(); }
+    if (t - _evChkT > 1 || _en !== _evN) { _evChkT = t; _evN = _en; if (_evNow && evMode() !== _evNow) { try { applyEvTheme(); nyPreload(); auPreload(); slPreload(); ftPreload(); C().recalc(); if (XEV.open) { X.openEvent(); } } catch (e) {} } slDayTick(); ftDayTick(); }
     /* v16.13.2 최적화 : 전구 opacity 갱신을 100ms(10fps) 스로틀 — WebView 스타일/렌더 부하 절감, data-ph 조회도 1회만 */
     if (t - _lastBulbT >= 0.1) {
       _lastBulbT = t;
@@ -5940,6 +6421,7 @@
     try { nyPreload(); } catch (e) {}
     try { auPreload(); } catch (e) {}
     try { slPreload(); } catch (e) {}
+    try { ftPreload(); } catch (e) {}
     try { applyEvTheme(); } catch (e) {}   /* 🧧 v16.13.15 : 저장된 S.evMode 에 맞춰 상·하단 바 테마·이벤트 버튼 적용 */
     document.addEventListener('click', onDocClick, false);
     try { skinEnsure(); } catch (e) {}   /* v16.13.5 : 펫 버튼 아래 🎭 스킨 버튼 생성 */
