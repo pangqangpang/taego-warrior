@@ -3542,12 +3542,12 @@
     else if (ftCampActive()) { try { slDrawCamp(ctx, V, t, ftImg(FT[ftWear('camp')].p + '_camp')); } catch (e) {} }
     else if (slCampActive()) { try { slDrawCamp(ctx, V, t); } catch (e) {} }
   };
-  /* v16.21.0 : 캠프 크기와 자리. 포탑 왼쪽 틈에 욱여넣지 않고 포탑 · 전사 뒤쪽 땅에 크게 세운다.
+  /* v16.21.0 : 캠프 크기와 자리. 포탑 왼쪽 틈에 욱여넣지 않고 포탑 뒤쪽 땅에 세운다. 전사 몸을 가리지 않는 크기까지만 키운다.
      창을 열어 하늘이 좁은데 하늘 스킨까지 있으면 서로 겹치지 않을 만큼만 키운다 */
   function campBox(V, asp) {
     var sc = V.S || 1, low = V.GY - 150 * sc - ((V.BT || 0) + 3) < 46, sky = false;
     try { sky = low && (sdActive() || skyDragonActive() || auSkyActive() || slSkyActive() || !!ftWear('sky')); } catch (e) {}
-    var w = Math.max(40 * sc, Math.min((sky ? 98 : 150) * sc, V.PX - 30 * sc - 3));
+    var w = Math.max(40 * sc, Math.min((sky ? 84 : 112) * sc, (V.PX - 30 * sc - 3) * .77));
     return { w: w, h: w * asp, cx: Math.max(w * .5 + 2, V.PX - 158 * sc), by: V.GY - 9 * sc };
   }
   X.campBox = campBox;
@@ -5858,7 +5858,7 @@
        S.forge   = { day, ham:망치, mis:오늘 미션 표시, gem:대장간 보석, hit:두드린 횟수, pf:금색 횟수, n:제련 횟수, seen, ops:[{k,v}×3], cards:고르는 중인 카드 }
      · 화면(호두 깨기 · 낚시 · 대장간)과 그림은 fest_live.js 를 필요할 때만 불러온다
      ══════════════════════════════════════════════════════════════════ */
-  var FT_SRC = 'fest_live.js?v=162104';
+  var FT_SRC = 'fest_live.js?v=162105';
   var FT_ART = {}, FT_ORDER = ['boreum', 'fishing'];
   function ftArt(k) { var m = window.__FESTART__; return (m && m[k]) || 'art/' + k + '.webp'; }   /* 미니앱에서는 그림이 fest_live.js 안에 들어 있다 */
   var FT = {
@@ -6124,7 +6124,7 @@
   var FG = {
     open: Date.parse('2027-02-20T00:00:00+09:00'), daily: 3, hits: 3, need: 2,   /* 금색 칸에 2번 이상 = 완벽 */
     OP: {
-      atk: { n: '공격력', cap: 20, out: 'atkPct' }, skill: { n: '스킬 피해', cap: 20, out: 'skillPct' }, crit: { n: '치명타 피해', cap: 25, out: 'critDmgPct' },
+      atk: { n: '공격력', cap: 20, out: 'atkPct' }, skill: { n: '스킬 피해', cap: 20, out: 'skillPct' }, crit: { n: '치명타 피해', cap: 25, out: 'fgCrit' },
       boss: { n: '보스 피해', cap: 20, out: 'bossPct' }, gold: { n: '골드', cap: 20, out: 'goldPct' }
     },
     first: ['atk', 'skill', 'crit'], sure: .5, big: 1.5, bigP: 50, bigPf: 60, swap: .35, swapKeep: .7, keepGem: 2, forgeGem: 3,
@@ -6149,7 +6149,7 @@
     if (!old.length && !old[0]) FG.first.forEach(function (k, j) { ops[j].k = k; });
     a.ops = ops; _fgS = s; _fgA = a; return a;
   }
-  function fgBonus(out) { var a = fgState(), i; if (!a) return; for (i = 0; i < 3; i++) out[FG.OP[a.ops[i].k].out] += a.ops[i].v; }
+  function fgBonus(out) { var a = fgState(), i; if (!a) return; for (i = 0; i < 3; i++) { var q = FG.OP[a.ops[i].k].out; out[q] = (Number(out[q]) || 0) + a.ops[i].v; } }
   function fgRoll() {   /* 새 날이면 망치를 3개로 채우고 미션을 새로 연다 (모아 두기는 없다) */
     if (!fgPast()) return false; var a = fgState(), d = ftToday(); if (!a || !d) return false; dayFix(a, d);
     if (a.day >= d) return false;

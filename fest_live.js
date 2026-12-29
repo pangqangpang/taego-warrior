@@ -345,7 +345,7 @@ const forge = {
   art: [], sheet: '',
   open() {
     this.art0 = '@w' + String(clamp(C.tierOf ? C.tierOf(C.S.weapon.eq) || 1 : 1, 1, 52)).padStart(2, '0'); load([this.art0, '@bg_volcano', 'forge_set']); this.hot = null; this.fin = -1; this.stop = 0; this.fl = 0; this.zm = 0;
-    this.run = false; this.p = 0; this.hitT = 9; this.heat = 0; this.heroOk = false; this.zc = .5; this.lockT = 0; this.emb = 0; this.goldHit = false;
+    this.run = false; this.picked = false; this.dr = 1; this.p = 0; this.hitT = 9; this.heat = 0; this.heroOk = false; this.zc = .5; this.lockT = 0; this.emb = 0; this.goldHit = false;
     app.innerHTML = `<canvas id="fvC"></canvas>` + head('태고 대장간', '<div class="fvChip"><i class="gem"></i><b></b></div>') + `<div class="fgS"><div class="fvSay"></div></div><div class="fgL"><div class="fgBar idle"><div class="fgZ"></div><div class="fgN"></div></div><div class="fgK"></div><button type="button" class="fvGo" data-a="go"></button><div class="fgO"></div><div class="fgM"></div></div>`;
     this.zone(); this.ui(); const s = K.forge.state(); if (!s.seen) { s.seen = true; C.save(); } if (s.cards) this.cards();
   },
@@ -353,7 +353,7 @@ const forge = {
   ui(fx) {
     const s = K.forge.state(), b = q('.fvGo'); chipN(s.gem); this.heat0 = s.cards ? 1 : (s.hit + (this.run ? .5 : 0)) / 3;
     q('.fgK').innerHTML = `<span>망치 <b>${s.ham}개</b></span><span>${[0, 1, 2].map(i => `<i class="${i < s.hit ? (i < s.pf ? 'g' : 'o') : ''}"></i>`).join('')} ${s.hit} / 3번</span>`;
-    b.className = 'fvGo' + (s.ham < 1 ? ' rest' : this.run ? ' hit' : ''); b.textContent = s.ham < 1 ? '내일 망치 3개를 줘요' : this.run ? '금색일 때 누르기!' : '두드리기';
+    b.className = 'fvGo' + (s.ham < 1 ? ' rest' : this.run ? ' hit' : ''); b.textContent = s.ham < 1 ? (K.today() ? '내일 망치 3개를 줘요' : '인터넷에 연결되면 망치를 줘요') : this.run ? '금색일 때 누르기!' : '두드리기';
     q('.fgO').innerHTML = s.ops.map((o, i) => { const c = K.forge.cost(o), cap = K.FG.OP[o.k].cap; return `<div class="fgR${fx && fx.i === i ? (fx.ok ? ' up' : ' bad') : ''}"><div class="t">${oic(o.k)}<span>${OPN(o.k)}</span></div><b class="v">${pc(o.v)}</b><div class="m"><i style="transform:scaleX(${o.v / cap})"></i></div>${c ? `<button type="button" data-a="up" data-i="${i}" class="${s.gem < c.gem ? 'no' : ''}" aria-label="${OPN(o.k)} 올리기, 보석 ${c.gem}개, 성공 ${c.p}퍼센트"><em>올리기 ${gem}${c.gem}</em><small>성공 ${c.p}%</small></button>` : '<div class="max">끝까지<br>올렸어요</div>'}</div>`; }).join('');
     q('.fgM').innerHTML = K.FG.MIS.map((m, i) => { const ok = s.mis & (1 << i); return `<div class="${ok ? 'ok' : ''}">${m[1]}<b>${ok ? '받았어요' : '망치 +1'}</b></div>`; }).join('');
   },
