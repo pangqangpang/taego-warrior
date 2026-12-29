@@ -4670,6 +4670,12 @@
   /* 🌰🌸 보름달 전사 · 벚꽃 낚시꾼 전사 : 주먹 자리가 설빔 전사와 같다 (그림에서 확인) · 그림이 준비되기 전에는 기본 전사를 그대로 보여 준다 */
   function ftPicOk(k) { var im = ftImg(k); return !!(im && im.complete && im.naturalWidth); }
   function ftHeroOk() { var f = ftWear('hero'); return !!f && ftPicOk(FT[f].p + '_hero_s0'); }
+  /* 🔨 대장간 화면용 : 지금 입은 전사 스킨의 컷 그림과 주먹 자리 (스킨이 없으면 null → 기본 전사) */
+  X.heroCut = function (n) {
+    var ft = ftHeroOk() ? ftWear('hero') : '', sl = !!ft || slHeroActive(), au = !sl && auHeroActive(); if (!sl && !au && !nyHeroActive()) return null;
+    var im = ft ? ftImg(FT[ft].p + '_hero_s' + n) : artImg((sl ? SLH_KEYS : au ? AUH_KEYS : NYH_ART_KEYS)[n], (sl ? ART_SL.hero : au ? ART_AU.hero : ART_NY_HERO_V2)[n]);
+    return { im: im, x: (sl ? SLH_CUT_GX : au ? AUH_CUT_GX : NYH_CUT_GX)[n], y: (sl ? SLH_CUT_GY : au ? AUH_CUT_GY : NYH_CUT_GY)[n], w: NYH_W, h: NYH_H, dy: (sl || au) ? 1.6 : 3.3 };
+  };
   var _nyhLast = null;                                  /* 검증용 : 마지막 drawHanbokHero 상태 */
   function nyhCutOf(sp) {
     if (sp < NYH_SW_CUT_T[1]) return 0;
@@ -5857,7 +5863,7 @@
        S.forge   = { day, ham:망치, mis:오늘 미션 표시, gem:대장간 보석, hit:두드린 횟수, pf:금색 횟수, n:제련 횟수, seen, ops:[{k,v}×3], cards:고르는 중인 카드 }
      · 화면(호두 깨기 · 낚시 · 대장간)과 그림은 fest_live.js 를 필요할 때만 불러온다
      ══════════════════════════════════════════════════════════════════ */
-  var FT_SRC = 'fest_live.js?v=162100';
+  var FT_SRC = 'fest_live.js?v=162101';
   var FT_ART = {}, FT_ORDER = ['boreum', 'fishing'];
   function ftArt(k) { var m = window.__FESTART__; return (m && m[k]) || 'art/' + k + '.webp'; }   /* 미니앱에서는 그림이 fest_live.js 안에 들어 있다 */
   var FT = {

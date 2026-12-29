@@ -3908,7 +3908,7 @@ html body .tkChip.key .tv{color:#FFD9A0;margin-left:5px}
 @media (prefers-reduced-motion:reduce){#panel .skCard::after,#panel .skCard.maxed .gradeTag{animation:none}}
 body.perf-lite #panel .skCard::after{animation:none;display:none}
 </style>
-<link rel="stylesheet" href="xmas_live.css?v=162100">
+<link rel="stylesheet" href="xmas_live.css?v=162101">
 <style id="v161216-clean">
 /* v16.12.16 : 전투 화면을 가리는 배너·토스트·레벨업 팝업을 컴팩트·반투명·짧게 정리 */
 #arena #toast{top:15.5%;font:700 13px Pretendard,sans-serif;opacity:.94;text-shadow:0 1px 6px rgba(0,0,0,.85),0 0 12px rgba(255,150,60,.35)}
@@ -6105,7 +6105,7 @@ function yutSync(cb){
     x.send();
   }catch(e){ miss(); }
 }
-function yutOn(){ if(window.__TAGO_TEST__) return true; const t=yutNow()||Date.now(); return t>=YUT.open && t<=YUT.end; }
+function yutOn(){ if(window.__TAGO_TEST__) return !/^(boreum|fishing)$/.test(window.__NY_PREVIEW||''); const t=yutNow()||Date.now(); return t>=YUT.open && t<=YUT.end; }
 /* 저장 칸 : 값이 이상하면 그 부분만 안전한 값으로 고친다. 신년제 전에는 만들지 않는다 */
 let _yutRef=null;
 function yutSt(){
@@ -28974,6 +28974,7 @@ if(typeof window!=='undefined'){
     wcardHTML:wcardHTML, tickChipHTML:tickChipHTML, curHeroSplit:curHeroSplit, holdRefreshRow:holdRefreshRow, HOLD:HOLD,
     armXf:armXf, HERO_ARM:HERO_ARM, WGRIP:WGRIP, tickIcon:tickIcon, tickLabel:tickLabel, sweepDungeon:sweepDungeon, closeDungeon:closeDungeon, tickState:tickState, tickUse:tickUse,
     /* v16.5.6 : 검증용 — 티켓 한도 폐지 확인 */ tickAdd:tickAdd, tickCount:tickCount, claimSupply:claimSupply, renderDungeonInfo:renderDungeonInfo,
+    /* v16.21.0 : 대장간 화면에서 내 전사가 망치를 든다 (읽기 전용) */ heroCuts:function(){ const c=S.reborn.n||0, im=swStrip(c); return im?{im:im, s:SW_S[c]||.6, off:(SW_OFFC[c]&&SW_OFFC[c][0])||0, p:SW_POSE[c], fw:SW_FW, fh:SW_FH, foot:SW_FOOT}:null; },
     swingDur:swingDur, eSpd:eSpd, eAtk:eAtk, bossMul:bossMul, buildState:buildState, buildBonus:buildBonus, BUILDS:BUILDS, ACC_EFF:ACC_EFF, heroPose:heroPose,
     weaponCP:weaponCP, weaponOwnBonus:weaponOwnBonus, weaponMulOf:weaponMulOf, weaponOf:weaponOf, tierOf:tierOf,
     pullWeapon:pullWeapon, pullAcc:pullAcc, pullRelic:pullRelic, summonWeapons:summonWeapons, summonAcc:summonAcc, summonRelics:summonRelics,
@@ -31425,6 +31426,6 @@ body.yt-on>#toast{display:none}
 @keyframes yutBob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-8px) rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){#yutWait i{animation:none}}
 </style>
-<script src="xmas_live.js?v=162100"></script>
+<script src="xmas_live.js?v=162101"></script>
 </body>
 </html>
