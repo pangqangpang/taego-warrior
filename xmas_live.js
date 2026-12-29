@@ -3542,13 +3542,20 @@
     else if (ftCampActive()) { try { slDrawCamp(ctx, V, t, ftImg(FT[ftWear('camp')].p + '_camp')); } catch (e) {} }
     else if (slCampActive()) { try { slDrawCamp(ctx, V, t); } catch (e) {} }
   };
+  /* v16.21.0 : 캠프 크기와 자리. 포탑 왼쪽 틈에 욱여넣지 않고 포탑 · 전사 뒤쪽 땅에 크게 세운다.
+     창을 열어 하늘이 좁은데 하늘 스킨까지 있으면 서로 겹치지 않을 만큼만 키운다 */
+  function campBox(V, asp) {
+    var sc = V.S || 1, low = V.GY - 150 * sc - ((V.BT || 0) + 3) < 46, sky = false;
+    try { sky = low && (sdActive() || skyDragonActive() || auSkyActive() || slSkyActive() || !!ftWear('sky')); } catch (e) {}
+    var w = Math.max(40 * sc, Math.min((sky ? 98 : 150) * sc, V.PX - 30 * sc - 3));
+    return { w: w, h: w * asp, cx: Math.max(w * .5 + 2, V.PX - 158 * sc), by: V.GY - 9 * sc };
+  }
+  X.campBox = campBox;
   function xmDrawCamp(ctx, V, t) {
     var im = artImg('camp', ART_CAMP);
     if (!(im && im.complete && (im.naturalWidth || im.width))) return;
     var sc = V.S || 1;
-    var wPx = 72 * sc, hPx = wPx * 375 / 420;
-    var cx = Math.max(wPx * 0.5 + 2, V.PX - 158 * sc);
-    var by = V.GY + 1 * sc;                       /* 오두막 바닥(눈 더미) */
+    var B = campBox(V, 375 / 420), wPx = B.w, hPx = B.h, cx = B.cx, by = B.by;   /* 오두막 바닥(눈 더미) */
     ctx.save();
     /* 바닥 그림자 */
     ctx.fillStyle = 'rgba(0,0,0,.30)';
@@ -4787,13 +4794,7 @@
     var im = artImg('nycamp', ART_NY_CAMP);
     if (!(im && im.complete && (im.naturalWidth || im.width))) return;
     var sc = V.S || 1;
-    /* v16.13.18 : 104 → 84 — 등롱 포탑과 맑은 여백(8~11px) 확보.
-       화면이 넓어(태블릿) 왼쪽 공간이 좁으면 등롱 포탑 왼쪽에서 8px 띄운 폭으로 줄여 겹침을 막는다 */
-    var _th = RT_SPR_NY.hU * sc, _tw = _th * RT_SPR_NY.w / RT_SPR_NY.h;
-    var _nyTurL = rtPos(V).x - RT_SPR_NY.baseCx * _tw;
-    var wPx = Math.max(40 * sc, Math.min(84 * sc, _nyTurL - 8)), hPx = wPx * 341 / 420;
-    var cx = Math.max(wPx * 0.5, V.PX - 158 * sc);   /* v16.13.18 : 좌측 여백 2 → 0 (왼쪽으로 살짝 이동) */
-    var by = V.GY + 1 * sc;
+    var B = campBox(V, 341 / 420), wPx = B.w, hPx = B.h, cx = B.cx, by = B.by;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.30)';
     ctx.beginPath(); ctx.ellipse(cx, by - 2 * sc, wPx * 0.50, 5.4 * sc, 0, 0, 6.2832); ctx.fill();
@@ -5292,8 +5293,7 @@
   function auDrawCamp(ctx, V, t) {
     var im = artImg('aucamp', ART_AU.camp);
     if (!(im.complete && im.naturalWidth)) return;
-    var sc = V.S || 1, tw = RT_SPR_AU.hU * sc * RT_SPR_AU.w / RT_SPR_AU.h, tl = rtPos(V).x - RT_SPR_AU.baseCx * tw;
-    var w = Math.max(40 * sc, Math.min(84 * sc, tl - 8)), h = w * 341 / 420, cx = Math.max(w * .5, V.PX - 158 * sc), by = V.GY + 1 * sc;
+    var sc = V.S || 1, B = campBox(V, 341 / 420), w = B.w, h = B.h, cx = B.cx, by = B.by;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(cx, by - 2 * sc, w * .5, 5.4 * sc, 0, 0, 6.2832); ctx.fill();
     ctx.drawImage(im, cx - w * .5, by - h, w, h);
@@ -5648,8 +5648,7 @@
   function slDrawCamp(ctx, V, t, pic) {
     var im = pic === undefined ? artImg('slcamp', ART_SL.camp) : pic;
     if (!(im && im.complete && im.naturalWidth)) return;
-    var sc = V.S || 1, tw = RT_SPR_SL.hU * sc * RT_SPR_SL.w / RT_SPR_SL.h, tl = rtPos(V).x - RT_SPR_SL.baseCx * tw;
-    var w = Math.max(40 * sc, Math.min(84 * sc, tl - 8)), h = w * 341 / 420, cx = Math.max(w * .5, V.PX - 158 * sc), by = V.GY + 1 * sc;
+    var sc = V.S || 1, B = campBox(V, 341 / 420), w = B.w, h = B.h, cx = B.cx, by = B.by;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.30)'; ctx.beginPath(); ctx.ellipse(cx, by - 2 * sc, w * .5, 5.4 * sc, 0, 0, 6.2832); ctx.fill();
     ctx.drawImage(im, cx - w * .5, by - h, w, h);
@@ -5863,7 +5862,7 @@
        S.forge   = { day, ham:망치, mis:오늘 미션 표시, gem:대장간 보석, hit:두드린 횟수, pf:금색 횟수, n:제련 횟수, seen, ops:[{k,v}×3], cards:고르는 중인 카드 }
      · 화면(호두 깨기 · 낚시 · 대장간)과 그림은 fest_live.js 를 필요할 때만 불러온다
      ══════════════════════════════════════════════════════════════════ */
-  var FT_SRC = 'fest_live.js?v=162102';
+  var FT_SRC = 'fest_live.js?v=162103';
   var FT_ART = {}, FT_ORDER = ['boreum', 'fishing'];
   function ftArt(k) { var m = window.__FESTART__; return (m && m[k]) || 'art/' + k + '.webp'; }   /* 미니앱에서는 그림이 fest_live.js 안에 들어 있다 */
   var FT = {
