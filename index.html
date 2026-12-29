@@ -22911,7 +22911,7 @@ function rkStone(g,x,y,w,h,c,j){
 function rkHero(g,p,x,y,H,pose){
   try{
     const sk=p.me && window.__XMAS && __XMAS.heroCut ? __XMAS.heroCut(pose) : null;
-    if(sk){ if(!(sk.im&&sk.im.complete&&sk.im.naturalWidth)) return false; const k=H/sk.h*1.06; g.drawImage(sk.im, x-sk.w*k/2, y-sk.h*k+sk.dy*k, sk.w*k, sk.h*k); return true; }
+    if(sk){ if(!(sk.im&&sk.im.complete&&sk.im.naturalWidth)) return false; const k=H/sk.h*.72; g.drawImage(sk.im, x-sk.w*k/2, y-sk.h*k+sk.dy*k, sk.w*k, sk.h*k); return true; }
     const c=clamp(p.me?(S.reborn.n||0):civNoByStage(p.stage)-1,0,119), im=swStrip(c); if(!im) return false;
     const tw=(im.naturalWidth||im.width||(SW_TW*4))/4, th=im.naturalHeight||im.height||SW_TH, k=H/SW_FOOT*(SW_S[c]||.6)/.62*1.12, off=(SW_OFFC[c]&&SW_OFFC[c][pose])||0;
     g.drawImage(im, pose*tw,0,tw,th, x-SW_FW*k/2+off*k, y-SW_FOOT*k, SW_FW*k, SW_FH*k); return true;
