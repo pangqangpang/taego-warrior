@@ -4067,6 +4067,7 @@
     out.goldPct += sums.gold;
     out.skillPct += sums.skillDmg;
     out.expPct += sums.exp;
+    out.runeAtk = sums.atk; out.runeCrit = sums.critDmg; out.runeGold = sums.gold;   /* v16.23.0 : 룬 몫만 따로 */
     /* 🥚 알 부화 & 미니 애완동물 — 레벨당 영구 계정 보너스 (아기 매머드 골드 · 번개 여우 공격력 · 트리케라톱스 경험치 · 서리 곰 치명타 피해) */
     try {
       if (window.__MINIPET__ && window.__MINIPET__.bonus) {

@@ -4740,8 +4740,25 @@ function fmtS(n){
   return sg+_dec(u.v, u.v<10?2:(u.v<100?1:0))+unitName(u.k);
 }
 function pct(n){ return (Math.round(n*10)/10)+'%'; }
+/* v16.23.0 : 날짜는 휴대폰 시계가 아니라 진짜 시각으로 센다 (아직 모를 때만 휴대폰 시계) → 날짜를 앞뒤로 돌려 출석 · 보급 · 주간 보상을 또 받을 수 없다 */
+function clockMs(){ try{ return rclkReal()||Date.now(); }catch(e){ return Date.now(); } }
+/* 인터넷은 되는데 진짜 시각을 아직 모르는 몇 초 (켠 직후 · 폰 날짜가 갑자기 바뀐 때) — 확인될 때까지 하루 · 주간 보상을 새로 열지 않는다 */
+function clockWait(){ try{ return !(rclkReal()>0) && navigator.onLine!==false && RCLK.fail<3; }catch(e){ return false; } }
+function dayIsNew(last){                /* last 날짜 뒤로 새 날이 되었나 */
+  if(!last) return true;
+  return todayKey()>String(last) && !clockWait();
+}
+/* 폰 날짜를 앞으로 돌려 미리 받은 기록은 '오늘 받은 것'으로 고친다 → 내일부터 다시 정상으로 받는다 */
+function dayFix(){
+  try{
+    if(!S || !(rclkReal()>0)) return;
+    const k=todayKey();
+    [[S.day,'last'],[S.sup,'day'],[S.tick,'day'],[S.miss,'day'],[S.trial,'lastDay']].forEach(function(p){ if(p[0] && String(p[0][p[1]]||'')>k) p[0][p[1]]=k; });
+    const w=fbWeek().key; if(S.wkClaim && String(S.wkClaim.key||'')>w) S.wkClaim.key=w;
+  }catch(e){}
+}
 function todayKey(){
-  const d=new Date();
+  const d=new Date(clockMs());
   const p=function(n){ return (n<10?'0':'')+n; };
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
 }
@@ -5196,11 +5213,13 @@ const WEAPONS=[
   {id:'finallance',name:'종언의 창',    art:'vortex',   ico:'spear',    sub:'끝을 찌르면 다시 시작된다'},
   {id:'finalvoid',name:'종언의 진',     art:'void',     ico:'void',     sub:'아무것도 남지 않는 한 점'}
 ];
+/* v16.23.0 : 시조부터 확 세진다 — 시조 Ⅰ~Ⅳ · 성좌 · 창세 · 종언 (새 시조 Ⅰ이 25강 태초 Ⅳ보다 세다) */
+const WTOP=[60,72,86,104, 156,187,225,270, 405,486,583,700, 1050,1260,1512,1814];
 const WGROW=Math.cbrt(1.28);   /* v16.15.0 : 단위 축소 — 종언의 진 ×293,567 → ×66 (몬스터도 함께 작아져 세기 순서는 그대로) */
 WEAPONS.forEach(function(w,i){
   w.tier=i+1;
   w.rar=gradeOfTier(w.tier);
-  w.mul=Math.round(Math.pow(WGROW,w.tier-1)*100)/100;
+  w.mul=w.tier>=37 ? WTOP[w.tier-37] : Math.round(Math.pow(WGROW,w.tier-1)*100)/100;
 });
 const WMERGE=5;
 const WMAXLV=25;
@@ -5302,7 +5321,11 @@ function craftGear(idx){
   const dst=WEAPONS[u.t-1];
   addWeapon(dst.id,1);
   /* v16.12.7 : 해금 저장 후 — 방금 만든 상위 무기를 바로 장착 (옛 상한 기준 자동장착 순서 버그 수정) */
-  if(_wasEqCraft){ S.weapon.eq=dst.id; }
+  if(_wasEqCraft){
+    S.weapon.eq=dst.id;
+    const _lv0=(S.weapon.lv&&S.weapon.lv[matId])||0;   /* v16.23.0 : 합성과 똑같이 강화 레벨도 이어받는다 */
+    if(_lv0>((S.weapon.lv&&S.weapon.lv[dst.id])||0)){ if(!S.weapon.lv) S.weapon.lv={}; S.weapon.lv[dst.id]=_lv0; }
+  }
   recalc(); save(); buildPanel(); updateHUD();
   sfx('gacha'); shakeIt(8); flashIt(.3);
   toast('🔨 '+gradeInfo(u.g).n+' 제작! '+dst.name+' 획득');
@@ -5339,7 +5362,7 @@ function enforceGearLock(){
     if(S.weapon.lv) delete S.weapon.lv[id];
   }
   const eqT=(S.weapon.eq? tierOf(S.weapon.eq):0);
-  if(!S.weapon.eq || eqT>cap || !((S.weapon.count[S.weapon.eq]||0)>0)){
+  if(!S.weapon.eq || eqT>cap || !((S.weapon.count[S.weapon.eq]||0)>0 || (S.weapon.owned&&S.weapon.owned[S.weapon.eq]))){
     const best=highestAllowedWeapon();
     S.weapon.eq=best?best.id:WEAPONS_FIRST_ID();
   }
@@ -5353,7 +5376,7 @@ function enforceGearLock(){
       }
       if(a.eq){
         const cur=accItem(tp,a.eq);
-        if(!cur || cur.tier>capA || !((a.count[a.eq]||0)>0)){
+        if(!cur || cur.tier>capA || !((a.count[a.eq]||0)>0 || (a.seen&&a.seen[a.eq]))){
           let best=null; const items=accDef(tp).items;
           for(let i=0;i<items.length;i++){ const x=items[i]; if(x.tier<=capA && (((a.count[x.id]||0)>0)||(a.seen&&a.seen[x.id]))) best=x; }
           a.eq=best?best.id:'';
@@ -5512,10 +5535,27 @@ ACC_TYPES.forEach(function(tp){
 function accDef(type){ return ACCDEF[type]||ACCDEF.neck; }
 function accItem(type,id){ return (ACCDEF[type]?ACCDEF[type].items:[]).find(function(x){ return x.id===id; })||null; }
 function accEffVal(it){ const e=ACC_EFF[it.eff]; return e? (e.base+e.per*(it.tier-1)) : 0; }
+/* v16.23.0 : 시조부터 목걸이 · 반지마다 '최종 공격력'이 더 붙는다 (%) — 시조 · 성좌 · 창세 · 종언 Ⅰ~Ⅳ */
+const ACC_FIN=[50,60,70,80, 100,115,130,150, 200,220,240,260, 350,380,415,450];
+function accFinOf(it){ return (it&&it.tier>=37) ? (ACC_FIN[it.tier-37]||0) : 0; }
+function accFinTxt(it,lv){ const f=accFinOf(it); return f?' · ⚔️ 최종 공격력 +'+Math.round(f*(1+.04*(lv||0)))+'%':''; }
+/* 이 장신구를 끼면 얼마나 세지나 (어림) — 자동 장착과 비교 화살표가 쓴다 */
+function accScore(type,it){
+  if(!it) return 0;
+  const a=accState(type), k=1+.04*((a.lv&&a.lv[it.id])||0), v=accEffVal(it)*k/100, fin=1+accFinOf(it)*k/100;
+  const cm=Math.max(1,G.critMul||2.2), cr=clamp((G.crit||5)/100,0,1), base=1+cr*(cm-1);
+  let g=0;
+  if(it.eff==='atk') g=v/Math.max(1,G.sumA||1);
+  else if(it.eff==='crit') g=(cr>=.95 ? v*3*cr : v*(cm-1))/base;
+  else if(it.eff==='cdmg') g=v*cr/base;
+  else if(it.eff==='boss') g=v*.5;
+  else if(it.eff==='coin') g=v*.3/Math.max(1,G.sumG||1);
+  return fin*(1+g)+it.tier*1e-6;
+}
 function accEffText(it){
   const e=ACC_EFF[it.eff];
   if(!e) return '';
-  return e.n+' +'+(Math.round(accEffVal(it)*10)/10)+'%';
+  return e.n+' +'+(Math.round(accEffVal(it)*10)/10)+'%'+accFinTxt(it,0);
 }
 function accState(type){
   if(!S.acc || typeof S.acc!=='object') S.acc={};
@@ -5554,11 +5594,12 @@ function accOwnBonus(){
 }
 /* 장착 효과 집계 */
 function accBonus(){
-  const o={atk:0, spd:0, crit:0, coin:0, cdmg:0, boss:0, exp:0};
+  const o={atk:0, spd:0, crit:0, coin:0, cdmg:0, boss:0, exp:0, fin:0};
   ACC_TYPES.forEach(function(tp){
     const it=accEquipped(tp);
     if(!it) return;
     const e=ACC_EFF[it.eff];
+    { const _af=accState(tp); o.fin+=accFinOf(it)*(1+0.04*((_af.lv&&_af.lv[it.id])||0)); }
     if(e && o[e.key]!==undefined){ const _as=accState(tp); o[e.key]+=accEffVal(it)*(1+0.04*((_as.lv&&_as.lv[it.id])||0)); }   /* v16.12.7 : 장신구 강화 +4%/Lv */
   });
   return o;
@@ -5581,8 +5622,13 @@ function addAcc(type,id,n){
   const it=ACC_ITEMS[id];
   if(it) codexReg('acc', id);
   const cur=a.eq? accItem(type,a.eq) : null;
-  if(!cur || !((a.count[a.eq]||0)>0) || (it && it.tier>cur.tier)) a.eq=id;
+  if(!cur || !((a.count[a.eq]||0)>0) || (it && accScore(type,it)>accScore(type,cur))) a.eq=id;
   return {id:id, count:a.count[id], tier:it?it.tier:1, isNew:(a.count[id]===n)};
+}
+/* v16.23.0 : 끼고 있던 장신구가 재료로 다 쓰이면 새 장신구를 끼고 강화 레벨도 이어받는다 (무기와 같은 규칙) */
+function accCarry(a,src,dst){
+  a.eq=dst.id; if(!a.lv) a.lv={};
+  a.lv[dst.id]=Math.max(a.lv[dst.id]||0, a.lv[src.id]||0);
 }
 function accMergeOnce(type,tier){
   const list=accDef(type).items;
@@ -5597,7 +5643,7 @@ function accMergeOnce(type,tier){
   a.count[src.id]-=WMERGE;
   if((a.count[src.id]||0)<=0){ delete a.count[src.id]; if(wasEq) a.eq=''; }
   addAcc(type,dst.id,1);
-  if(wasEq && !a.eq) a.eq=dst.id;
+  if(wasEq && !(a.count[src.id]>0)) accCarry(a,src,dst);
   S.st.merges=(S.st.merges||0)+1;
   return {from:src, to:dst, type:type};
 }
@@ -5616,7 +5662,7 @@ function accMergeBatch(type){
     a.count[src.id]=(a.count[src.id]||0)-cnt*WMERGE;
     if((a.count[src.id]||0)<=0){ delete a.count[src.id]; if(wasEq) a.eq=''; }
     addAcc(type,dst.id,cnt);
-    if(wasEq && !a.eq) a.eq=dst.id;
+    if(wasEq && !(a.count[src.id]>0)) accCarry(a,src,dst);
     S.st.merges=(S.st.merges||0)+cnt;
     total+=cnt; last={from:src, to:dst, type:type};
   }
@@ -5634,11 +5680,12 @@ function accEquip(type,id){
   return true;
 }
 function accAutoEquip(type){
-  let best=null;
-  const a=accState(type);
+  let best=null, bs=0;
+  const a=accState(type), cap=accTierCap(type);
   for(let i=0;i<accDef(type).items.length;i++){
     const it=accDef(type).items[i];
-    if((a.count[it.id]||0)>0 || (a.seen&&a.seen[it.id])) best=it;
+    if(it.tier>cap || !((a.count[it.id]||0)>0 || (a.seen&&a.seen[it.id]))) continue;
+    const sc=accScore(type,it); if(sc>bs){ bs=sc; best=it; }   /* v16.23.0 : 단계가 아니라 진짜 세기로 고른다 */
   }
   if(!best) return false;
   if(a.eq===best.id) return false;
@@ -5728,25 +5775,25 @@ function buildLineHTML(){
 }
 const POOL={
   relic:[
-    {id:'gw1', name:'고대 석판',    rar:1, atk:.03},
-    {id:'gw2', name:'뼈 부적',      rar:1, atk:.04},
-    {id:'gw3', name:'고대 조가비',  rar:1, atk:.03, hp:.03},
+    {id:'gw1', name:'고대 석판',    rar:1, atk:.13},
+    {id:'gw2', name:'뼈 부적',      rar:1, atk:.14},
+    {id:'gw3', name:'고대 조가비',  rar:1, atk:.12, hp:.03},
     {id:'gw4', name:'룬 조약돌',    rar:1, atk:.03, crit:1},
-    {id:'gw5', name:'황금 토템',    rar:2, atk:.08},
-    {id:'gw6', name:'뿔피리',       rar:2, atk:.09},
-    {id:'gw7', name:'호박 화석',    rar:2, atk:.07, hp:.05},
-    {id:'gw8', name:'태양 원반',    rar:3, atk:.16},
-    {id:'gw9', name:'룬 석판',      rar:3, atk:.14, crit:3},
-    {id:'gw10',name:'고대 왕관',    rar:4, atk:.30, hp:.08},
-    {id:'gw11',name:'황금 성배',    rar:4, atk:.35},
-    {id:'gw12',name:'모래시계',     rar:5, atk:.55, hp:.2},
-    {id:'gr1', name:'고대 금화',    rar:1, coin:.05},
-    {id:'gr2', name:'약탈자의 자루',rar:2, coin:.09, atk:.05},
-    {id:'gr3', name:'풍요의 뿔',    rar:3, coin:.14, cdmg:.15},
+    {id:'gw5', name:'황금 토템',    rar:2, atk:.26},
+    {id:'gw6', name:'뿔피리',       rar:2, atk:.27},
+    {id:'gw7', name:'호박 화석',    rar:2, atk:.25, hp:.05},
+    {id:'gw8', name:'태양 원반',    rar:3, atk:.60},
+    {id:'gw9', name:'룬 석판',      rar:3, atk:.32, crit:3},
+    {id:'gw10',name:'고대 왕관',    rar:4, atk:1.05, hp:.08},
+    {id:'gw11',name:'황금 성배',    rar:4, atk:1.10},
+    {id:'gw12',name:'모래시계',     rar:5, atk:1.60, hp:.2},
+    {id:'gr1', name:'고대 금화',    rar:1, coin:.05, atk:.10},
+    {id:'gr2', name:'약탈자의 자루',rar:2, coin:.09, atk:.22},
+    {id:'gr3', name:'풍요의 뿔',    rar:3, coin:.14, cdmg:.15, atk:.22},
     {id:'gr4', name:'전쟁의 토템',  rar:3, atk:.12, cdmg:.25},
-    {id:'gr5', name:'황금 성표',    rar:4, coin:.24, atk:.15},
-    {id:'gr6', name:'태고의 보물',  rar:5, coin:.38, atk:.22, cdmg:.45},
-    {id:'gw13',name:'거신의 석상',  rar:5, atk:.62, hp:.25},
+    {id:'gr5', name:'황금 성표',    rar:4, coin:.24, atk:.90},
+    {id:'gr6', name:'태고의 보물',  rar:5, coin:.38, atk:.60, cdmg:.45},
+    {id:'gw13',name:'거신의 석상',  rar:5, atk:1.65, hp:.25},
     {id:'gr7', name:'창세의 유물함',rar:5, coin:.52, atk:.30, cdmg:.65}
   ]
 };
@@ -6645,7 +6692,7 @@ const LEGACY=[
   {id:'crit', name:'사냥꾼의 눈', mark:'🎯', per:1.0, max:2520000, fmt:function(v){ const ex=Math.max(0,Math.round(v)-95); return '치명타 +'+Math.round(v)+'%'+(ex>0?(' (95% 초과 '+ex+'%p → 치명타 피해 +'+(ex*3)+'%)'):' (95% 초과 시 1%당 치명타 피해 +3%)'); }, sub:'치명타 확률 상한 95% · 초과분은 치명타 피해로 전환'},
   {id:'boss', name:'보스 사냥',   mark:'👹', per:.04, max:2520000, fmt:function(v){ return '보스 피해 +'+Math.round(v*100)+'%'; }, sub:'보스에게 주는 피해 증가'},
   {id:'coin', name:'풍요의 축복', mark:'🦴', per:.01, max:2520000, fmt:function(v){ return '코인 획득 +'+Math.round(v*100)+'%'; }, sub:'코인 수급이 늘어난다'},
-  {id:'off',  name:'시간의 가호', mark:'⏳', per:.08, max:1890000, fmt:function(v){ return '오프라인 보상 +'+Math.round(v*100)+'%'; }, sub:'켜 둬도 그만큼은 벌어요'}
+  {id:'off',  name:'시간의 가호', mark:'⏳', per:.08, max:1890000, fmt:function(v){ return '오프라인 보상 +'+Math.round(v*100)+'%'; }, sub:'자리 비움 보상 증가 · 켜 둔 사냥의 60%까지'}
 ];
 const LEG_RESET_COST=30000;   /* v16.12.13 : 문명 연구 전체 초기화 비용 (💎 30,000 · 사용 포인트 전액 반환) */
 let legResetArm=0;
@@ -6864,7 +6911,7 @@ function tickState(){
   /* v16.6.1 : 기존 세이브에 🧿 고대 결정 티켓이 숫자로 없으면 3장으로 채운다 */
   if(typeof S.tick.c!=='number') S.tick.c=TICKDAILY_C;
   const t=todayKey();
-  if(S.tick.day!==t){
+  if(dayIsNew(S.tick.day)){
     S.tick.day=t;
     S.tick.g=Math.max(S.tick.g|0,TICKDAILY);
     S.tick.x=Math.max(S.tick.x|0,TICKDAILY);
@@ -7847,7 +7894,7 @@ function save(){
   try{
     /* v16.14.4 : 미수령 오프라인 보상(S.offBase)이 있는 동안에는 기준 시각(S.t)을 새로 찍지 않는다.
        기준 시각 갱신은 받기(claimOffline)에서만 한다. */
-    if(!(Number(S.offBase)>0)) S.t=nowMs();
+    if(!(Number(S.offBase)>0)) S.t=nowMs(); else S.offLive=nowMs();   /* v16.23.0 : 보상을 안 받고 게임을 켜 둔 시간은 '자리 비움'으로 세지 않는다 */
     has=(S.__offline!==undefined);
     pend=S.__offline;
     delete S.__offline;
@@ -7980,6 +8027,8 @@ function recalc(){
   const _xm=(window.__XMAS&&__XMAS.calcBonus)?__XMAS.calcBonus():{atkPct:0,critDmgPct:0,bossPct:0,cdrPct:0,goldPct:0,skillPct:0,expPct:0};
   const b=itemBonus();
   const ab=accBonus();
+  const _rA=Math.max(0,_xm.runeAtk||0)/100, _rC=Math.max(0,_xm.runeCrit||0)/100, _rG=Math.max(0,_xm.runeGold||0)/100;   /* v16.23.0 : 룬 몫 */
+  G.accFin=1+(ab.fin||0)/100; G.runeAtkMul=1+_rA;
   G.digAtk=digFrac('atk'); G.digCoin=digFrac('coin'); G.digExp=digFrac('exp'); G.digCdmg=digFrac('cdmg'); G.digBoss=digFrac('boss');   /* v16.19.0 : ⛏️ 공룡 박물관 */
   const w=WEAPONS.find(function(x){ return x.id===S.weapon.eq; })||WEAPONS[0];
   G.wmul=weaponMulOf(w.id);
@@ -8021,10 +8070,10 @@ function recalc(){
      지금은 콘텐츠·장비·수집·펫 보너스를 모두 '더해서' 한 번만 곱한다.
      공격력 = 강화 × 무기 × 문명 × 전사 레벨 × 연구 × 승급 배율 × (1 + 나머지 보너스를 모두 더한 값) */
   G.sumC=(G.towerAtk-1)+(G.raidAtk-1)+(G.promoAtk-1)+(G.cx-1)+(G.skinAtk-1)+Math.max(0,_cpb.atk||0);                              /* 탑 · 토벌 · 승급 · 도감 · 동료 */
-  G.sumE=(b.atk||0)+(G.wOwn-1)+(G.aOwn-1)+(ab.atk||0)/100+(_xm.atkPct||0)/100+(G.petAtk-1)+(G.petPassiveAtk-1)+G.digAtk;   /* 유물 · 수집 · 장신구 · 룬 · 펫 */
+  G.sumE=(b.atk||0)+(G.wOwn-1)+(G.aOwn-1)+(ab.atk||0)/100+(_xm.atkPct||0)/100-_rA+(G.petAtk-1)+(G.petPassiveAtk-1)+G.digAtk;   /* 유물 · 수집 · 장신구 · 룬 · 펫 */
   G.sumA=Math.max(.01, 1+G.sumC+G.sumE);
   G.sumH=1+(b.hp||0)+(G.towerHp-1)+(G.cx-1)+(G.skinHp-1);
-  const _atkAll=b2AtkOf(S.stats.atk)*G.wmul*G.rb*G.lvAtk*G.legAtk*G.promoMul*G.sumA;
+  const _atkAll=b2AtkOf(S.stats.atk)*G.wmul*G.rb*G.lvAtk*G.legAtk*G.promoMul*G.sumA*G.accFin*G.runeAtkMul;   /* v16.23.0 : 시조 이상 장신구 · 공격의 룬은 따로 곱한다 */
   G.atkLog=Math.log10(Math.max(1e-300,_atkAll));
   if(G.atkLog<295){
     G.aE=0;
@@ -8062,7 +8111,7 @@ function recalc(){
   G.critRaw=rawCrit;
   G.critOver=Math.max(0, rawCrit-95);
   G.critOverDmg=G.critOver*3;
-  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100+(_xm.critDmgPct||0)/100+G.digCdmg; G.fgCrit=Math.max(0,Math.min(25,Number(_xm.fgCrit)||0)); G.critMul*=1+G.fgCrit/100;   /* v16.21.0 : 대장간은 곱해서 붙인다 (치명타 스탯이 높아도 값어치가 같다) */ /* v16.12.13 : 유물·장신구 치명타 피해 */
+  G.critMul=2.2+bb.critMul+G.statCritDmg/100+G.critOverDmg/100+(b.cdmg||0)+(ab.cdmg||0)/100+(_xm.critDmgPct||0)/100+G.digCdmg; { const _c0=G.critMul-_rC; G.critMul=_c0+Math.max(_rC, _c0*_rC*.4); }   /* v16.23.0 : 치명의 룬은 치명타 피해가 높아도 값어치가 줄지 않게 */ G.fgCrit=Math.max(0,Math.min(25,Number(_xm.fgCrit)||0)); G.critMul*=1+G.fgCrit/100;   /* v16.21.0 : 대장간은 곱해서 붙인다 (치명타 스탯이 높아도 값어치가 같다) */ /* v16.12.13 : 유물·장신구 치명타 피해 */
   G.buildSpd=bb.spd; G.buildCrit=bb.crit; G.buildSkill=1+bb.skill; G.buildCdr=bb.cdr; G.buildBoss=bb.boss||0;
   /* 룬 보너스 스탯 */
   G.runeAtk=_xm.atkPct||0; G.runeCritDmg=_xm.critDmgPct||0; G.runeBoss=_xm.bossPct||0; G.runeGold=_xm.goldPct||0; G.runeSkill=_xm.skillPct||0; G.runeExp=_xm.expPct||0;
@@ -8081,6 +8130,7 @@ function recalc(){
   G.dps=G.atk*G.spdTotal*(1+G.crit/100*(G.critMul-1))+G.turretDps+G.compDps;
   /* v16.15.0 : 코인 보너스도 서로 곱하지 않고 더한 다음 문명 배율에 한 번만 곱한다 */
   G.sumG=1+.02*(S.tower.atk||0)+.03*(S.raid.relics||0)+(b.coin||0)+(ab.coin||0)/100+(G.legCoin-1)+(G.statCoin-1)+(G.runeGold||0)/100+(G.petPassiveGold-1)+G.digCoin;
+  { const _g0=Math.max(1,G.sumG-_rG); G.sumG=Math.max(G.sumG, _g0*(1+_rG*.65)); }   /* v16.23.0 : 황금의 룬도 지혜의 룬만큼 */
   G.coinMul=civCoinMul(S.reborn.n||0)*Math.max(.01,G.sumG);
   G.meatMul=1;   /* v16.12.13 : 다이아 획득 % 곱연산 전면 제거 (보상 meat 는 고정 환산만) */
   const _cbMul=(1+((G.runeCritDmg||0)+(G.fgCrit||0)+G.digCdmg*100)*0.0045+((G.runeBoss||0)+G.digBoss*100)*0.0038+((G.runeGold||0)+G.digCoin*100)*0.0025+(G.runeSkill||0)*0.004+((G.runeExp||0)+G.digExp*100)*0.0025);
@@ -8667,7 +8717,7 @@ function missReady(){
 }
 function checkDaily(){
   const t=todayKey();
-  if(S.miss.day!==t){
+  if(dayIsNew(S.miss.day)){
     S.miss.day=t;
     S.miss.it={};
     MISSIONS.forEach(function(m){ S.miss.it[m.id]={lv:1,p:0}; });
@@ -9163,13 +9213,14 @@ function killMonster(m){
   if(S.waveKills>=killNeed()){ R.spawnT=99; later(.85*_hs, startBoss); }
   else R.spawnT=Math.min(R.spawnT||0, .47*_hs);
 }
+const STG_GEM={first:100, again:20, big:5000};   /* 일반 스테이지 보스 다이아 : 처음 · 다시 · 100스테이지마다 추가 */
 function killBoss(m){
   try{ bossWarnClear(); }catch(e){}   /* v16.12.9 : 보스 처치 즉시 보스 경고 배너 제거 */
   m.dead=true; m.deadT=0;
   const st=S.stage;
   const first=st>=S.bestStage;
-  /* v16.4.10 : 보스 처치에서 다이아(💎) 드랍 제거 — 보상은 코인·정수·고대 결정으로만 */
-  const gems=0;
+  /* v16.23.0 : 일반 스테이지 다이아 — 처음 깨면 더 많이 · 다시 깨면 조금 · 100스테이지마다 덤 (숫자는 위 STG_GEM) */
+  const gems=addGems((first&&st<MAX_STAGE) ? STG_GEM.first+(st%100===0?STG_GEM.big:0) : STG_GEM.again);
   const coins=addCoins(onfCoin(st,10));   /* v16.19.3 : 켜 두기 보장 포함 */
   const ess=addEssence(1);   /* 보스 처치 1회 = 태고의 정수 1 */
   /* v15 : 가끔 🧿 고대 결정 (초월 해금 재료) */
@@ -9181,6 +9232,7 @@ function killBoss(m){
   bossBurst(m.x, V.GY-64*V.S);
   for(let i=0;i<12;i++) loot(m.x+rnd(-30,30), V.GY-80*V.S, 'coin');
   addText(V.W*.5, V.GY-150*V.S, '+'+fmtS(coins), false, '#FFD98A');
+  if(gems>0) addText(V.W*.5, V.GY-129*V.S, '+'+fmtS(gems)+'💎', false, '#9FE8FF');
   if(ess>0) addText(V.W*.5, V.GY-108*V.S, '+'+ess+'🔮', false, '#CFA6FF');
   S.bestStage=Math.max(S.bestStage, Math.min(MAX_STAGE, st+1));
   try{ fbMarkDirty(); netSubmit(); }catch(e){}
@@ -11393,10 +11445,16 @@ function offlineEvSync(){
    · 이미 그보다 많이 벌고 있는 유저는 아무것도 달라지지 않는다. (앞선 몫은 60초치까지만 기억한다)
    · 던전에 들어가 있는 시간은 세지 않는다. 저장에는 아무것도 적지 않는다. (켜져 있는 동안만 쓰는 장부) */
 const OFF_COIN=2.5, OFF_EXP=1.2;    /* 자리 비움 보상 배수 — 아래 offlineReward 와 같이 쓴다 (v16.16.0 : 코인 1.65 → 2.5) */
+const OFF_CAP=.6;                   /* v16.23.0 : 자리 비움은 켜 둔 사냥의 60%까지 */
+const B2_ONKPS=[[1,3],[500,3],[2000,5],[5000,8.5],[10000000,8.5]];   /* [스테이지, 켜 두면 1초에 몬스터 몇 마리 값을 버나] — 보통 전사로 재 본 값 (보스 = 10마리) */
 const ONF_K=1.1;                    /* 켜 두면 자리 비움보다 최소 10% 더 */
 const ONF={t:0, c:0, x:0};
 function offRate(){                 /* 자리를 비우면 1초에 몬스터 몇 마리 값을 버는가 (연구 포함) */
-  return {kps:clamp(.21/b2TtkMul(S.stage), .08, .5), lo:1+(G.legOff||0)};   /* v16.15.0 : 초당 처치 수 — 내가 셀수록 많이 (최대 2.4배) */
+  /* v16.23.0 : G.legOff 에는 이미 1 이 들어 있는데 1 을 또 더해 모두가 2배를 받던 것을 고치고,
+     '시간의 가호'를 아무리 올려도 켜 두고 사냥할 때의 OFF_CAP(60%)까지만 받게 한다. 힘이 모자라 사냥이 느리면 상한도 그만큼 낮다 */
+  const kps=clamp(.21/b2TtkMul(S.stage), .08, .5);
+  const cap=OFF_CAP*b2Tbl(B2_ONKPS,S.stage)*Math.min(1,kps/.21)/(kps*OFF_COIN);
+  return {kps:kps, lo:Math.min(G.legOff||1, Math.max(1,cap))};
 }
 function onfClock(dt){ if(dt>0 && dt<2) ONF.t+=dt; }     /* 전투 화면에서 실제로 흐른 시간(초) — frame() 이 부른다 */
 function onfPay(key, k){            /* key : 'c' 코인 · 'x' 경험치,  k : 이번에 번 '몬스터 몇 마리 값' → 모자란 몫까지 더해서 돌려준다 */
@@ -11421,7 +11479,9 @@ function offlineReward(){
   let _ob=Number(S.offBase)||0;
   if(_ob>now+60000){ _ob=0; S.offBase=0; }   /* 비정상(미래) 기준 시각 보정 */
   const from=_ob>0 ? _ob : (Math.max(Number(S.t)||0, Number(S.offAt)||0)||now);
-  const el=(now-from)/1000;
+  /* v16.23.0 : 아직 안 받은 보상은 '그때까지 쌓인 시간(offBank)'에, 마지막으로 켜져 있던 때(offLive) 뒤로 비운 시간만 더한다 */
+  const _bank=_ob>0 ? Math.max(0,Number(S.offBank)||0) : 0;
+  const el=_bank>0 ? _bank+Math.max(0,now-Math.max(Number(S.offLive)||0,Number(S.offAt)||0,_ob))/1000 : (now-from)/1000;
   if(el<120) return null;
   const sec=Math.min(el, 12*3600);
   const _or=offRate(), kps=_or.kps, _lo=_or.lo;
@@ -11439,6 +11499,7 @@ function offlineReward(){
   /* v16.12.13 : 오프라인 보상에서 다이아(고기→다이아 환산 포함) 전면 제거 — 🦴 코인만 */
   const meat=0, gems=0, dia=0;
   if(BN.lt(coins,10)) return null;
+  S.offBank=sec; S.offLive=now;
   const ev=offlineEv(sec);
   return {sec:sec, coins:coins, exp:exp, meat:0, gems:0, dia:0, from:from, ev:ev};
 }
@@ -11592,7 +11653,7 @@ function trialCurveMul(floor){
   if(m>0) lg+=Math.log(TRIAL_HP_ACCEL)*m*(m+1)/2;
   return Math.exp(Math.min(690, lg));
 }
-function trialDoneToday(){ return !!(S.trial && S.trial.lastDay===todayKey()); }
+function trialDoneToday(){ return !!(S.trial && S.trial.lastDay && !dayIsNew(S.trial.lastDay)); }
 function trialStartFloor(){ return Math.max(1,(Number(S.trial&&S.trial.best)||1)-5); }
 function trialNextMs(){
   const n=new Date();
@@ -12518,7 +12579,7 @@ function endDungeon(){
       const nxLbl=promoLabel();
       mailAdd({mark:'⚔️', kind:'promo', t:ptLbl+' 돌파!',
         m:ptLbl+'를 돌파했어요. 보상으로 받은 <b>영구 공격력 '+(_wasP2?'+4%':'+2%')+'</b>와 <b>승급 배율</b>은 계속 쌓입니다. 다음은 <b>'+nxLbl+'</b>입니다.',
-        rw:{g: Math.round(500 + Math.min(1500, pt*50))}, days:10});   /* v16.12.16 : 승급 기념 우편 다이아 보상 복구 (mailGrant 다이아 키는 g) */
+        rw:{g: promoMailBase(pt)*MAIL_X}, days:365});   /* v16.12.16 : 승급 기념 우편 다이아 보상 복구 (mailGrant 다이아 키는 g) */
       toast('📬 승급 기념 우편이 도착했어요!');
     }catch(e){}
   }
@@ -12641,11 +12702,37 @@ function endDungeon(){
 /* ---------------- 문명 발전 (초기화 없음) ---------------- */
 /* v16.15.0 : 문명 발전 다이아 대폭 상향 (예전 60+28×문명, 최대 600) — 2문명 1,400 · 10문명 4,600 · 16문명 7,000 … 최대 30,000 */
 function civGemOf(n){ return Math.min(30000, 1000+400*Math.max(1,Math.floor(Number(n)||1))); }
-function civMailGem(n){ return Math.min(5000, 500+100*Math.max(1,Math.floor(Number(n)||1))); }
+/* v16.23.0 : 승급전 · 특별 스테이지 · 문명 발전 우편 다이아 100배 — 배수는 여기 숫자 하나만 고치면 된다 */
+const MAIL_X=100;
+function civMailBase(n){ return Math.min(5000, 500+100*Math.max(1,Math.floor(Number(n)||1))); }
+function civMailGem(n){ return civMailBase(n)*MAIL_X; }
+function promoMailBase(t){ return Math.round(500+Math.min(1500, t*50)); }
+/* 이미 받은 분께 차액(99배)을 딱 한 번 : 지나온 특별 스테이지 + 올린 문명 + 깬 승급전 (S.x100 = 보냈다는 표시, 세이브와 함께 다닌다) */
+function x100BackPay(){
+  try{
+    if(!S || S.x100) return 0;
+    const k=MAIL_X-1, ms=mailMsState(), n=Math.floor(Number(S.reborn&&S.reborn.n)||0);
+    let st=0, cv=0, pr=0;
+    STG_SPECIAL.forEach(function(M){ if(ms['stage'+M.s]) st+=M.g/MAIL_X*k; });
+    for(let i=1;i<=n;i++) cv+=civMailBase(i)*k;
+    const p1=clamp(Math.floor(Number(S.promo&&S.promo.atk)||0),0,1e6), p2=clamp(Math.floor(Number(S.promo2&&S.promo2.atk)||0),0,1e6);
+    [p1,p2].forEach(function(p){ for(let t=1;t<=Math.min(p,30);t++) pr+=promoMailBase(t)*k; pr+=Math.max(0,p-30)*promoMailBase(30)*k; });
+    const g=Math.round(st+cv+pr);
+    S.x100=1;
+    if(g>0){
+      mailAdd({mark:'💎', kind:'gift', t:'💎 보상 100배! 지난 보상 차액',
+        m:'승급전 · 특별 스테이지 · 문명 발전 우편 다이아가 <b>100배</b>가 됐어요. 이미 받으신 보상의 차액을 모두 보내 드려요.'+
+          (st>0?'<br>🏆 특별 스테이지 💎 '+comma(Math.round(st)):'')+(cv>0?'<br>🏛️ 문명 발전 💎 '+comma(cv):'')+(pr>0?'<br>⚔️ 승급전 💎 '+comma(pr):''), rw:{g:g}, days:3650});
+      later(2,function(){ try{ toast('💎 지난 보상 차액 우편이 도착했어요!'); }catch(e){} });
+    }
+    save();
+    return g;
+  }catch(e){ return 0; }
+}
 /* 예전(v16.14 까지) 보상 : 발전할 때 60+28×문명(최대 600) + 기념 우편 16+8×문명(최대 120) */
 function civBackGem(n){
   let sum=0;
-  for(let k=1;k<=n;k++) sum+=civGemOf(k)+civMailGem(k)-Math.min(600,60+k*28)-Math.min(120,16+k*8);
+  for(let k=1;k<=n;k++) sum+=civGemOf(k)+civMailBase(k)-Math.min(600,60+k*28)-Math.min(120,16+k*8);
   return Math.max(0,Math.round(sum));
 }
 /* 이미 문명을 올린 전사님도 손해 보지 않게 : 새 보상과의 차액을 우편으로 딱 한 번 */
@@ -12684,7 +12771,7 @@ function evolve(){
   try{
     mailAdd({mark:civ().mark||'🏛️', kind:'civ', t:civ().era+' 문명 발전 기념',
       m:civ().era+' · '+civ().title+' 시대에 도달했어요. 문명의 축하 선물을 받으세요.',
-      rw:{g:civMailGem(S.reborn.n), tk:2, wp:((S.reborn.n||0)%5===0?10:0)}, days:14});
+      rw:{g:civMailGem(S.reborn.n), tk:2, wp:((S.reborn.n||0)%5===0?10:0)}, days:365});
     toast('📬 문명 발전 기념 우편 도착!');
   }catch(e){}
   sfx('evolve');
@@ -20222,7 +20309,7 @@ function statDetailHTML(){
     const ib=itemBonus(), ab=accBonus(), bb=buildBonus(), syn=elemSyn(), sk=skinBonus();
     const L=lvState();
     const w=WEAPONS.find(function(x){ return x.id===S.weapon.eq; })||WEAPONS[0];
-    h+='<div class="sdHead"><b>📊 지금 나에게 적용 중인 모든 효과</b><span>공격력은 <b>강화 × 무기 × 문명 × 레벨 × 연구 × 승급 × (나머지 보너스를 모두 더한 값)</b>으로 계산해요. (전투 중 일시 버프는 제외)</span></div>';
+    h+='<div class="sdHead"><b>📊 지금 나에게 적용 중인 모든 효과</b><span>공격력은 <b>강화 × 무기 × 문명 × 레벨 × 연구 × 승급 × 장신구 × 룬 × (나머지 보너스를 모두 더한 값)</b>으로 계산해요. (전투 중 일시 버프는 제외)</span></div>';
 
     /* ⚔️ 공격력 */
     let r='';
@@ -20232,6 +20319,8 @@ function statDetailHTML(){
     r+=_sdRow('전사 레벨 Lv.'+comma(L.n), _sdPct(G.lvAtk));
     if(G.legAtk>1.0001) r+=_sdRow('문명 연구', _sdPct(G.legAtk));
     if(G.promoMul>1.0001) r+=_sdRow('승급 배율', _sdPct(G.promoMul));   /* v16.19.3 */
+    if(G.accFin>1.0001) r+=_sdRow('목걸이 · 반지 (시조 이상)', _sdPct(G.accFin));
+    if(G.runeAtkMul>1.0001) r+=_sdRow('공격의 룬', _sdPct(G.runeAtkMul));
     r+=_sdRow('<b>➕ 아래 보너스를 모두 더한 값</b>', '<b>'+_sdPct(G.sumA)+'</b>');
     if((ib.atk||0)>0) r+=_sdRow('유물', '+'+_sd1(ib.atk*100)+'%');
     if(G.wOwn>1.0001) r+=_sdRow('무기 수집 보너스', _sdPct(G.wOwn));
@@ -20589,15 +20678,16 @@ function accCmpOf(it){
   if(!((a.count[it.id]||0)>0)) return null;
   const eqIt=accItem(ty,eqId);
   if(!eqIt) return null;
-  if(eqIt.eff===it.eff){
+  if(eqIt.eff===it.eff && !accFinOf(it) && !accFinOf(eqIt)){
     const va=accEffVal(it), vb=accEffVal(eqIt);
     if(!(vb>0)) return null;
     const pctv=(va/vb-1)*100;
     return {dir:pctv>0.049?1:(pctv<-0.049?-1:0), pct:pctv, txt:fmtCmpPct(pctv), same:true, eq:eqIt, a:va, b:vb};
   }
   const d=(it.tier||1)-(eqIt.tier||1);
-  const dir=d>0?1:(d<0?-1:0);
-  return {dir:dir, same:false, d:d, txt:(d===0?'±0단계':((d>0?'▲+':'▼-')+Math.abs(d)+'단계')), eq:eqIt, a:accEffVal(it), b:accEffVal(eqIt)};
+  const pctv=(accScore(ty,it)/Math.max(1e-9,accScore(ty,eqIt))-1)*100;   /* v16.23.0 : 단계 차이가 아니라 세기 차이 */
+  const dir=pctv>0.049?1:(pctv<-0.049?-1:0);
+  return {dir:dir, same:false, d:d, pct:pctv, txt:fmtCmpPct(pctv), eq:eqIt, a:accEffVal(it), b:accEffVal(eqIt)};
 }
 function cmpBadgeHTML(c){
   if(!c) return '';
@@ -20681,7 +20771,7 @@ function accInfoHTML(type, it, more){   /* v16.19.3 : 꾹 누르는 동안에도
   const cnt=a.count[it.id]||0;
   const owned=(cnt>0)||!!(a.seen&&a.seen[it.id]);
   return '<div class="eqName">'+it.name+' <span style="color:'+g.color+';font:400 9px Jua">'+g.name+' '+it.rom+'</span></div>'+
-      '<div class="eqLine">착용 효과 <b>'+(ACC_EFF[it.eff]?ACC_EFF[it.eff].n:'')+' +'+(Math.round(accEffValLv(it,accLvOf(type,it.id))*10)/10)+'%</b>'+(accLvOf(type,it.id)?(' <span class="enhPrev">강화 +'+accLvOf(type,it.id)+'</span>'):'')+(accLvOf(type,it.id)<ACC_MAXLV?(' <span class="enhPrev">→ +'+(Math.round(accEffValLv(it,accLvOf(type,it.id)+1)*10)/10)+'% (+4%)</span>'):' <span class="enhPrev">MAX</span>')+'</div>'+
+      '<div class="eqLine">착용 효과 <b>'+(ACC_EFF[it.eff]?ACC_EFF[it.eff].n:'')+' +'+(Math.round(accEffValLv(it,accLvOf(type,it.id))*10)/10)+'%'+accFinTxt(it,accLvOf(type,it.id))+'</b>'+(accLvOf(type,it.id)?(' <span class="enhPrev">강화 +'+accLvOf(type,it.id)+'</span>'):'')+(accLvOf(type,it.id)<ACC_MAXLV?(' <span class="enhPrev">→ +'+(Math.round(accEffValLv(it,accLvOf(type,it.id)+1)*10)/10)+'% (+4%)</span>'):' <span class="enhPrev">MAX</span>')+'</div>'+
       (more||'')+
       '<div class="eqLine">보유 효과 <b>공격력 +'+(it.tier*.1).toFixed(1)+'%</b> · '+def.slot+'</div>'+
       '<div class="eqLine">'+(owned?('보유 <b>'+cnt+'개</b> · 합성까지 <b>'+(WMERGE-Math.min(cnt,WMERGE))+'개</b>'):('미보유 · '+g.name+' 등급'))+'</div>';
@@ -20899,7 +20989,7 @@ function craftAccGear(type,idx){
   S.crystal=crystalCount()-u.crystal;
   accSetUnlock(type,u.t);
   addAcc(type,dst.id,1);
-  if(wasEq && !a.eq) a.eq=dst.id;
+  if(wasEq && !(a.count[src.id]>0)) accCarry(a,src,dst);
   recalc(); save(); buildPanel(); updateHUD();
   sfx('gacha'); shakeIt(8); flashIt(.3);
   toast('🔨 '+accDef(type).name+' · '+dst.name+' 제작!');
@@ -20920,7 +21010,7 @@ function panelGear(){
   /* v15 : 유물은 보유만으로 적용되는 패시브라 장착·합성이 없어 액션 바를 숨긴다 */
   if(sub!=='relic'){
     const tgt=(sub==='neck'||sub==='ring')?' data-id="'+sub+'"':'';
-    h+='<div class="bulkRow"><button class="bulkBtn" data-act="'+(sub==='weapon'?'bestgear':'aautoequip')+'"'+tgt+'>⚡ 최고 등급 자동 장착</button>'+
+    h+='<div class="bulkRow"><button class="bulkBtn" data-act="'+(sub==='weapon'?'bestgear':'aautoequip')+'"'+tgt+'>⚡ 가장 센 장비 자동 장착</button>'+
        '<button class="bulkBtn gray" data-act="'+(sub==='weapon'?'mergemini':'amergeAll')+'"'+tgt+'>🔄 전체 일괄 합성</button></div>';
     /* v16.12.15 동기화 : ×1·×10 제거 — MAX 버튼 하나만 */
     h+='<div class="v127enhAll"><span class="v127enhLbl">🔨 '+(sub==='weapon'?'무기':accDef(sub).name)+' 전체 일괄 강화</span>'+
@@ -21318,7 +21408,7 @@ function contentCard(o){
     '<div class="cb2"><button class="enterBtn '+(o.can?'':'no')+'" data-act="cinfo" data-m="'+o.mode+'">입장</button></div>'+
     '</div>';
 }
-function supplyReady(){ return !(S.sup && S.sup.day===todayKey()); }
+function supplyReady(){ return !(S.sup && S.sup.day && !dayIsNew(S.sup.day)); }
 function supplyBannerHTML(){
   const rd=supplyReady();
   /* v16.9.1 : 예전 🎫 대신 던전 카드 · 상단 티켓 바와 같은 티켓 아이콘(tickIcon : 골드 🪙 · 경험치 📘)을 쓴다 */
@@ -22137,7 +22227,7 @@ function fbUid(){
 }
 /* '이번 주 월요일'을 주차 키로 쓴다 (연말 경계에서도 안전) */
 function fbWeek(d){
-  const t=d?new Date(d):new Date();
+  const t=d?new Date(d):new Date(clockMs());
   try{ t.setHours(0,0,0,0); }catch(e){}
   const dow=(t.getDay()+6)%7;
   const mon=new Date(t.getTime()-dow*86400000);
@@ -22476,6 +22566,8 @@ function weeklyTierHTML(myRank){
   return h+'</div>';
 }
 function claimWeekly(){
+  if(clockWait()){ toast('시각을 확인하는 중이에요… 잠시 후 다시'); return; }
+  dayFix();
   const wk=fbWeek();
   if(S.wkClaim && S.wkClaim.key===wk.key){ toast('이번 주 보상은 이미 받았어요'); return; }
   if(!NET.ok){ toast('실시간 순위 연결 중… 잠시 후 다시'); netRefresh(); return; }
@@ -23370,7 +23462,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.22.0';
+const APP_VER='v16.23.0';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -23457,12 +23549,12 @@ function dayState(){
   if(typeof S.day.last!=='string') S.day.last='';
   return S.day;
 }
-function dayClaimable(){ return dayState().last!==todayKey(); }
+function dayClaimable(){ return dayIsNew(dayState().last); }
 function dayNextIdx(){ const st=dayState(); return dayClaimable() ? (st.cycle%7)+1 : 0; }
 function dayCoinReward(){ const v=BN.round(BN.mul(monCoin(S.stage),260)); return BN.lt(v,2000)?2000:v; }
 function claimDaily(){
   const st=dayState();
-  if(!dayClaimable()){ toast('오늘 출석 보상은 이미 받았어요'); return false; }
+  if(!dayClaimable()){ toast(clockWait()?'시각을 확인하는 중이에요… 잠시 후 다시':'오늘 출석 보상은 이미 받았어요'); return false; }
   const idx=(st.cycle%7)+1;
   const r=DAY_REWARDS[idx-1];
   let got=[];
@@ -23915,14 +24007,19 @@ function doMergeAll(){
   sfx('merge'); setTimeout(function(){ sfx('gacha', last.to.rar); },120);
   toast('⚔️ 전체 합성 '+res.length+'회 · '+last.to.name);
 }
-function autoEquipBest(){
-  let best=null;
+function strongestWeapon(){
+  let best=null, bm=0;
   for(let i=0;i<WEAPONS.length;i++){
     const w=WEAPONS[i];
-    if((S.weapon.count[w.id]||0)>0) best=w;
+    if(tierLocked(w.tier) || !((S.weapon.count[w.id]||0)>0 || (S.weapon.owned&&S.weapon.owned[w.id]))) continue;
+    const m=weaponMulOf(w.id); if(m>=bm){ bm=m; best=w; }
   }
+  return best;
+}
+function autoEquipBest(){
+  const best=strongestWeapon();   /* v16.23.0 : 등급이 아니라 강화까지 넣은 진짜 세기로 고른다 */
   if(!best) return;
-  if(S.weapon.eq===best.id){ toast('이미 최고 등급을 장착 중이에요'); return; }
+  if(S.weapon.eq===best.id){ toast('이미 가장 센 무기를 장착 중이에요'); return; }
   S.weapon.eq=best.id;
   recalc(); save(); buildPanel(); sfx('tap');
   toast('🗡️ '+best.name+' 자동 장착!');
@@ -24306,7 +24403,7 @@ function claimOffline(){
     }catch(e){}
   }
   S.__offline=null;
-  S.offBase=0; S.offAt=0;   /* v16.14.4 : 받은 뒤에만 오프라인 기준 시각을 지금으로 갱신 */
+  S.offBase=0; S.offAt=0; S.offBank=0; S.offLive=0;   /* v16.14.4 : 받은 뒤에만 오프라인 기준 시각을 지금으로 갱신 */
   S.t=nowMs(); save(); closeSheet(); buildPanel(); pulseChip('chipCoin');
 }
 /* ---------------- 이벤트 ---------------- */
@@ -25299,7 +25396,7 @@ function normalizeLoadout(){
   }
   ACC_TYPES.forEach(function(tp){
     const a=accState(tp);
-    if(a.eq && !((a.count[a.eq]||0)>0)) a.eq='';
+    if(a.eq && !((a.count[a.eq]||0)>0 || a.seen[a.eq])) a.eq='';
     if(!a.eq) accAutoEquip(tp);
   });
 }
@@ -25352,6 +25449,7 @@ function boot(){
   bind();
   setupHardSave();
   setTimeout(b2Note, 900);
+  x100BackPay();
   setTimeout(b2BackPay, 1200);
   setTimeout(function(){ mailMsStage(true); }, 1500);
   // 첫 프레임 즉시 스폰
@@ -25445,7 +25543,7 @@ function boot(){
       try{ if(Date.now()-netPingAt>=45000) netPing(); }catch(e){}
     }
   });
-  try{ digBoot(); RCLK.on.push(offlineEvSync); }catch(e){}   /* v16.19.0 : ⛏️ 태고 발굴장 */
+  try{ digBoot(); RCLK.on.push(offlineEvSync); RCLK.on.push(dayFix); dayFix(); }catch(e){}   /* v16.19.0 : ⛏️ 태고 발굴장 */
   try{ yutBoot(); }catch(e){}   /* 🎍 태고 윷놀이 */
   save();
 }
@@ -25902,6 +26000,8 @@ function accApplySave(sv){
     b2Sane();
     S.hp=G.maxHp;
     setTimeout(b2Note, 900);
+    dayFix();
+    x100BackPay();
     setTimeout(b2BackPay, 1200);
     setTimeout(function(){ mailMsStage(true); }, 1500);
     resetBattleRuntime();
@@ -27068,6 +27168,32 @@ const PATCH_V16137={
       '<b>폭풍 연타</b> 세팅은 공격 속도 대신 <b>보스 추가 피해</b> 세팅으로 바뀝니다 (Lv.1 <b>+5%</b> → Lv.15 <b>+40%</b>).',
       '<b>태고의 포효</b>의 공속 상승분을 크게 낮췄습니다 — 공격력은 그대로, 공속은 최대 <b>+25%</b>까지만 오릅니다.',
       '스킬 목록을 <b>일반 → 고급 → 희귀 → 영웅 → 전설 → 신화 → 태초</b> 순으로 정렬했습니다 (같은 등급은 높은 레벨 순).'
+    ]}
+  ]
+};
+const PATCH_V16230={
+  v:'v16.23.0 업데이트',
+  date:'2026-12-30',
+  sum:'💎 다이아 듬뿍 · ⚔️ 시조부터 확 세지는 장비 · 🔮 룬과 유물 맞추기!',
+  sections:[
+    {ic:'💎', t:'다이아가 훨씬 많아졌어요', items:[
+      '<b>승급전 · 특별 스테이지 · 문명 발전</b> 우편 다이아가 <b>100배</b>가 됐습니다. 이미 받은 보상의 차액도 우편으로 보내 드립니다.',
+      '<b>일반 스테이지 보스</b>도 다이아를 줍니다. 처음 깨면 100, 다시 깨면 20, 100스테이지마다 5,000을 더 드립니다.',
+      '승급전 · 문명 발전 우편을 <b>1년</b> 동안 받을 수 있습니다.'
+    ]},
+    {ic:'⚔️', t:'장비가 확 세졌어요', items:[
+      '<b>시조</b> 등급부터 무기 공격력이 크게 올랐습니다. (시조 Ⅰ ×60 · 종언 Ⅳ ×1,814)',
+      '시조부터 <b>목걸이 · 반지</b>에 <b>최종 공격력</b>이 더 붙습니다.',
+      '자동 장착이 등급이 아니라 <b>진짜 가장 센 장비</b>를 고릅니다.',
+      '초월 제작과 장신구 합성에서도 끼고 있던 장비의 강화 레벨을 이어받습니다.'
+    ]},
+    {ic:'🔮', t:'룬 · 유물', items:[
+      '약하던 <b>공격 · 치명 · 황금의 룬</b>을 올려 룬끼리 비슷하게 맞췄습니다.',
+      '같은 등급 유물끼리 성능이 비슷해지도록 약한 유물을 올렸습니다.'
+    ]},
+    {ic:'🔧', t:'고친 것', items:[
+      '오프라인 보상이 두 배로 계산되던 문제와, 게임을 켜 둔 시간까지 오프라인으로 세던 문제를 고쳤습니다. 오프라인 코인은 켜 두고 사냥할 때의 60%까지입니다.',
+      '출석 · 보급 같은 하루 보상을 진짜 날짜로 셉니다.'
     ]}
   ]
 };
@@ -28443,6 +28569,17 @@ function mailPatchBoot(){
     }
     changed=true;
   }
+  /* v16.23.0 : 다이아 · 장비 · 룬 · 유물 밸런스 (전체 유저 1회 · 다이아 3,000 · 던전 티켓 3장씩) */
+  if(M.v16230_patch!=='v16230'){
+    M.v16230_patch='v16230';
+    const has230=M.items.some(function(it){ return it.pnId==='v16230'; });
+    if(!has230){
+      mailAdd({mark:'💎', kind:'patch', t:'💎 v16.23.0 업데이트 안내', pn:PATCH_V16230, pnId:'v16230',
+        m:'💎 우편 보상 100배 · 일반 스테이지 다이아 · ⚔️ 시조부터 확 세지는 장비 · 🔮 룬과 유물 맞추기!', rw:{g:3000, tk:3}, days:3650});
+      later(.9,function(){ toast('📬 v16.23.0 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
   /* v16.11.3 : 2등 전사님(벽사신당유진수지) 밸런스 안내 · 감사 보상 70,000 다이아 (1회)
      게스트가 닉네임만 같게 적어 받지 못하도록 클라우드 계정 로그인(_cloudNick)일 때만 지급한다. */
   if(M.vip_byeoksa_rank2_70k!=='1'){
@@ -28536,6 +28673,7 @@ const STG_SPECIAL=[
   {s:5000000,  g:900000,  mark:'🌠', t:'무한을 걷는 자',      m:'스테이지 <b>5,000,000</b> 돌파! 끝이 보이기 시작했어요.'},
   {s:10000000, g:1500000, mark:'🏛️', t:'태고의 끝을 본 자',   m:'스테이지 <b>10,000,000</b> — 태고의 끝에 닿은 단 한 사람. 경의를 표합니다.'}
 ];
+STG_SPECIAL.forEach(function(M){ M.g*=MAIL_X; });   /* v16.23.0 : 100배 */
 function mailMsState(){
   if(!S.mailMs || typeof S.mailMs!=='object' || Array.isArray(S.mailMs)) S.mailMs={};
   return S.mailMs;
@@ -28683,7 +28821,7 @@ function renderMail(keep){
   if(items.length>shown) h+='<button class="bigBtn small" data-act="mlmore">▼ 더 보기 ('+comma(items.length-shown)+'통 남음)</button>';
   if(mailTab!=='patch') h+='<div style="display:flex;gap:6px;margin:8px 0 2px">'+
      '<button class="bigBtn small" data-act="mldelall" style="flex:1">🗑 받은 우편 모두 삭제</button></div>';
-  h+='<div class="hint">'+(mailTab==='patch'?'업데이트 소식은 여기 모여 있어요.':'우편은 <b>7~30일</b> 뒤 사라져요. 받은 우편은 🗑 로 지울 수 있어요.')+'</div>';
+  h+='<div class="hint">'+(mailTab==='patch'?'업데이트 소식은 여기 모여 있어요.':'우편은 <b>적힌 기한(D-)</b>이 지나면 사라져요. 받은 우편은 🗑 로 지울 수 있어요.')+'</div>';
   openSheet('📬 우편함', h, keep);
 }
 function mailBootCheck(){
@@ -28748,7 +28886,7 @@ function evtState(){
   if(!e.tr || typeof e.tr!=='object') e.tr={};
   if(typeof e.p!=='number' || !isFinite(e.p) || e.p<0) e.p=0;
   const wk=fbWeek().key;
-  if(e.wk!==wk){
+  if(e.wk!==wk && !(e.wk && clockWait())){
     /* 새 주가 시작되면 이벤트 진행도가 새로 시작된다 */
     e.wk=wk; e.p=0; e.c={}; e.m={}; e.tr={}; e.shop={};   /* v16.7.1 : 교환소도 주마다 새로 */
     try{ save(); }catch(err){}
@@ -31186,7 +31324,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16220','v16160','v16140','v16137','v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16230','v16220','v16160','v16140','v16137','v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 게임 내부 브릿지 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -31587,6 +31725,6 @@ html body .csTabs button[data-v="more"]{ flex:1.75 1 0; }
 .wrMore{ margin-top:6px; } .wrMore summary{ list-style:none; cursor:pointer; padding:7px 0 5px; font:700 11.5px Pretendard,sans-serif; color:#D9B87E; } .wrMore summary::-webkit-details-marker{ display:none; }
 .wrMore summary::after{ content:' ▾'; } .wrMore[open] summary::after{ content:' ▴'; }
 </style>
-<script src="xmas_live.js?v=162200"></script>
+<script src="xmas_live.js?v=162300"></script>
 </body>
 </html>
