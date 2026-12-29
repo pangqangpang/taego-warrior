@@ -1785,7 +1785,7 @@
     var x = xmasState(); var eq = x.eq || {};
     if (eq.skin === 'santa') { try { drawSantaSleigh(ctx, V, t); } catch (e) {} }
     else if (auSkyActive()) { try { drawAuWhale(ctx, V, t); } catch (e) {} }   /* 🌌 오로라 고래 */
-    else if (ftWear('sky')) { try { drawSlSky(ctx, V, t, null, ftImg(FT[ftWear('sky')].p + '_sky')); } catch (e) {} }   /* 🌰🌸 보름달 하늘 · 벚꽃 하늘 */
+    else if (ftWear('sky')) { try { drawSlSky(ctx, V, t, null, ftImg(FT[ftWear('sky')].p + '_sky')); } catch (e) {} }   /* 🌰🌸 보름달 하늘 · 구름 비단잉어 */
     else if (slSkyActive()) { try { drawSlSky(ctx, V, t); } catch (e) {} }   /* 🍚 연 타는 검치호 */
     else if (eq.skydragon) { try { drawSkyDragon(ctx, V, t); } catch (e) {} }   /* 🐉 황금 청룡 하늘 스킨 — 🎅 썰매 산타와 택1 */
     if (rtActive()) { try { drawRudolphTurret(ctx, V, t); } catch (e) {} }
@@ -2162,7 +2162,7 @@
     { id: 'auspirit',    grpNm: '☁️ 하늘 스킨',                ic: '🐋', img: ART_AU.spirit, nm: '🌌 오로라 고래', ds: '하늘을 헤엄치는 오로라 고래 · 공격력 +8%' },
     { id: 'slsky',       grpNm: '☁️ 하늘 스킨',                ic: '🐯', img: ART_SL.sky, nm: '🍚 연 타는 검치호', ds: '방패연을 타고 나는 아기 검치호 · 공격력 +8%' },
     { id: 'brsky',       grpNm: '☁️ 하늘 스킨',                ic: '🌕', art: 'br_sky', nm: '보름달 하늘', ds: '구름 위에 앉은 달토끼 · 공격력 +8%' },
-    { id: 'fssky',       grpNm: '☁️ 하늘 스킨',                ic: '🌸', art: 'fs_sky', nm: '벚꽃 하늘', ds: '꽃가지와 분홍 띠가 떠 있는 하늘 · 공격력 +8%' },
+    { id: 'fssky',       grpNm: '☁️ 하늘 스킨',                ic: '🌸', art: 'fs_sky', nm: '구름 비단잉어', ds: '꽃구름 사이를 헤엄치는 분홍 비단잉어 · 공격력 +8%' },
     { id: 'aura',        grpNm: '🌨️ 오라',                  ic: '🌨️', img: '', nm: '눈보라 오라', ds: '전장에 눈보라가 휘몰아친다 · 공격력 +12%' },
     { id: 'rudolph',     grpNm: '🏹 포탑 스킨',                ic: '🦌', img: ART_RUDOLPH, nm: '🦌 루돌프 포탑', ds: '기존 포탑 자리를 대신해 자동 포격' },
     { id: 'nyturret',    grpNm: '🏹 포탑 스킨',                ic: '🏮', img: ART_NY_TURRET, nm: '🏮 황금 용머리 등롱 포탑', ds: '황금 용머리가 자동 포격 · 루돌프와 택1' },
@@ -2172,8 +2172,8 @@
     { id: 'nycamp',      grpNm: '🏠 캠프 스킨',                ic: '🏯', img: ART_NY_CAMP, nm: '🏯 해돋이 기와집', ds: '해돋이 기와집 캠프 스킨 · 산타 오두막과 택1' },
     { id: 'aucamp',      grpNm: '🏠 캠프 스킨',                ic: '⛺', img: ART_AU.camp, nm: '🌌 오로라 천막집', ds: '모닥불이 타오르는 털가죽 천막집' },
     { id: 'slcamp',      grpNm: '🏠 캠프 스킨',                ic: '🏡', img: ART_SL.camp, nm: '🍚 설날 초가집', ds: '지붕에 눈이 쌓이고 까치가 앉은 초가집' },
-    { id: 'brcamp',      grpNm: '🏠 캠프 스킨',                ic: '🏡', art: 'br_camp', nm: '달맞이 캠프', ds: '장독대와 등불이 있는 초가집' },
-    { id: 'fscamp',      grpNm: '🏠 캠프 스킨',                ic: '🏡', art: 'fs_camp', nm: '벚꽃 캠프', ds: '벚꽃 가지가 드리운 초가집' },
+    { id: 'brcamp',      grpNm: '🏠 캠프 스킨',                ic: '🏡', art: 'br_camp', nm: '달맞이 누각', ds: '등불을 내건 이층 기와 누각' },
+    { id: 'fscamp',      grpNm: '🏠 캠프 스킨',                ic: '🏡', art: 'fs_camp', nm: '벚꽃 낚시집', ds: '벚나무 옆 물가의 나무 낚시집' },
     { id: 'petdefault',  grpNm: '🐾 펫 스킨',                  ic: '🐉', img: '', nm: '기본', ds: '착용 펫(드래곤·천둥 불사조)의 기본 외형' },
     { id: 'santadragon', grpNm: '🐾 펫 스킨',                  ic: '🎅', img: 'art/santa_dragon_a.webp', nm: '🎅 산타 펫 스킨', ds: '드래곤·불사조 착용 펫에 맞춰 산타 외형 적용' },
     { id: 'hanbokpet',   grpNm: '🐾 펫 스킨',                  ic: '🧧', img: HB_DRAGON_ART[5].a, nm: '🧧 한복 펫 스킨', ds: '드래곤·불사조 착용 펫에 맞춰 한복 외형 적용' }
@@ -5863,7 +5863,7 @@
        S.forge   = { day, ham:망치, mis:오늘 미션 표시, gem:대장간 보석, hit:두드린 횟수, pf:금색 횟수, n:제련 횟수, seen, ops:[{k,v}×3], cards:고르는 중인 카드 }
      · 화면(호두 깨기 · 낚시 · 대장간)과 그림은 fest_live.js 를 필요할 때만 불러온다
      ══════════════════════════════════════════════════════════════════ */
-  var FT_SRC = 'fest_live.js?v=162101';
+  var FT_SRC = 'fest_live.js?v=162102';
   var FT_ART = {}, FT_ORDER = ['boreum', 'fishing'];
   function ftArt(k) { var m = window.__FESTART__; return (m && m[k]) || 'art/' + k + '.webp'; }   /* 미니앱에서는 그림이 fest_live.js 안에 들어 있다 */
   var FT = {
@@ -5875,7 +5875,7 @@
       shop: [
         { id: 'brhero', kind: 'hero', pic: 'hero', n: '보름달 전사', jo: '를', d: '전사 스킨 · 공격력 +8%', cost: 20000, lim: 1 },
         { id: 'brsky', kind: 'sky', pic: 'sky', n: '보름달 하늘', jo: '을', d: '공격력 +8%', tag: '하늘 스킨', cost: 20000, lim: 1 },
-        { id: 'brcamp', kind: 'camp', pic: 'camp', n: '달맞이 캠프', jo: '를', d: '캠프 모습이 바뀌어요', tag: '캠프 스킨', cost: 15000, lim: 1 }
+        { id: 'brcamp', kind: 'camp', pic: 'camp', n: '달맞이 누각', jo: '을', d: '캠프 모습이 바뀌어요', tag: '캠프 스킨', cost: 15000, lim: 1 }
       ]
     },
     fishing: {
@@ -5885,8 +5885,8 @@
       casts: 10,
       shop: [
         { id: 'fshero', kind: 'hero', pic: 'hero', n: '벚꽃 낚시꾼 전사', jo: '를', d: '전사 스킨 · 공격력 +8%', cost: 20000, lim: 1 },
-        { id: 'fssky', kind: 'sky', pic: 'sky', n: '벚꽃 하늘', jo: '을', d: '공격력 +8%', tag: '하늘 스킨', cost: 20000, lim: 1 },
-        { id: 'fscamp', kind: 'camp', pic: 'camp', n: '벚꽃 캠프', jo: '를', d: '캠프 모습이 바뀌어요', tag: '캠프 스킨', cost: 15000, lim: 1 }
+        { id: 'fssky', kind: 'sky', pic: 'sky', n: '구름 비단잉어', jo: '를', d: '공격력 +8%', tag: '하늘 스킨', cost: 20000, lim: 1 },
+        { id: 'fscamp', kind: 'camp', pic: 'camp', n: '벚꽃 낚시집', jo: '을', d: '캠프 모습이 바뀌어요', tag: '캠프 스킨', cost: 15000, lim: 1 }
       ]
     }
   };
