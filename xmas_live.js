@@ -4798,12 +4798,8 @@
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,.30)';
     ctx.beginPath(); ctx.ellipse(cx, by - 2 * sc, wPx * 0.50, 5.4 * sc, 0, 0, 6.2832); ctx.fill();
-    /* 은은한 아침 햇살 후광 (반투명 원 1개 · 그라디언트 없음) */
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    var u = 0.55 + 0.45 * Math.sin(t * 1.6);
-    ctx.fillStyle = 'rgba(255,196,110,' + (0.09 + 0.05 * u).toFixed(3) + ')';
-    ctx.beginPath(); ctx.arc(cx, by - hPx * 0.72, wPx * 0.60, 0, 6.2832); ctx.fill();
-    ctx.restore();
+    /* 은은한 아침 햇살 후광 : 집이 커져도 테두리가 보이지 않게 부드럽게 번지는 빛으로 */
+    if (fxOn()) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; drawGlow(ctx, 'auFire', cx, by - hPx * 0.66, wPx * 0.62, wPx * 0.55, 0.16 + 0.05 * Math.sin(t * 1.6)); ctx.restore(); }
     ctx.drawImage(im, cx - wPx * 0.5, by - hPx, wPx, hPx);
     ctx.restore();
   }
@@ -5862,7 +5858,7 @@
        S.forge   = { day, ham:망치, mis:오늘 미션 표시, gem:대장간 보석, hit:두드린 횟수, pf:금색 횟수, n:제련 횟수, seen, ops:[{k,v}×3], cards:고르는 중인 카드 }
      · 화면(호두 깨기 · 낚시 · 대장간)과 그림은 fest_live.js 를 필요할 때만 불러온다
      ══════════════════════════════════════════════════════════════════ */
-  var FT_SRC = 'fest_live.js?v=162103';
+  var FT_SRC = 'fest_live.js?v=162104';
   var FT_ART = {}, FT_ORDER = ['boreum', 'fishing'];
   function ftArt(k) { var m = window.__FESTART__; return (m && m[k]) || 'art/' + k + '.webp'; }   /* 미니앱에서는 그림이 fest_live.js 안에 들어 있다 */
   var FT = {
