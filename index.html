@@ -703,6 +703,11 @@ svg+.artIco,img.artIco.gico{width:100%;height:100%}
 .nmFoot{margin-top:11px;text-align:center;font:600 8.5px/1.55 Pretendard,sans-serif;color:var(--dim)}
 .nmFoot b{color:var(--muted);font-weight:700}
 body.nm-on #app{filter:blur(1.5px) brightness(.72)}
+.nmAlt{display:block;width:100%;margin-top:10px;padding:8px;background:none;border:0;font:700 11.5px Pretendard,sans-serif;color:#EBD3AA;text-decoration:underline;text-underline-offset:3px}
+#nmAcc[hidden]{display:none}
+#nmAcc input{display:block;width:100%;margin-top:9px;padding:13px 12px;border-radius:13px;border:1px solid #5A462F;background:#17120D;color:#FFF2DC;font:700 16px Pretendard,sans-serif;text-align:center;user-select:text;-webkit-user-select:text}
+#nmAccMsg{min-height:15px;margin-top:8px;font:700 10.5px/1.45 Pretendard,sans-serif;color:#FFAF9A;text-align:center}
+#nmCard.acc>.nmLabel,#nmCard.acc>#nmInput,#nmCard.acc>.nmNote,#nmCard.acc>#nmErr,#nmCard.acc>#nmGo,#nmCard.acc>#nmToAcc,#nmCard.acc>.nmFoot,#nmCard.acc>.nmSub{display:none}
 @media (min-width:600px){
   #nmCard{max-width:404px;padding:28px 22px 18px}
   .nmTitle{font-size:24px}
@@ -4438,6 +4443,14 @@ html body .optRow .ov, html body .optRow .ov.on{ background:none !important; bor
     <div class="nmNote">한 번 정한 닉네임은 랭킹에 그대로 기록되며 <b>바꿀 수 없어요.</b></div>
     <div id="nmErr" role="alert"></div>
     <button class="nmGo" id="nmGo">시작하기</button>
+    <button type="button" class="nmAlt" id="nmToAcc">전에 하던 계정 불러오기</button>
+    <div id="nmAcc" hidden>
+      <input id="nmAccNick" type="text" maxlength="10" placeholder="닉네임" autocomplete="username" autocapitalize="off" spellcheck="false">
+      <input id="nmAccPw" type="password" maxlength="32" placeholder="비밀번호" autocomplete="current-password">
+      <div id="nmAccMsg" role="alert"></div>
+      <button type="button" class="nmGo" id="nmAccGo">계정 불러오기</button>
+      <button type="button" class="nmAlt" id="nmToNew">← 새 이름 만들기</button>
+    </div>
     <div class="nmFoot">전사 이름은 <b>랭킹·기록</b>에 표시돼요</div>
   </div>
 </div>
@@ -22684,9 +22697,36 @@ function nickTaken(v, uid){
     return false;
   });
 }
+/* v16.24.0 : 이름 창 ↔ 계정 불러오기 화면 */
+function nmAccMode(on){
+  const c=$('nmCard'), box=$('nmAcc'); if(!c||!box) return;
+  c.classList.toggle('acc',!!on); box.hidden=!on;
+  $('nmTitleTx').textContent=on?'계정 불러오기':'전사 등록';
+  $('nmAccMsg').textContent='';
+  $('nmAccPw').value='';
+}
+/* 불러오기는 '로그인'만 한다 — 닉네임을 잘못 쳐도 새 계정이 생기거나 저장이 덮이지 않는다 */
+function nmAccSubmit(){
+  const b=$('nmAccGo'), msg=$('nmAccMsg');
+  if(b.disabled) return;
+  const nick=String($('nmAccNick').value||'').trim(), pw=String($('nmAccPw').value||'');
+  if(nick.length<NICK_MIN || !pw){ msg.textContent='닉네임과 비밀번호를 입력해 주세요'; nmShake(); return; }
+  b.disabled=true; b.textContent='불러오는 중…'; msg.textContent='';
+  accLogin(nick,pw,function(ok,txt){
+    b.disabled=false; b.textContent='계정 불러오기';
+    if(!ok){ msg.textContent=txt||'불러오지 못했어요'; nmShake(); return; }
+    closeNameModal();
+    if(accPendingLogin) return;   /* 어느 진행도를 남길지 고르는 창이 떠 있다 */
+    bootOff=null; bootFresh=false;
+    updateHUD();
+    toast(txt);
+    afterNameLocked();
+  });
+}
 function openNameModal(){
   const w=$('nmWrap'); if(!w) return;
   nmOpen=true;
+  nmAccMode(false);
   const emb=$('nmEmb');
   if(emb && !emb.firstChild) emb.innerHTML=svgIcon('seal');
   const inp=$('nmInput');
@@ -23462,7 +23502,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.23.0';
+const APP_VER='v16.24.0';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -24434,6 +24474,12 @@ function bind(){
     });
   }
   if(nmGoBtn) nmGoBtn.addEventListener('click', submitName);
+  if($('nmToAcc')){
+    $('nmToAcc').addEventListener('click', function(){ nmAccMode(true); });
+    $('nmToNew').addEventListener('click', function(){ nmAccMode(false); });
+    $('nmAccGo').addEventListener('click', nmAccSubmit);
+    $('nmAccPw').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); nmAccSubmit(); } });
+  }
   const panel=$('panel');
   function panelActHandler(e){
     if(e.__act) return;
@@ -25464,7 +25510,8 @@ function boot(){
   try{ bindTitle(); }catch(e){}
   try{ var _tt=$('title'); if(_tt) _tt.hidden=true; }catch(e){}
   try{ wkClaimBootCheck(); }catch(e){}
-  const needName=false;   /* v13 : 이름 등록은 타이틀/계정에서 처리 */
+  /* v16.24.0 : 이름이 없으면 켜자마자 정한다 (계정 연동 중인 기기는 제외) */
+  const needName=!S.nameLocked && !accSession();
   if(needName){
     /* 첫 화면 : 전사 이름 등록 → 등록이 끝나면 afterNameLocked() 가 이어받는다 */
     bootOff=off; bootFresh=!saved;
@@ -27171,6 +27218,18 @@ const PATCH_V16137={
     ]}
   ]
 };
+const PATCH_V16240={
+  v:'v16.24.0 업데이트',
+  date:'2026-12-30',
+  sum:'🪓 처음 켤 때 바로 전사 이름을 정해요!',
+  sections:[
+    {ic:'🪓', t:'전사 이름 정하기', items:[
+      '이름이 없는 전사는 게임을 켤 때 <b>바로 이름</b>을 정합니다. 하던 진행도는 그대로예요.',
+      '폰을 바꿨다면 그 창에서 <b>전에 하던 계정</b>을 바로 불러올 수 있어요.',
+      '처음 온 전사에게 <b>게임 설명</b>이 다시 나옵니다.'
+    ]}
+  ]
+};
 const PATCH_V16230={
   v:'v16.23.0 업데이트',
   date:'2026-12-30',
@@ -28577,6 +28636,16 @@ function mailPatchBoot(){
       mailAdd({mark:'💎', kind:'patch', t:'💎 v16.23.0 업데이트 안내', pn:PATCH_V16230, pnId:'v16230',
         m:'💎 우편 보상 100배 · 일반 스테이지 다이아 · ⚔️ 시조부터 확 세지는 장비 · 🔮 룬과 유물 맞추기!', rw:{g:3000, tk:3}, days:3650});
       later(.9,function(){ toast('📬 v16.23.0 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  if(M.v16240_patch!=='v16240'){
+    M.v16240_patch='v16240';
+    const has240=M.items.some(function(it){ return it.pnId==='v16240'; });
+    if(!has240){
+      mailAdd({mark:'🪓', kind:'patch', t:'🪓 v16.24.0 업데이트 안내', pn:PATCH_V16240, pnId:'v16240',
+        m:'🪓 처음 켤 때 바로 전사 이름을 정해요 · 계정 불러오기도 한 번에!', rw:{g:3000, tk:3}, days:3650});
+      later(.9,function(){ toast('📬 v16.24.0 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -31324,7 +31393,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16230','v16220','v16160','v16140','v16137','v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16240','v16230','v16220','v16160','v16140','v16137','v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 게임 내부 브릿지 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
