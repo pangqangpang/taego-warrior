@@ -23502,7 +23502,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.24.0';
+const APP_VER='v16.24.1';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -25463,6 +25463,7 @@ function boot(){
     if(off && !(Number(S.offBase)>0)) S.offBase=off.from||nowMs();   /* v16.14.4 : 미수령 보상 기준 시각 보존 */
   } else {
     S=newGame();
+    if(!window.__TAEGO_CORRUPT_SAVE) S.askName=true;   /* v16.24.1 : 이 기기에 처음 온 사람 표시 */
     recalc();
   }
   checkDaily();
@@ -25510,8 +25511,8 @@ function boot(){
   try{ bindTitle(); }catch(e){}
   try{ var _tt=$('title'); if(_tt) _tt.hidden=true; }catch(e){}
   try{ wkClaimBootCheck(); }catch(e){}
-  /* v16.24.0 : 이름이 없으면 켜자마자 정한다 (계정 연동 중인 기기는 제외) */
-  const needName=!S.nameLocked && !accSession();
+  /* v16.24.1 : 처음 온 사람만 켜자마자 이름을 정한다 — 하던 사람(게스트 포함)에게는 띄우지 않는다 */
+  const needName=S.askName===true && !S.nameLocked && !accSession();
   if(needName){
     /* 첫 화면 : 전사 이름 등록 → 등록이 끝나면 afterNameLocked() 가 이어받는다 */
     bootOff=off; bootFresh=!saved;
@@ -27224,7 +27225,7 @@ const PATCH_V16240={
   sum:'🪓 처음 켤 때 바로 전사 이름을 정해요!',
   sections:[
     {ic:'🪓', t:'전사 이름 정하기', items:[
-      '이름이 없는 전사는 게임을 켤 때 <b>바로 이름</b>을 정합니다. 하던 진행도는 그대로예요.',
+      '<b>처음 온 전사</b>는 게임을 켤 때 바로 이름을 정합니다. 하던 전사에게는 창이 뜨지 않아요.',
       '폰을 바꿨다면 그 창에서 <b>전에 하던 계정</b>을 바로 불러올 수 있어요.',
       '처음 온 전사에게 <b>게임 설명</b>이 다시 나옵니다.'
     ]}
