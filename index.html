@@ -23504,7 +23504,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.24.2';
+const APP_VER='v16.24.4';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -27221,6 +27221,16 @@ const PATCH_V16137={
     ]}
   ]
 };
+const PATCH_V16244={
+  v:'v16.24.4 업데이트',
+  date:'2027-01-01',
+  sum:'🎁 이벤트 재화가 2배 잘 나와요!',
+  sections:[
+    {ic:'🎁', t:'이벤트 재화', items:[
+      '몬스터와 보스를 잡을 때 이벤트 재화가 나올 확률을 <b>10% → 20%</b>로 올렸어요. 신년제부터 앞으로의 이벤트에 모두 적용돼요.'
+    ]}
+  ]
+};
 const PATCH_V16242={
   v:'v16.24.2 업데이트',
   date:'2026-12-30',
@@ -28670,6 +28680,16 @@ function mailPatchBoot(){
       mailAdd({mark:'🪙', kind:'patch', t:'🪙 v16.24.2 업데이트 안내', pn:PATCH_V16242, pnId:'v16242',
         m:'🪙 켜 둘 때 코인을 되돌렸어요 · 불편을 드려 죄송해요!', rw:{g:3000, tk:3}, days:3650});
       later(.9,function(){ toast('📬 v16.24.2 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  if(M.v16244_patch!=='v16244'){
+    M.v16244_patch='v16244';
+    const has244=M.items.some(function(it){ return it.pnId==='v16244'; });
+    if(!has244){
+      mailAdd({mark:'🎁', kind:'patch', t:'🎁 v16.24.4 업데이트 안내', pn:PATCH_V16244, pnId:'v16244',
+        m:'🎁 이벤트 재화가 나올 확률이 2배가 됐어요!', rw:{g:3000, tk:3}, days:3650});
+      later(.9,function(){ toast('📬 v16.24.4 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -31417,7 +31437,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16242','v16240','v16230','v16220','v16160','v16140','v16137','v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16244','v16242','v16240','v16230','v16220','v16160','v16140','v16137','v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 게임 내부 브릿지 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -31819,6 +31839,6 @@ html body .csTabs button[data-v="more"]{ flex:1.75 1 0; }
 .wrMore{ margin-top:6px; } .wrMore summary{ list-style:none; cursor:pointer; padding:7px 0 5px; font:700 11.5px Pretendard,sans-serif; color:#D9B87E; } .wrMore summary::-webkit-details-marker{ display:none; }
 .wrMore summary::after{ content:' ▾'; } .wrMore[open] summary::after{ content:' ▴'; }
 </style>
-<script src="xmas_live.js?v=162300"></script>
+<script src="xmas_live.js?v=162440"></script>
 </body>
 </html>
