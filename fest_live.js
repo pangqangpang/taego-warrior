@@ -168,6 +168,7 @@ function size() {
 }
 function loop(now) {
   raf = 0; if (!VW.shown || !V) return; raf = requestAnimationFrame(loop);
+  if (now - last >= 0 && now - last < 1000 / 30 - 3) return;   /* v16.24.3 : 발열 줄이기 */
   const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; const me = V;
   G.setTransform(1, 0, 0, 1, 0, 0); G.clearRect(0, 0, cv.width, cv.height); G.setTransform(D, 0, 0, D, 0, 0);
   if (shake > 0) { shake = Math.max(0, shake - dt * 34); if (!calm.matches) G.translate(rnd(-1, 1) * shake, rnd(-1, 1) * shake); }
