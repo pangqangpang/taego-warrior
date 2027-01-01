@@ -3919,7 +3919,8 @@
         /* 같은 종류가 없거나 이미 더 강한 룬이면 — 전체 슬롯 중 최저 실효 수치와 비교해 새 룬이 실제로 더 강할 때만 교체 */
         var wk = -1, wv = Infinity;
         for (var k = 0; k < 6; k++) { var o = byId[r.eq[k]]; if (o) { var ov = runeVal(o.t, o.g, o.lv); if (ov < wv) { wv = ov; wk = k; } } }
-        if (wk >= 0 && itV > wv) slot = wk;
+        /* v16.24.5 : 공격 룬을 하나도 안 끼운 상태면 % 숫자가 작아도 가장 약한 자리에 끼워 준다 */
+        if (wk >= 0 && (itV > wv || (it.t === 'atk' && sw < 0))) slot = wk;
         else { toast('이미 더 강한 룬이 장착돼 있어요'); return false; }
       }
     }
@@ -3941,7 +3942,12 @@
   };
   X.equipAllBest = function () {
     var r = runeState();
-    var best = invByValue().slice(0, 6);
+    var sorted = invByValue(), best = sorted.slice(0, 6);
+    /* v16.24.5 : % 숫자가 큰 다른 룬에 밀려 공격 룬이 통째로 빠지지 않게 — 하나도 없으면 가장 약한 자리에 제일 센 공격 룬 */
+    if (!best.some(function (it) { return it.t === 'atk'; })) {
+      var atk = sorted.filter(function (it) { return it.t === 'atk'; })[0];
+      if (atk) best[best.length - 1] = atk;
+    }
     r.eq = [0, 1, 2, 3, 4, 5].map(function (i) { return best[i] ? best[i].id : null; });
     try { C().recalc(); C().save(); C().updateHUD(); } catch (e) {}
     /* v16.13.6 : 시트(룬 장착 화면)에서 눌러도 바깥 유물·룬 탭 패널을 항상 즉시 재렌더 — 6/6 장착 후 바깥이 빈 슬롯 6칸으로 남던 동기화 버그 수정 */
