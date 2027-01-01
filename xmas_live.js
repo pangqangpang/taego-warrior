@@ -4040,18 +4040,18 @@
   X._perf = function () { return { snow: SNOW_BACK.length + SNOW_FRONT.length, snowBack: SNOW_BACK.length, snowFront: SNOW_FRONT.length, bulbs: BULBS.length }; };
   X._eventEnd = EVENT_END; X._eventEnded = eventEnded;
   X.calcBonus = function () {
-    var out = { atkPct: 0, critDmgPct: 0, bossPct: 0, cdrPct: 0, goldPct: 0, skillPct: 0, expPct: 0, petAtkPct: 0, petGoldPct: 0 };
+    var out = { atkPct: 0, critDmgPct: 0, bossPct: 0, cdrPct: 0, goldPct: 0, skillPct: 0, expPct: 0, petAtkPct: 0, petGoldPct: 0, skinAtkPct: 0 };   /* v16.24.5 : 스킨·오라 공격력은 따로 담아 따로 곱한다 */
     var s = S(); if (!s) return out;
     var x = s.xmas;
     if (x && x.eq) {
-      if (x.eq.skin === 'santa') out.atkPct += 8;
+      if (x.eq.skin === 'santa') out.skinAtkPct += 8;
       /* 🐉 v16.13.20 : 황금 청룡 하늘 스킨 — 착용 시 공격력 +8% (썰매 산타와 동일 · 둘 중 하나만 활성) */
-      else if (x.eq.skydragon === true && s.newyear && s.newyear.own && s.newyear.own.skydragon === true) out.atkPct += 8;
-      else if (auSkyActive() || slSkyActive() || ftWear('sky')) out.atkPct += 8;   /* 🌌 오로라 고래 · 🍚 연 타는 검치호 */
-      if (x.eq.aura) out.atkPct += 12;
+      else if (x.eq.skydragon === true && s.newyear && s.newyear.own && s.newyear.own.skydragon === true) out.skinAtkPct += 8;
+      else if (auSkyActive() || slSkyActive() || ftWear('sky')) out.skinAtkPct += 8;   /* 🌌 오로라 고래 · 🍚 연 타는 검치호 */
+      if (x.eq.aura) out.skinAtkPct += 12;
     }
     /* 🧧 v16.13.15 : 한복 무사 전사 스킨 — 착용 시 공격력 +8% (산타 스킨과 같은 수치) */
-    try { var _nyc = nyState(); if (_nyc && _nyc.own && _nyc.own.nyhero && _nyc.eq && _nyc.eq.hero) out.atkPct += 8; else if (auHeroActive() || slHeroActive() || ftWear('hero')) out.atkPct += 8; } catch (e) {}   /* 🌌 오로라 전사 · 🍚 설빔 전사도 같은 +8% */
+    try { var _nyc = nyState(); if (_nyc && _nyc.own && _nyc.own.nyhero && _nyc.eq && _nyc.eq.hero) out.skinAtkPct += 8; else if (auHeroActive() || slHeroActive() || ftWear('hero')) out.skinAtkPct += 8; } catch (e) {}   /* 🌌 오로라 전사 · 🍚 설빔 전사도 같은 +8% */
     /* 🔥 드래곤(산타 드래곤 스킨 포함) 착용 패시브 · ⚡ 천둥 불사조 착용 패시브 */
     var _eqPet = (x && x.eq) ? x.eq.pet : '';
     var _rbn = Math.floor(Number(s.reborn && s.reborn.n) || 0);
