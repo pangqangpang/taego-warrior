@@ -5868,7 +5868,7 @@
        S.forge   = { day, ham:망치, mis:오늘 미션 표시, gem:대장간 보석, hit:두드린 횟수, pf:금색 횟수, n:제련 횟수, seen, ops:[{k,v}×3], cards:고르는 중인 카드 }
      · 화면(호두 깨기 · 낚시 · 대장간)과 그림은 fest_live.js 를 필요할 때만 불러온다
      ══════════════════════════════════════════════════════════════════ */
-  var FT_SRC = 'fest_live.js?v=162105';
+  var FT_SRC = 'fest_live.js?v=162440';
   var FT_ART = {}, FT_ORDER = ['boreum', 'fishing'];
   function ftArt(k) { var m = window.__FESTART__; return (m && m[k]) || 'art/' + k + '.webp'; }   /* 미니앱에서는 그림이 fest_live.js 안에 들어 있다 */
   var FT = {

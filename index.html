@@ -23547,8 +23547,7 @@ function renderSettings(){
   h+='<div class="secRow" style="margin:9px 1px 5px"><span class="secTitle">🎬 전투 화면</span><em>기기에 저장</em></div>';
   h+=optRowHTML('fx','✨','전투 이펙트','타격 섬광·참격·번개·파편 연출');
   h+=optRowHTML('dmg','💥','데미지 숫자','떠오르는 피해량 숫자');
-  h+=optRowHTML('shake','📳','화면 흔들림','치명타·보스·피버 연출')+
-    optRowHTML('sharp','🔍','또렷한 그림','빠른 기기에서 그림을 더 선명하게 (자동 조절)');
+  h+=optRowHTML('shake','📳','화면 흔들림','치명타·보스·피버 연출');
   h+='<div class="row"><div class="ico">🤖</div><div><div class="nm">자동 전투</div><div class="sub">스킬까지 자동 사용</div></div>'+
      '<button class="sw '+(S.auto?'on':'')+'" data-act="autotog" aria-label="자동"></button></div>';
   h+='<div class="row"><div class="ico">🎓</div><div><div class="nm">튜토리얼 다시보기</div><div class="sub">화면 안내를 다시 열어요</div></div>'+
@@ -25360,7 +25359,10 @@ function stepBattle(dt, skipDraw){
     try{ if(Date.now()-netPingAt>=50000) netPing(); }catch(e){} }
 }
 function stepLogic(dt){ stepBattle(dt, true); }
+/* v16.24.3 : 🔥 발열 줄이기 — 화면이 빠른 폰(90·120Hz)에서도 1초에 30장만 그린다. 게임 속도는 지난 시간(dt)으로 계산해서 그대로다. */
+const FRAME_MS=1000/30;
 function frame(ts){
+  if(rafLast && ts-rafLast>=0 && ts-rafLast<FRAME_MS-3){ if(window.requestAnimationFrame) window.requestAnimationFrame(frame); return; }
   if(GAME_PAUSED){ rafLast=ts; stepAcc=0; if(window.requestAnimationFrame) window.requestAnimationFrame(frame); return; }
   if(!rafLast) rafLast=ts;
   let dt=(ts-rafLast)/1000;
@@ -25394,14 +25396,13 @@ function frame(ts){
     }
     if(_steps>=STEP_MAX) stepAcc=0;
     const _cov=digCovered()||yutCovered()||!!(window.__FEST__&&__FEST__.covered());   /* v16.19.0 : 발굴장이 화면을 다 가리면 전투는 계산만 한다 (기기 부담 줄이기) */
-    if(!_cov) try{ sharpTick(dt); }catch(e){}
     if(!_cov) try{ drawBattle(); }catch(_de){ while(R.zaps&&R.zaps.length) R.zaps.pop(); while(R.bolts&&R.bolts.length) R.bolts.pop(); try{ fxWatchdog(); }catch(e){} }
   }
   }catch(_fe){ try{ fxWatchdog(); }catch(e){} }   /* v16.12.15 : 프레임 예외가 나도 루프가 멈춰 번개가 화면에 얼어붙지 않게 */
   /* v16.4.11 : 약한 기기 자동 저사양 —
-     평균 프레임이 무거우면(≈37fps 미만 지속) 이펙트 밀도를 자동으로 낮춰 끊김을 줄인다.
+     평균 프레임이 무거우면(≈22fps 미만 지속) 이펙트 밀도를 자동으로 낮춰 끊김을 줄인다.
      빠른 기기에서는 절대 켜지지 않는다(느린 프레임이 70프레임 연속일 때만). */
-  if(dt>0.027) R.slowN=(R.slowN||0)+1; else R.slowN=Math.max(0,(R.slowN||0)-2);
+  if(dt>0.045) R.slowN=(R.slowN||0)+1; else R.slowN=Math.max(0,(R.slowN||0)-2);
   if(!R.lowFx && R.slowN>70) R.lowFx=1;
   else if(R.lowFx && R.slowN<10) R.lowFx=0;
   saveAcc+=dt;
@@ -27224,10 +27225,14 @@ const PATCH_V16137={
 const PATCH_V16244={
   v:'v16.24.4 업데이트',
   date:'2027-01-01',
-  sum:'🎁 이벤트 재화가 2배 잘 나와요!',
+  sum:'🎁 이벤트 재화 2배 · 🌡️ 폰 발열 줄이기!',
   sections:[
     {ic:'🎁', t:'이벤트 재화', items:[
       '몬스터와 보스를 잡을 때 이벤트 재화가 나올 확률을 <b>10% → 20%</b>로 올렸어요. 신년제부터 앞으로의 이벤트에 모두 적용돼요.'
+    ]},
+    {ic:'🌡️', t:'발열 줄이기', items:[
+      '전투 화면을 <b>1초에 30장</b>만 그리도록 바꿨어요. 게임 속도와 보상은 그대로예요.',
+      '폰을 더 뜨겁게 하던 <b>또렷한 그림</b> 자동 올리기를 뺐어요.'
     ]}
   ]
 };
@@ -28688,7 +28693,7 @@ function mailPatchBoot(){
     const has244=M.items.some(function(it){ return it.pnId==='v16244'; });
     if(!has244){
       mailAdd({mark:'🎁', kind:'patch', t:'🎁 v16.24.4 업데이트 안내', pn:PATCH_V16244, pnId:'v16244',
-        m:'🎁 이벤트 재화가 나올 확률이 2배가 됐어요!', rw:{g:3000, tk:3}, days:3650});
+        m:'🎁 이벤트 재화 확률이 2배가 됐어요 · 🌡️ 폰 발열도 줄였어요!', rw:{g:3000, tk:3}, days:3650});
       later(.9,function(){ toast('📬 v16.24.4 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
