@@ -4483,8 +4483,8 @@
   }
   function isNy() { return evMode() === 'newyear'; }
   function nyEnded() { return evMode() !== 'newyear'; }
-  /* 자리 비움 보상 : 1시간에 🧧 60개, 최대 12시간 = 720개 (성탄제 눈꽃과 같은 규칙) */
-  function nyOfflineBonus(sec) { sec = Number(sec) || 0; if (sec <= 0 || nyEnded()) return null; var a = Math.min(720, Math.floor(sec / 3600 * 60)); return a > 0 ? { kind: 'pouch', amt: a, label: '🧧 복주머니' } : null; }
+  /* 자리 비움 보상 : 1시간에 🧧 180개, 최대 12시간 = 2,160개 (v16.24.5 : 3배) */
+  function nyOfflineBonus(sec) { sec = Number(sec) || 0; if (sec <= 0 || nyEnded()) return null; var a = Math.min(2160, Math.floor(sec / 3600 * 180)); return a > 0 ? { kind: 'pouch', amt: a, label: '🧧 복주머니' } : null; }
   function nyOfflineGrant(b) { if (!b || !(b.amt > 0) || nyEnded()) return 0; addPouch(Math.floor(b.amt)); return Math.floor(b.amt); }
   function nyState() {
     var s = S();
@@ -5056,7 +5056,7 @@
      · S.aurora = { coins, own, buy, eq:{ hero, sky, turret, camp }, seen } — 성탄제(S.xmas)·신년제(S.newyear) 저장과 완전히 따로
      · 시작 전에는 저장에도 아무것도 만들지 않는다
      ══════════════════════════════════════════════════════════════════ */
-  var AU_DROP_MON = 0.20, AU_DROP_BOSS = 0.20, AU_OFF_PER_HOUR = 60, AU_OFF_CAP = 720;
+  var AU_DROP_MON = 0.20, AU_DROP_BOSS = 0.20, AU_OFF_PER_HOUR = 180, AU_OFF_CAP = 2160;
   var AU_SLOTS = { hero: 1, sky: 1, turret: 1, camp: 1 };
   var _auSCache = null, _auACache = null;
   function isAu() { return evMode() === 'aurora'; }
@@ -5135,7 +5135,7 @@
     return a.eq[it.kind];
   }
 
-  /* ── 정령 구슬 모으기 : 사냥 20% +1 · 보스 20% +10 · 자리 비움 1시간 60개(최대 12시간) — 지난 행사와 같은 양 ── */
+  /* ── 정령 구슬 모으기 : 사냥 20% +1 · 보스 20% +10 · 자리 비움 1시간 180개(최대 12시간) — 지난 행사와 같은 양 ── */
   function addOrb(n) {
     var a = auState(); if (a === _auEmpty) return 0;
     a.coins = Math.max(0, Math.round((Number(a.coins) || 0) + n));   /* 8초마다 도는 자동 저장에 함께 저장된다 */
@@ -5360,7 +5360,7 @@
     var a = auState(), on = isAu(), i, skins = '', goods = '';
     for (i = 0; i < AUSHOP.length; i++) { if (AUSHOP[i].pic) skins += auSkinCard(AUSHOP[i], a, i === 0); else goods += auGoodRow(AUSHOP[i], a); }
     var wal = on ? '<div class="auWal"><div class="auWalN">' + AU_ORB + '<div><em>내 정령 구슬</em><b id="auCoin">' + comma(a.coins) + '</b></div></div>' +
-        '<div class="auHow"><span>몬스터 사냥 <b>20% 확률로 1개</b></span><span>보스 처치 <b>20% 확률로 10개</b></span><span>자리 비움 <b>1시간에 60개</b></span></div></div>'
+        '<div class="auHow"><span>몬스터 사냥 <b>20% 확률로 1개</b></span><span>보스 처치 <b>20% 확률로 10개</b></span><span>자리 비움 <b>1시간에 180개</b></span></div></div>'
       : '<div class="auEnd">축제가 끝났어요. 가지고 있는 스킨과 늑대는 계속 쓸 수 있어요.</div>';
     return '<div class="auEv">' +
       '<div class="auBan"><span class="auLeft">' + auLeftTxt() + '</span><div class="auTt"><b>오로라<br>정령 축제</b><em>밤하늘이 열리면<br>정령들이 깨어나요</em></div></div>' +
@@ -5478,7 +5478,7 @@
        — 성탄제(S.xmas) · 신년제(S.newyear) · 오로라(S.aurora) 저장과 완전히 따로. 시작 전에는 저장에도 아무것도 만들지 않는다
      · 떡국떡은 지난 행사들과 같은 양으로 모인다. 여기에 하루 한 번 세배가 더해진다
      ══════════════════════════════════════════════════════════════════ */
-  var SL_DROP_MON = 0.20, SL_DROP_BOSS = 0.20, SL_OFF_PER_HOUR = 60, SL_OFF_CAP = 720;
+  var SL_DROP_MON = 0.20, SL_DROP_BOSS = 0.20, SL_OFF_PER_HOUR = 180, SL_OFF_CAP = 2160;
   var SL_SLOTS = { hero: 'slhero', sky: 'slsky', turret: 'slturret', camp: 'slcamp' };
   /* 세배 선물 : 하루 한 번, 잔치 14일 동안. 5번째와 10번째는 큰 복주머니 [다이아, 떡국떡] */
   var SL_BOW = { days: 14, gift: [20000, 1000], big: { 5: [50000, 3000], 10: [100000, 5000] } };
@@ -5549,7 +5549,7 @@
     return a.eq[it.kind];
   }
 
-  /* ── 떡국떡 모으기 : 사냥 20% +1 · 보스 20% +10 · 자리 비움 1시간 60개(최대 12시간) ── */
+  /* ── 떡국떡 모으기 : 사냥 20% +1 · 보스 20% +10 · 자리 비움 1시간 180개(최대 12시간) ── */
   function addTt(n) {
     var a = slState(); if (a === _slEmpty) return 0;
     a.coins = Math.max(0, Math.round((Number(a.coins) || 0) + n));   /* 8초마다 도는 자동 저장에 함께 저장된다 */
@@ -5793,7 +5793,7 @@
       '<div class="slBan" id="slBan" role="img" aria-label="설날 아침, 전사에게 세배하는 아이와 떡국 솥"><i class="slKid"></i><i class="slPch slFly"></i><b class="slSay">새해 복 많이 받으세요!</b><span class="slLeft">' + slLeftTxt() + '</span></div>' +
       (on ? slBowHTML(a, fresh) +
         '<div class="slWal"><div class="slWalN">' + SL_TT + '<div><em>내 떡국떡</em><b id="slCoin">' + comma(a.coins) + '</b></div></div>' +
-        '<div class="slHow"><span>몬스터 사냥 <b>20% 확률로 1개</b></span><span>보스 처치 <b>20% 확률로 10개</b></span><span>자리 비움 <b>1시간에 60개</b></span></div></div>'
+        '<div class="slHow"><span>몬스터 사냥 <b>20% 확률로 1개</b></span><span>보스 처치 <b>20% 확률로 10개</b></span><span>자리 비움 <b>1시간에 180개</b></span></div></div>'
         : '<div class="slEnd">설날 잔치가 끝났어요. 가지고 있는 스킨과 까치는 계속 쓸 수 있어요.</div>') +
       '<div class="slSec"><b>한정 스킨</b>' + (on ? '<em>한 번씩만 교환할 수 있어요</em>' : '') + '</div><div class="slGrid">' + skins + '</div>' +
       (on ? '<div class="slSec"><b>성장 재료</b></div><div class="slList">' + goods + '</div><p class="slNote">2월 19일 밤 11시 59분까지예요. 잔치가 끝나면 남은 떡국떡은 쓸 수 없어요.</p>' : '') + '</div>';
@@ -5901,7 +5901,7 @@
       ]
     }
   };
-  var FT_DROP = 0.20, FT_BOSS = 10, FT_OFF_H = 60, FT_OFF_CAP = 720, FT_SLOTS = ['hero', 'sky', 'camp'];
+  var FT_DROP = 0.20, FT_BOSS = 10, FT_OFF_H = 180, FT_OFF_CAP = 2160, FT_SLOTS = ['hero', 'sky', 'camp'];
   /* 물고기 12가지 : r 별 개수 · w 나올 비율 (그림은 fs_fish 의 왼쪽 위부터 차례대로) */
   var FISH = [
     { id: 'crucian', n: '붕어', r: 1, w: 18 }, { id: 'minnow', n: '피라미', r: 1, w: 18 }, { id: 'petal', n: '벚꽃 송사리', r: 1, w: 14 }, { id: 'loach', n: '미꾸라지', r: 1, w: 13 },
@@ -6019,7 +6019,7 @@
     st.textContent = h; document.head.appendChild(st);
   }
 
-  /* ── 모으기 : 사냥 20% +1 · 보스 20% +10 · 자리 비움 1시간 60개(최대 12시간) ── */
+  /* ── 모으기 : 사냥 20% +1 · 보스 20% +10 · 자리 비움 1시간 180개(최대 12시간) ── */
   function ftAdd(f, n) {
     var a = ftState(f); if (a === _ftEmpty[f]) return 0;
     a.coins = Math.max(0, Math.round(a.coins + n));
@@ -6288,7 +6288,7 @@
     });
     return '<div class="ftEv ft-' + F.p + '" data-ft="' + f + '"><div class="ftBan" role="img" aria-label="' + F.ban + '"><span class="ftLeft">' + ftLeftTxt(f) + '</span></div>' +
       (on ? '' : '<div class="ftEnd">' + F.overTx + '</div>') + (on || f === 'fishing' ? ftPlayHTML(f, a) : '') +
-      (on ? '<div class="ftWal"><div class="ftWalN">' + FT_C + '<div><em>내 ' + F.coin + '</em><b id="ftCoin">' + comma(a.coins) + '</b></div></div><div class="ftHow"><span>몬스터 사냥 <b>20% 확률로 1개</b></span><span>보스 처치 <b>20% 확률로 10개</b></span><span>자리 비움 <b>1시간에 60개</b></span></div></div>' : '') +
+      (on ? '<div class="ftWal"><div class="ftWalN">' + FT_C + '<div><em>내 ' + F.coin + '</em><b id="ftCoin">' + comma(a.coins) + '</b></div></div><div class="ftHow"><span>몬스터 사냥 <b>20% 확률로 1개</b></span><span>보스 처치 <b>20% 확률로 10개</b></span><span>자리 비움 <b>1시간에 180개</b></span></div></div>' : '') +
       '<div class="ftSec"><b>한정 스킨</b>' + (on ? '<em>한 번씩만 교환할 수 있어요</em>' : '') + '</div><div class="ftGrid">' + skins + '</div>' +
       (on ? '<div class="ftSec"><b>성장 재료</b></div><div class="ftList">' + goods + '</div><p class="ftNote">' + F.endTx + '</p>' : '') + '</div>';
   }
