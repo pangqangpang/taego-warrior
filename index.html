@@ -8043,6 +8043,7 @@ function recalc(){
   const ab=accBonus();
   const _rA=Math.max(0,_xm.runeAtk||0)/100, _rC=Math.max(0,_xm.runeCrit||0)/100, _rG=Math.max(0,_xm.runeGold||0)/100;   /* v16.23.0 : 룬 몫 */
   G.accFin=1+(ab.fin||0)/100; G.runeAtkMul=1+_rA;
+  G.skinWearMul=1+Math.max(0,_xm.skinAtkPct||0)/100;   /* v16.24.5 : 착용한 스킨·오라 공격력 */
   G.digAtk=digFrac('atk'); G.digCoin=digFrac('coin'); G.digExp=digFrac('exp'); G.digCdmg=digFrac('cdmg'); G.digBoss=digFrac('boss');   /* v16.19.0 : ⛏️ 공룡 박물관 */
   const w=WEAPONS.find(function(x){ return x.id===S.weapon.eq; })||WEAPONS[0];
   G.wmul=weaponMulOf(w.id);
@@ -8083,11 +8084,12 @@ function recalc(){
   /* v16.15.0 : 예전에는 14가지 보너스를 전부 서로 곱해서 숫자가 폭주했다.
      지금은 콘텐츠·장비·수집·펫 보너스를 모두 '더해서' 한 번만 곱한다.
      공격력 = 강화 × 무기 × 문명 × 전사 레벨 × 연구 × 승급 배율 × (1 + 나머지 보너스를 모두 더한 값) */
-  G.sumC=(G.towerAtk-1)+(G.raidAtk-1)+(G.promoAtk-1)+(G.cx-1)+(G.skinAtk-1)+Math.max(0,_cpb.atk||0);                              /* 탑 · 토벌 · 승급 · 도감 · 동료 */
+  G.dunAtkMul=1+(G.towerAtk-1)+(G.raidAtk-1);   /* v16.24.5 : 시련의 탑 · 토벌전 공격력은 따로 곱한다 */
+  G.sumC=(G.promoAtk-1)+(G.cx-1)+(G.skinAtk-1)+Math.max(0,_cpb.atk||0);                              /* 승급 · 도감 · 동료 */
   G.sumE=(b.atk||0)+(G.wOwn-1)+(G.aOwn-1)+(ab.atk||0)/100+(_xm.atkPct||0)/100-_rA+(G.petAtk-1)+(G.petPassiveAtk-1)+G.digAtk;   /* 유물 · 수집 · 장신구 · 룬 · 펫 */
   G.sumA=Math.max(.01, 1+G.sumC+G.sumE);
   G.sumH=1+(b.hp||0)+(G.towerHp-1)+(G.cx-1)+(G.skinHp-1);
-  const _atkAll=b2AtkOf(S.stats.atk)*G.wmul*G.rb*G.lvAtk*G.legAtk*G.promoMul*G.sumA*G.accFin*G.runeAtkMul;   /* v16.23.0 : 시조 이상 장신구 · 공격의 룬은 따로 곱한다 */
+  const _atkAll=b2AtkOf(S.stats.atk)*G.wmul*G.rb*G.lvAtk*G.legAtk*G.promoMul*G.sumA*G.accFin*G.runeAtkMul*G.skinWearMul*G.dunAtkMul;   /* v16.23.0 : 시조 이상 장신구 · 공격의 룬은 따로 곱한다 */
   G.atkLog=Math.log10(Math.max(1e-300,_atkAll));
   if(G.atkLog<295){
     G.aE=0;
@@ -20324,7 +20326,7 @@ function statDetailHTML(){
     const ib=itemBonus(), ab=accBonus(), bb=buildBonus(), syn=elemSyn(), sk=skinBonus();
     const L=lvState();
     const w=WEAPONS.find(function(x){ return x.id===S.weapon.eq; })||WEAPONS[0];
-    h+='<div class="sdHead"><b>📊 지금 나에게 적용 중인 모든 효과</b><span>공격력은 <b>강화 × 무기 × 문명 × 레벨 × 연구 × 승급 × 장신구 × 룬 × (나머지 보너스를 모두 더한 값)</b>으로 계산해요. (전투 중 일시 버프는 제외)</span></div>';
+    h+='<div class="sdHead"><b>📊 지금 나에게 적용 중인 모든 효과</b><span>공격력은 <b>강화 × 무기 × 문명 × 레벨 × 연구 × 승급 × 장신구 × 룬 × 스킨 × 토벌·시련 × (나머지 보너스를 모두 더한 값)</b>으로 계산해요. (전투 중 일시 버프는 제외)</span></div>';
 
     /* ⚔️ 공격력 */
     let r='';
@@ -20336,19 +20338,19 @@ function statDetailHTML(){
     if(G.promoMul>1.0001) r+=_sdRow('승급 배율', _sdPct(G.promoMul));   /* v16.19.3 */
     if(G.accFin>1.0001) r+=_sdRow('목걸이 · 반지 (시조 이상)', _sdPct(G.accFin));
     if(G.runeAtkMul>1.0001) r+=_sdRow('공격의 룬', _sdPct(G.runeAtkMul));
+    if(G.skinWearMul>1.0001) r+=_sdRow('스킨 · 오라', _sdPct(G.skinWearMul));
+    if(G.dunAtkMul>1.0001) r+=_sdRow('시련의 탑 + 토벌전', _sdPct(G.dunAtkMul));
     r+=_sdRow('<b>➕ 아래 보너스를 모두 더한 값</b>', '<b>'+_sdPct(G.sumA)+'</b>');
     if((ib.atk||0)>0) r+=_sdRow('유물', '+'+_sd1(ib.atk*100)+'%');
     if(G.wOwn>1.0001) r+=_sdRow('무기 수집 보너스', _sdPct(G.wOwn));
     if(G.aOwn>1.0001) r+=_sdRow('장신구 수집 보너스', _sdPct(G.aOwn));
     if((ab.atk||0)>0) r+=_sdRow('장신구 공격력 옵션', '+'+_sd1(ab.atk)+'%');
-    if(G.towerAtk>1.0001) r+=_sdRow('시련의 탑 영구 공격력', _sdPct(G.towerAtk));
-    if(G.raidAtk>1.0001) r+=_sdRow('토벌전 유물', _sdPct(G.raidAtk));
     if(G.promoAtk>1.0001) r+=_sdRow('승급전 승급', _sdPct(G.promoAtk));
     if(G.cx>1.0001) r+=_sdRow('몬스터 도감', _sdPct(G.cx));
     if(G.skinAtk>1.0001) r+=_sdRow('스킨', _sdPct(G.skinAtk));
     if(G.petAtk>1.0001) r+=_sdRow('펫 공격력', _sdPct(G.petAtk));
     if(G.petPassiveAtk>1.0001) r+=_sdRow('펫 패시브', _sdPct(G.petPassiveAtk));
-    if((_xm.atkPct||0)!==0) r+=_sdRow('룬·성탄 스킨/오라·미니펫', '+'+_sd1(_xm.atkPct)+'%');
+    const _etcA=(_xm.atkPct||0)-(_xm.runeAtk||0); if(_etcA>0.05) r+=_sdRow('대장간 · 미니펫', '+'+_sd1(_etcA)+'%');
     if(G.digAtk>0) r+=_sdRow('공룡 박물관', '+'+_sd1(G.digAtk*100)+'%');
     if(G.compAtk>0) r+=_sdRow('동료 '+G.compCount+'명', '+'+fmt(G.compAtk*100)+'%');
     h+=_sdSec('⚔️','공격력', statNow('atk'), r);
@@ -23504,7 +23506,7 @@ function renderAccountLink(){
 }
 /* v16.13.5 : 문의·버그 신고 메일 주소 — 참고용 주소이며 추후 변경 가능 */
 const CONTACT_EMAIL='0love0190@gmail.com';
-const APP_VER='v16.24.4';
+const APP_VER='v16.24.5';
 function contactMailto(){
   const nick=(S.rankName || (S.acct&&S.acct.nick) || '전사');
   const stg=Math.max(1,Math.round(Number(S.stage)||1));
@@ -27222,6 +27224,27 @@ const PATCH_V16137={
     ]}
   ]
 };
+const PATCH_V16245={
+  v:'v16.24.5 업데이트',
+  date:'2027-01-01',
+  sum:'⚔️ 공격력 고치기 · 🎁 자리 비움 이벤트 재화 3배!',
+  sections:[
+    {ic:'🎁', t:'자리 비움 이벤트 재화 3배', items:[
+      '자리를 비운 동안 받는 이벤트 재화가 <b>1시간에 60개 → 180개</b>로 늘었어요 (최대 12시간, 2,160개). 신년제부터 앞으로의 이벤트에 모두 적용돼요.'
+    ]},
+    {ic:'🎭', t:'고친 것', items:[
+      '스킨과 오라의 <b>공격력 증가</b>가 거의 티가 나지 않던 것을 고쳤어요. 불편을 드려 죄송해요.',
+      '이제 적힌 숫자만큼 <b>따로 곱해져요</b>. 전사 8% · 하늘 8% · 오라 12%를 모두 착용하면 공격력이 1.28배예요.'
+    ]},
+    {ic:'🗼', t:'시련의 탑 · 토벌전', items:[
+      '영구 공격력이 거의 티가 나지 않던 것을 고쳤어요. 이제 적힌 숫자만큼 <b>따로 곱해져요</b>.'
+    ]},
+    {ic:'🔮', t:'룬', items:[
+      '<b>일괄 장착</b>에서 공격 룬이 빠지던 것을 고쳤어요. 이제 공격 룬 1개는 꼭 들어가요.',
+      '6칸이 꽉 차 있어도 공격 룬을 직접 끼울 수 있어요.'
+    ]}
+  ]
+};
 const PATCH_V16244={
   v:'v16.24.4 업데이트',
   date:'2027-01-01',
@@ -28695,6 +28718,16 @@ function mailPatchBoot(){
       mailAdd({mark:'🎁', kind:'patch', t:'🎁 v16.24.4 업데이트 안내', pn:PATCH_V16244, pnId:'v16244',
         m:'🎁 이벤트 재화 확률이 2배가 됐어요 · 🌡️ 폰 발열도 줄였어요!', rw:{g:3000, tk:3}, days:3650});
       later(.9,function(){ toast('📬 v16.24.4 업데이트 우편이 도착했어요!'); });
+    }
+    changed=true;
+  }
+  if(M.v16245_patch!=='v16245'){
+    M.v16245_patch='v16245';
+    const has245=M.items.some(function(it){ return it.pnId==='v16245'; });
+    if(!has245){
+      mailAdd({mark:'🎁', kind:'patch', t:'🎁 v16.24.5 업데이트 안내', pn:PATCH_V16245, pnId:'v16245',
+        m:'⚔️ 스킨·룬·토벌·시련 공격력을 고치고, 자리 비움 이벤트 재화를 3배로 늘렸어요!', rw:{g:3000, tk:3}, days:3650});
+      later(.9,function(){ toast('📬 v16.24.5 업데이트 우편이 도착했어요!'); });
     }
     changed=true;
   }
@@ -31442,7 +31475,7 @@ function gearEnhanceAll(kind, times){
 /* ═══════════════════════════════════════════════════════════════════════════
    패치 우편 — 최신 10개 업데이트 보상만 지급
    ═══════════════════════════════════════════════════════════════════════════ */
-const V127_LATEST_PATCH=['v16244','v16242','v16240','v16230','v16220','v16160','v16140','v16137','v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
+const V127_LATEST_PATCH=['v16245','v16244','v16242','v16240','v16230','v16220','v16160','v16140','v16137','v16136','v16135','v16134','v16133','v16132','v16131','v16130','v161216','v161215','v161214','v161213','v16127','v16125','v16124','v16122','v16121','v16120','v16113','v16101','v16100'];
 function v127PatchIsLatest(id){ return V127_LATEST_PATCH.indexOf(String(id))>=0; }
 
 /* 게임 내부 브릿지 (기존 __CAVE__ 에 v16.12.7 함수 노출) */
@@ -31844,6 +31877,6 @@ html body .csTabs button[data-v="more"]{ flex:1.75 1 0; }
 .wrMore{ margin-top:6px; } .wrMore summary{ list-style:none; cursor:pointer; padding:7px 0 5px; font:700 11.5px Pretendard,sans-serif; color:#D9B87E; } .wrMore summary::-webkit-details-marker{ display:none; }
 .wrMore summary::after{ content:' ▾'; } .wrMore[open] summary::after{ content:' ▴'; }
 </style>
-<script src="xmas_live.js?v=162440"></script>
+<script src="xmas_live.js?v=162450"></script>
 </body>
 </html>
